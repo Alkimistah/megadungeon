@@ -14,17 +14,19 @@ const trap = { id: "x", name: "Lâmina", challengeLabel: "1" };
 
 test("teste estendido", () => {
   const node = { treasureScene: { sceneId: "t", format: "test", climateNoteId: "c", trap: null, treasureChallenge: 1, dc: 22,
-    steps: [{ skills: ["Atletismo", "Acrobacia"], text: "Atravesse.", dc: 24 }, { skills: ["Reflexos"], text: "Desvie.", dc: 22 }] } };
+    steps: [{ skills: ["Atletismo", "Acrobacia"], text: "Atravesse.", dc: 24, skillDcs: [{ skill: "Atletismo", dc: 24 }, { skill: "Acrobacia", dc: 24 }] }, { skills: ["Reflexos"], text: "Desvie.", dc: 22 }] } };
   const rows = buildTreasureSceneView(node, data);
   assert.deepEqual(rows.map((r) => r.text ?? r.trap), [
     "Clareira.", "Chuva.",
     "Teste estendido: obtenha 2 sucessos antes de 2 falhas (CD 22).",
     "Atletismo ou Acrobacia (CD 24): Atravesse.",
     "Reflexos (CD 22): Desvie.",
-    "Na segunda falha: O baú afunda.",
-    "Na segunda falha, o tesouro cai para Metade.",
-    "Tesouro ND 1 (Metade na segunda falha)",
+    "Na segunda falha: o baú afunda. → Tesouro Metade (ND 1).",
+    "Tesouro ND 1",
   ]);
+  const mixed = { treasureScene: { ...node.treasureScene, steps: [{ skills: ["Atletismo", "Acrobacia"], text: "Atravesse.", dc: 24,
+    skillDcs: [{ skill: "Atletismo", dc: 24 }, { skill: "Acrobacia", dc: 22 }] }] } };
+  assert.equal(buildTreasureSceneView(mixed, data)[3].text, "Atletismo (CD 24) ou Acrobacia (CD 22): Atravesse.");
 });
 
 test("armadilha, sem clima", () => {

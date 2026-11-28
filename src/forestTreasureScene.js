@@ -91,11 +91,15 @@ export function pickTreasureScene({ environment, scenes, climateNotes, traps, ba
   if (format === "test") {
     const adjustment = note?.dcAdjustment ?? 0;
     const affected = note?.affectsSkills ?? [];
-    result.steps = (scene.steps ?? []).map((step) => ({
-      skills: step.skills,
-      text: step.text,
-      dc: baseDC + (step.skills.some((skill) => affected.includes(skill)) ? adjustment : 0),
-    }));
+    result.steps = (scene.steps ?? []).map((step) => {
+      const skillDcs = step.skills.map((skill) => ({ skill, dc: baseDC + (affected.includes(skill) ? adjustment : 0) }));
+      return {
+        skills: step.skills,
+        text: step.text,
+        dc: baseDC + (step.skills.some((skill) => affected.includes(skill)) ? adjustment : 0),
+        skillDcs,
+      };
+    });
   }
 
   return result;
@@ -119,14 +123,15 @@ export function describeTreasureScene(treasureScene, { scenes, climateNotes }) {
           dc: treasureScene.dc,
           steps: treasureScene.steps ?? [],
           failure: scene?.failure ?? "",
+          failureLine: `Na segunda falha: ${scene?.failure ? `${scene.failure.charAt(0).toLowerCase()}${scene.failure.slice(1)} → ` : ""}Tesouro Metade (ND ${nd}).`,
         }
       : null,
     trapPlacement: isTrap ? scene?.trapPlacement ?? null : null,
     outcome: isTest
-      ? "Na segunda falha, o tesouro cai para Metade."
+      ? ""
       : isTrap
         ? "O grupo pega o tesouro mesmo se falhar contra a armadilha."
         : "O grupo pega o tesouro.",
-    treasureLine: isTest ? `Tesouro ND ${nd} (Metade na segunda falha)` : `Tesouro ND ${nd}`,
+    treasureLine: `Tesouro ND ${nd}`,
   };
 }

@@ -81,6 +81,9 @@ test("clima e CD", () => {
   assert.equal(r.climateNoteId, "chuva-1");
   assert.equal(r.steps.find((s) => s.skills.includes("Atletismo")).dc, 24);
   assert.equal(r.steps.find((s) => s.skills.includes("Reflexos")).dc, 22);
+  const mixed = pick({ environment: { terrain: "Floresta", features: [], climate: "Chuva" }, scenes: [{ ...scenes[0], steps: [{ skills: ["Atletismo", "Acrobacia"], text: "x" }] }] }, "c3");
+  assert.deepEqual(mixed.steps[0].skillDcs, [{ skill: "Atletismo", dc: 24 }, { skill: "Acrobacia", dc: 22 }]);
+  assert.equal(mixed.steps[0].dc, 24);
   const n = pick({ scenes: [scenes[0]] }, "c2");
   assert.equal(n.climateNoteId, null);
   assert.ok(n.steps.every((s) => s.dc === 22));
@@ -89,8 +92,9 @@ test("clima e CD", () => {
 test("texto montado", () => {
   const ctx = { scenes, climateNotes };
   const t = describeTreasureScene(pick({ environment: { terrain: "Floresta", features: [], climate: "Chuva" }, scenes: [scenes[0]], treasureChallenge: 0.5 }, "t"), ctx);
-  assert.equal(t.outcome, "Na segunda falha, o tesouro cai para Metade.");
-  assert.match(t.treasureLine, /^Tesouro ND 1\/2 \(Metade na segunda falha\)$/);
+  assert.equal(t.outcome, "");
+  assert.equal(t.treasureLine, "Tesouro ND 1/2");
+  assert.equal(t.test.failureLine, "Na segunda falha: o baú afunda. → Tesouro Metade (ND 1/2).");
   assert.equal(t.test.steps[0].dc, 24);
   assert.equal(t.climate, "A chuva escorrega tudo.");
   const tr = describeTreasureScene({ sceneId: "f-trap", format: "trap", climateNoteId: null, trap: trap, treasureChallenge: 2, dc: 22, steps: [] }, ctx);

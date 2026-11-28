@@ -2529,7 +2529,7 @@ test("expedição v6 serializada antes da geração 7 restaura igual e sem cena 
   const restored = expeditionModule.restoreForestExpedition(saved);
   assert.equal(restored.generationVersion, 6);
   const again = JSON.parse(JSON.stringify(expeditionModule.serializeForestExpedition(restored)));
-  assert.deepEqual(again.floors.map(f => f.levels.flat().map(n => [n.id, n.links])), saved.floors.map(f => f.levels.flat().map(n => [n.id, n.links])));
+  assert.deepEqual(again.floors.map(f => f.levels.flat()), saved.floors.map(f => f.levels.flat()));
   for (const { node } of expeditionNodes(restored)) {
     assert.equal(node.generationVersion, 6);
     assert.equal(node.treasureScene, undefined);
