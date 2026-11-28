@@ -199,12 +199,13 @@ function getHuntCandidates(ids, profile, floor) {
 }
 
 // Caçada numa ilha com tema: o alvo vem do elenco da ilha; às vezes, de outro lugar do arquipélago.
-function getIslandHuntTarget(profile, floor, rng, themeId) {
-  const outOfPlace = rng() < OUT_OF_PLACE_CHANCE;
+function getIslandHuntTarget(profile, floor, rng, themeId, regionalOnly) {
+  const outOfPlace = rng() < OUT_OF_PLACE_CHANCE && !regionalOnly;
   const ids = outOfPlace ? getOutOfPlaceCreatureIds(themeId) : getIslandCreatureIds(themeId);
   const candidates = getHuntCandidates(ids, profile, floor);
 
   if (candidates.length) return { ...toHuntTarget(pick(rng, candidates)), outOfPlace };
+  if (regionalOnly) return null;
 
   const fallback = getCreatureTarget(profile, floor, rng, "specialHunt");
   return fallback ? { ...fallback, outOfPlace: false } : null;
@@ -322,14 +323,15 @@ function createFeaturedObjective({ featured, floor, profile, rng, themeId }) {
   return base;
 }
 
-function createObjective({ categoryId, floor, isIsland = false, profile, rng, themeId = null, themePools = null, recoveryTarget = null }) {
+function createObjective({ categoryId, floor, isIsland = false, profile, rng, themeId = null, themePools = null, categoryOffer = null }) {
   const category = MISSION_CATEGORIES[categoryId];
   const challenge = getRewardChallengeByFloor(profile, floor);
 
   if (category.targetTypes.includes("creature")) {
     const islandHunt = categoryId === "specialHunt" && isIsland;
-    const target = islandHunt && themeId && getIslandCreatureIds(themeId).length > 0
-      ? getIslandHuntTarget(profile, floor, rng, themeId)
+    const regionalOnly = categoryOffer?.regionalHuntOnly;
+    const target = islandHunt && themeId && (regionalOnly || getIslandCreatureIds(themeId).length > 0)
+      ? getIslandHuntTarget(profile, floor, rng, themeId, regionalOnly)
       : getCreatureTarget(profile, floor, rng, categoryId);
     const quantity = categoryId === "specialHunt" ? 1 : categoryId === "extermination" ? randomInt(rng, 4, 8) : randomInt(rng, 1, 4);
 
@@ -394,7 +396,7 @@ function createObjective({ categoryId, floor, isIsland = false, profile, rng, th
   }
 
   if (categoryId === "recovery") {
-    const object = recoveryTarget ?? getObject(profile, rng, themePools);
+    const object = categoryOffer?.targetName ?? getObject(profile, rng, themePools);
     return {
       challenge,
       condition: "recuperar objeto",
@@ -630,8 +632,10 @@ function createMissionOffer({ categoryId, context, featured = null, floor: prese
     : createObjective({
       categoryId, floor, isIsland, profile, rng, themeId,
       themePools: theme?.pools || null,
-      recoveryTarget: categoryOffer?.targetName
+      categoryOffer
     });
+  if (categoryOffer?.regionalHuntOnly && !objective.targetId) return null;
+
   const source = pickWeighted(rng, getMissionSources(profile, categoryId));
   const difficulty = pickWeighted(rng, DIFFICULTY_MULTIPLIERS);
   const rewardMultiplier = getRewardMultiplier(categoryId, difficulty.value);
@@ -755,9 +759,7 @@ function generateIslandMissionOffers(context, rng, offerCount) {
       rng,
       usedIds
     });
-    const validation = validateMission(mission, context);
-
-    if (!validation.valid) continue;
+    if (!mission || !validateMission(mission, context).valid) continue;
 
     offers.push(mission);
     usedCategories.add(categoryId);

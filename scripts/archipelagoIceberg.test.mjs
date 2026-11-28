@@ -7,6 +7,7 @@ import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
 import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
+import { createArchipelagoHuntEncounter } from "../src/missions/archipelagoMissionEncounter.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
@@ -73,7 +74,8 @@ test("o Iceberg oferece a missão em destaque, a caçada e a recuperação da pr
       } else if (mission.category === "specialHunt") {
         assert.equal(mission.title, "Presa para o Tributo");
         assert.ok(mission.description.startsWith("Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."));
-        assert.ok(getIslandCreatureIds("iceberg").includes(mission.objective.targetId) || mission.objective.outOfPlace);
+        assert.equal(mission.objective.outOfPlace, false, currentSeed);
+        assert.ok(getIslandCreatureIds("iceberg").includes(mission.objective.targetId), currentSeed);
         offered.add("specialHunt");
       } else if (mission.category === "recovery") {
         assert.equal(mission.title, "Arpão dos Guardiões Glaciais");
@@ -84,6 +86,50 @@ test("o Iceberg oferece a missão em destaque, a caçada e a recuperação da pr
     }
   }
   assert.deepEqual(offered, new Set(["featured", "specialHunt", "recovery"]));
+});
+
+test("Presa para o Tributo sorteia alvo e escolta do Iceberg dentro do ND da missão", () => {
+  const currentSeed = "iceberg-129";
+  const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+  const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+  const mission = generateMissionOffers(context).find(offer => offer.title === "Presa para o Tributo");
+  assert.ok(mission);
+  const roster = getIslandCreatureIds("iceberg");
+  assert.equal(mission.objective.outOfPlace, false, mission.objective.targetId);
+  const encounter = createArchipelagoHuntEncounter(mission, profile);
+  const [target, ...escorts] = encounter.items;
+  assert.equal(target.isTarget, true);
+  assert.equal(target.creatureId, mission.objective.targetId);
+  assert.ok(roster.includes(target.creatureId));
+  assert.ok(escorts.length > 0);
+  assert.ok(escorts.every(escort => !escort.isTarget && roster.includes(escort.creatureId)));
+  assert.ok(encounter.challenge <= profile.missionRules.rewardChallengeByFloor[mission.destination.floor] + 1);
+});
+
+test("Tempestades Eternas ainda sorteia alvos de fora da ilha e a escolta da origem", () => {
+  const currentSeed = "iceberg-5";
+  const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+  const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+  const mission = generateMissionOffers(context).find(offer => offer.themeId === "storm" && offer.category === "specialHunt");
+  assert.ok(mission);
+  assert.equal(mission.objective.outOfPlace, true);
+  const encounter = createArchipelagoHuntEncounter(mission, profile);
+  const [target, ...escorts] = encounter.items;
+  assert.equal(target.creatureId, "armento-de-burafontes");
+  assert.ok(escorts.some(escort => escort.creatureId === "bando-de-deinonicos"));
+});
+
+test("Presa para o Tributo não é oferecida sem criaturas regionais habilitadas", () => {
+  const currentSeed = "iceberg-129";
+  const filteredProfile = {
+    ...profile,
+    disabledCreatureBooks: ["Ameaças de Arton", "Bestiário de Arton", "Livro Básico"]
+  };
+  const worldDraft = createArchipelagoState(filteredProfile, createRng(currentSeed)).getSnapshot();
+  const context = createMissionGenerationContext({ currentSeed, profile: filteredProfile, worldDraft });
+  const offers = generateMissionOffers(context);
+  assert.ok(offers.length > 0);
+  assert.ok(!offers.some(offer => offer.title === "Presa para o Tributo"));
 });
 
 test("vencer o guardião do Iceberg exibe a narrativa de vitória da prévia", () => {

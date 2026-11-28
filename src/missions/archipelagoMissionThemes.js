@@ -410,6 +410,7 @@ export const ARCHIPELAGO_MISSION_THEMES = {
     categoryOffers: {
       specialHunt: {
         title: "Presa para o Tributo",
+        regionalHuntOnly: true,
         briefing: "Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."
       },
       recovery: {
