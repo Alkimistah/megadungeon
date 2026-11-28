@@ -190,3 +190,20 @@ test("v8: tipo que não fecha o alvo é sorteado de novo, sem afrouxar o lugar",
   assert.equal(open.creature.type, "humanoid");
   assert.equal(canComposeNodeCreatures(open, { ...fixture, placementData: { placementExceptions: {}, climateMarks: {} } }), true);
 });
+
+test("v8: quando canComposeNodeCreatures diz true, resolveNodeEncounter traz grupo não vazio", () => {
+  let checked = 0;
+  for (const floor of [11, 14, 17, 20]) {
+    for (let index = 0; index < 3; index += 1) {
+      const seed = `equivale-${floor}-${index}`;
+      for (const node of generate(floor, seed)) {
+        if (kindOf(node) !== "normal" || !node.creature || node.forestComposition) continue;
+        if (!canComposeNodeCreatures(node, profile)) continue;
+        checked += 1;
+        const encounter = resolveNodeEncounter(structuredClone(node), { mapSeed: seed, profile });
+        assert.ok(encounter?.items.some((item) => item.kind === "creature"), `andar ${floor} ${seed} nó ${node.id}`);
+      }
+    }
+  }
+  assert.ok(checked > 0);
+});

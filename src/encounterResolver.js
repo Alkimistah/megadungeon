@@ -595,6 +595,8 @@ function hasHomogeneousGroup(catalog, target) {
  * Na geração 8, diz se o catálogo do nó, já filtrado pelo lugar das criaturas, fecha o
  * alvo pela mesma montagem de resolveNodeEncounter (sem o mapa tático, que ainda não
  * existe). Nó de animais delega a canComposeNodeAnimals; fora da v8 devolve true.
+ * Com ecologia o catálogo é misto, então para tipos não animais o resultado quase não
+ * depende do tipo: serve de rede de segurança para catálogos que não fecham o alvo.
  */
 export function canComposeNodeCreatures(node, profile) {
   if (!(node.generationVersion >= 8) || profile?.id !== "forest-11-20" || !node.creature
@@ -614,6 +616,8 @@ export function canComposeNodeCreatures(node, profile) {
 /**
  * Geração 8: enquanto o tipo sorteado não fecha o alvo com o catálogo filtrado pelo
  * lugar, exclui esse tipo e sorteia outro. A regra de lugar nunca é afrouxada.
+ * Com ecologia o catálogo do nó é misto (o tipo só pesa no sorteio): a troca só tem
+ * efeito real para animais (comunidades); nos demais tipos é rede de segurança.
  */
 export function reassignUncomposableCreatureType(node, profile, rng) {
   if (!(node.generationVersion >= 8) || !node.creature) return;

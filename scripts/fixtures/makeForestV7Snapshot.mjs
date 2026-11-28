@@ -1,3 +1,5 @@
+// Fixture congelada: não regravar. Este script só roda com a geração 7; regravar depois
+// de mudanças no gerador ou no resolvedor invalida a comparação com a v7.
 // Grava o instantâneo v7 da floresta (rodar só antes de mudar o gerador/resolvedor).
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";

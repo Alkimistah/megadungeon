@@ -31,9 +31,10 @@ function climateConflict(mark, climateNames) {
 
 export function explainForestPlacement(
   creature,
-  { terrainName, climateNames = [] } = {},
+  { terrainName, climateNames } = {},
   { placementExceptions = defaultExceptions, climateMarks = defaultMarks } = {},
 ) {
+  climateNames = climateNames ?? [];
   if (!PLACEMENT_TYPES.includes(creature.type)) return { eligible: true, rule: "allowed", tag: null };
   const baseId = creature.baseCreatureId ?? creature.id;
   const exception = placementExceptions[baseId];

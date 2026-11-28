@@ -1,3 +1,5 @@
+// Fixture congelada: não regravar. Este script só roda com a geração 7; regravar depois
+// de mudanças no gerador ou no resolvedor invalida a comparação com a v7.
 // Grava a expedição v7 serializada (rodar só com GENERATION_VERSION = 7).
 import { writeFileSync } from "node:fs";
 import { forest11to20Profile as profile } from "../../src/floorProfiles/forest11to20.js";

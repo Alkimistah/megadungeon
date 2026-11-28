@@ -76,3 +76,10 @@ test("explicação", () => {
   assert.deepEqual(e(mk(), "Floresta", ["Calor"], { placementExceptions: {}, climateMarks: { x: "frio" } }), { eligible: false, rule: "climate", tag: "frio" });
   assert.equal(e(mk(), "Floresta", [], { placementExceptions: { x: { rule: "allow", reason: "r" } }, climateMarks: {} }).rule, "exception");
 });
+
+test("climateNames nulo ou ausente vale como sem clima", () => {
+  const data = { placementExceptions: {}, climateMarks: { x: "frio" } };
+  assert.equal(isForestPlacementEligible(mk(), { terrainName: "Floresta", climateNames: null }, data), true);
+  assert.equal(isForestPlacementEligible(mk(), { terrainName: "Floresta", climateNames: undefined }, data), true);
+  assert.equal(isForestPlacementEligible(mk(), { terrainName: "Floresta" }, data), true);
+});
