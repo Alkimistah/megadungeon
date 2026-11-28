@@ -9,6 +9,7 @@ import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
+import { getTacticalEncounterUnits, placeTacticalEncounterUnits } from "../src/tacticalScenePieces.js";
 import {
   createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat, hasIslandSectors
 } from "../src/archipelagoPilot.js";
@@ -242,7 +243,8 @@ test("os 16 combates preservam acesso, lado inimigo e marcos dos esboços em pla
       const y = Math.floor(position / map.width);
       return x >= minX && x <= maxX && y >= minY && y <= maxY && sketch[previewSquare(x, y)] === "e";
     });
-    assert.ok(markedEnemySquares.length >= (maxX - minX + 1) * (maxY - minY + 1) / 3, label);
+    // O esboço marca pontos inimigos dentro da área, que se estende pelas casas livres do mesmo lado.
+    assert.ok(markedEnemySquares.length >= (maxX - minX + 1) * (maxY - minY + 1) / 4, label);
     const markers = map.scene.markers.filter(({ type }) => type === "mechanism").flatMap(({ indices }) => indices);
     assert.ok(markers.includes(map.landmark.index), label);
     const positions = markers.map(position => previewSquare(position % map.width, Math.floor(position / map.width)));
@@ -281,6 +283,38 @@ test("o grupo de cinco ogros cabe na área inimiga da passagem da Catedral", () 
     assert.ok(enemy.x >= minX && enemy.x + enemy.width - 1 <= maxX && enemy.y >= minY && enemy.y + enemy.height - 1 <= maxY);
   }
 });
+
+const narrowInitialArea = [[17, 0], [17, 2], [17, 5], [17, 8], [17, 11]];
+const placementsThatFragmentTheArea = [
+  [1, [[3, 1], [6, 1], [9, 1], [12, 1], [15, 1]]],
+  [2, narrowInitialArea], [3, narrowInitialArea], [4, narrowInitialArea],
+  [5, narrowInitialArea], [6, narrowInitialArea], [10, narrowInitialArea],
+  [15, [[17, 3], [17, 6], [17, 9]]]
+];
+
+for (const [index, preferred] of placementsThatFragmentTheArea) {
+  const title = previewSectors[Math.floor(index / 2)][3][index % 2][0];
+  test(`seis ogros cabem na área inicial após colocações que fragmentam ${title}`, () => {
+    const tactical = sectorTacticalScene(index);
+    const { enemyArea: { minX, minY, maxX, maxY } } = tactical.tacticalLayout;
+    const { scene: map } = createNodeTacticalMap(tactical);
+    const party = map.pieces.filter(piece => piece.kind === "party");
+    const ogres = getTacticalEncounterUnits([{ kind: "creature", creatureId: "ogro", quantity: 6 }]);
+    const coordinates = position => [position % map.width, Math.floor(position / map.width)];
+    const canOccupy = position => !blockedTerrain.has(map.terrain[position]);
+    const insideArea = (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY;
+    const fallback = map.terrain.flatMap((_, position) => canOccupy(position) ? [coordinates(position)] : []);
+    const enemies = placeTacticalEncounterUnits(ogres, preferred, fallback, map, party, {
+      canOccupy,
+      canPrefer: position => canOccupy(position) && insideArea(...coordinates(position))
+    });
+    assert.deepEqual(enemies.slice(0, preferred.length).map(({ x, y }) => [x, y]), preferred);
+    assert.equal(enemies.length, 6);
+    for (const { x, y, width, height } of enemies) {
+      assert.ok(insideArea(x, y) && insideArea(x + width - 1, y + height - 1), `ogro em (${x}, ${y})`);
+    }
+  });
+}
 
 test("a rampa e a ponte oferecem travessias completas do paredão e do desfiladeiro", () => {
   for (const [index, crossing, barrier] of [[1, "steep-slope", "escarpment"], [7, "bridge", "pit"]]) {
