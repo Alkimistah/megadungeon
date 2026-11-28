@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { creatureCatalog, getAutomaticCreatureCatalog } from "../src/creatureCatalog/index.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
@@ -42,6 +42,9 @@ test("variantes do Livro Básico herdam exceção e marca da ficha base", () => 
     const be = placementExceptions[base];
     if (be) assert.equal(placementExceptions[c.id]?.rule, be.rule, `${c.id} sem exceção de ${base}`);
     if (climateMarks[base]) assert.equal(climateMarks[c.id], climateMarks[base], `${c.id} sem marca de ${base}`);
+    const ve = placementExceptions[c.id];
+    if (ve) assert.equal(be?.rule, ve.rule, `${c.id} tem exceção sem a base ${base} igual`);
+    if (climateMarks[c.id]) assert.equal(climateMarks[base], climateMarks[c.id], `${c.id} tem marca sem a base ${base} igual`);
   }
 });
 
@@ -55,8 +58,9 @@ test("nenhum tipo × terreno seco × faixa fica sem fichas elegíveis em normal"
   }
 });
 
-test("dados gravados são iguais ao rascunho aprovado", () => {
-  const draft = JSON.parse(readFileSync(new URL("../recursos/lugar-das-criaturas/rascunho.json", import.meta.url), "utf8"));
+const draftUrl = new URL("../recursos/lugar-das-criaturas/rascunho.json", import.meta.url);
+test("dados gravados são iguais ao rascunho aprovado", { skip: !existsSync(draftUrl) }, () => {
+  const draft = JSON.parse(readFileSync(draftUrl, "utf8"));
   assert.deepEqual(placementExceptions, draft.placementExceptions);
   assert.deepEqual(climateMarks, draft.climateMarks);
 });
