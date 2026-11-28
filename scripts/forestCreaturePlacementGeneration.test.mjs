@@ -140,7 +140,7 @@ test("canComposeNodeCreatures: catálogo filtrado que não fecha o alvo só bloq
   assert.equal(canComposeNodeCreatures({ ...node, generationVersion: 7 }, profile), true);
   // Sem a exceção, a mesma ficha fecha o alvo do nó (ND 2) em v8.
   node.creature.targetChallenge = 2;
-  assert.equal(canComposeNodeCreatures(node, forest11to20Profile), true);
+  assert.equal(canComposeNodeCreatures(node, { ...forest11to20Profile, placementData: { placementExceptions: {}, climateMarks: {} } }), true);
 });
 
 test("v8: emboscada nunca sai nula, mesmo com muitas fichas sem marca excluídas", () => {
@@ -186,7 +186,7 @@ test("v8: tipo que não fecha o alvo é sorteado de novo, sem afrouxar o lugar",
   // Sem a exceção, o gnoll fecha o ND 2 e o tipo fica.
   const open = structuredClone(node);
   open.creature.type = "humanoid";
-  reassignUncomposableCreatureType(open, { ...fixture, placementData: undefined }, createRng("troca"));
+  reassignUncomposableCreatureType(open, { ...fixture, placementData: { placementExceptions: {}, climateMarks: {} } }, createRng("troca"));
   assert.equal(open.creature.type, "humanoid");
-  assert.equal(canComposeNodeCreatures(open, { ...fixture, placementData: undefined }), true);
+  assert.equal(canComposeNodeCreatures(open, { ...fixture, placementData: { placementExceptions: {}, climateMarks: {} } }), true);
 });
