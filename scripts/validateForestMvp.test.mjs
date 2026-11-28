@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { generateMapData } from "../src/generator.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
@@ -2279,15 +2280,15 @@ test("novas expedições zeram parcelas ausentes em tesouro e acampamento", () =
   assert.ok(empties.length > 0);
   for (const { node } of empties) {
     assert.equal(node.challenge.creatures, 0, `${node.contentType} sem criaturas`);
-    assert.equal(node.challenge.trap, 0, `${node.contentType} sem armadilha`);
+    assert.equal(node.challenge.trap, node.treasureScene?.trap?.challengeRating ?? 0, `${node.contentType} sem armadilha`);
   }
 });
 
-test("o salvamento de uma nova expedição preserva a geração 6", () => {
+test("o salvamento de uma nova expedição preserva a geração 7", () => {
   const expedition = expeditionModule.prepareForestExpedition({ seed: "ativacao-v6", profile, missions: [] });
   const restored = roundTrip(expedition);
-  assert.equal(restored.generationVersion, 6);
-  assert.ok(expeditionNodes(restored).every(({ node }) => node.generationVersion === 6));
+  assert.equal(restored.generationVersion, 7);
+  assert.ok(expeditionNodes(restored).every(({ node }) => node.generationVersion === 7));
 });
 
 test("o catálogo real gera combates de animais da comunidade e do terreno na geração 6", () => {
@@ -2299,9 +2300,9 @@ test("o catálogo real gera combates de animais da comunidade e do terreno na ge
   for (const index of [0, 1, 2, 3, 4, 5, 13, 16]) {
     const seed = `harmonia-amostra-${index}`;
     const expedition = expeditionModule.prepareForestExpedition({ seed, profile, missions: [] });
-    assert.equal(expedition.generationVersion, 6, seed);
+    assert.equal(expedition.generationVersion, 7, seed);
     for (const { entry, node } of expeditionNodes(expedition)) {
-      assert.equal(node.generationVersion, 6, `${entry.mapSeed}/${node.id}`);
+      assert.equal(node.generationVersion, 7, `${entry.mapSeed}/${node.id}`);
       if (!node.creature || node.fixedComposition || node.scene) continue;
       const encounter = resolveNodeEncounter(node, { mapSeed: entry.mapSeed, profile });
       const items = encounter?.items.filter(item => item.kind === "creature") ?? [];
@@ -2406,7 +2407,7 @@ test("missão de caça em nó v6 troca criaturas, remove a armadilha e mantém o
   const node = entry.levels.flat().find(item => item.id === binding.nodeId);
   const creature = getCreatureById("sucuri");
   const actual = calculateCombatND([{ challengeRating: creature.challengeRating, quantity: binding.quantity }]);
-  assert.equal(node.generationVersion, 6);
+  assert.equal(node.generationVersion, 7);
   assert.equal(node.forestComposition, undefined);
   assert.equal(node.trap, null);
   assert.equal(node.challenge.trap, 0);
@@ -2459,7 +2460,7 @@ test("armadilha rerrolada em nó v6 sobrevive ao salvamento sem mexer na composi
   assert.equal(restoredNode.trap.id, updated.trap.id);
   assert.equal(restoredNode.trap.challengeRating, partsBefore.trap);
   assert.deepEqual(getForestChallengeParts(restoredNode), partsBefore);
-  assert.equal(restoredNode.generationVersion, 6);
+  assert.equal(restoredNode.generationVersion, 7);
 });
 
 test("incidência da armadilha incidental em combates normais procedurais, com sementes fixas", () => {
@@ -2486,5 +2487,51 @@ test("incidência da armadilha incidental em combates normais procedurais, com s
   for (const [key, list] of [...groups].sort()) {
     console.log(`  ${key}: ${list.filter(row => row.trap).length}/${list.length} (${(rate(list) * 100).toFixed(1)}%)`);
     if (list.length >= 150) assert.ok(Math.abs(rate(list) - attempt) < 0.08, `${key} fora de 8 pp`);
+  }
+});
+
+test("geração 7: expedições novas gravam cenas de tesouro válidas nos três formatos", async () => {
+  const { scenes: sceneList } = await import("../src/forestTreasureScenes.js");
+  const ids = new Set(sceneList.map(scene => scene.id));
+  const formats = new Map();
+  const terrains = new Map();
+  const sceneCounts = new Map();
+  let treasures = 0;
+  for (let index = 0; index < 8; index++) {
+    const expedition = expeditionModule.prepareForestExpedition({ seed: `cena-tesouro-${index}`, profile, missions: [] });
+    assert.equal(expedition.generationVersion, 7);
+    for (const { entry, node } of expeditionNodes(expedition)) {
+      if ((node.contentType ?? node.type) !== "treasure") { assert.equal(node.treasureScene, undefined); continue; }
+      treasures++;
+      const scene = node.treasureScene;
+      assert.ok(scene, `${entry.mapSeed}/${node.id} sem cena`);
+      assert.ok(ids.has(scene.sceneId), `cena ${scene.sceneId} inexistente nos dados`);
+      formats.set(scene.format, (formats.get(scene.format) ?? 0) + 1);
+      terrains.set(node.environment.terrain.name, (terrains.get(node.environment.terrain.name) ?? 0) + 1);
+      sceneCounts.set(scene.sceneId, (sceneCounts.get(scene.sceneId) ?? 0) + 1);
+      if (scene.trap) {
+        assert.notEqual(scene.trap.requiresEscort, true);
+        const ceiling = profile.trapRules.normalV5.maximumChallenge(profile.challengeRules.floorBands.find(b => b.floors.includes(entry.floor)).byType.normal);
+        assert.ok(scene.trap.challengeRating <= ceiling);
+      }
+    }
+  }
+  for (const format of ["test", "trap", "free"]) assert.ok(formats.get(format) > 0, `formato ${format} ausente`);
+  if (process.env.FOREST_SAMPLE) {
+    const show = map => [...map].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}=${v}`).join(", ");
+    console.log(`amostra de tesouros: ${treasures}\n formatos: ${show(formats)}\n terrenos: ${show(terrains)}\n cenas (${sceneCounts.size}): ${show(sceneCounts)}`);
+  }
+});
+
+test("expedição v6 serializada antes da geração 7 restaura igual e sem cena de tesouro", () => {
+  const saved = JSON.parse(readFileSync(new URL("./fixtures/forestV6Expedition.json", import.meta.url), "utf8"));
+  assert.equal(saved.generationVersion, 6);
+  const restored = expeditionModule.restoreForestExpedition(saved);
+  assert.equal(restored.generationVersion, 6);
+  const again = JSON.parse(JSON.stringify(expeditionModule.serializeForestExpedition(restored)));
+  assert.deepEqual(again.floors.map(f => f.levels.flat().map(n => [n.id, n.links])), saved.floors.map(f => f.levels.flat().map(n => [n.id, n.links])));
+  for (const { node } of expeditionNodes(restored)) {
+    assert.equal(node.generationVersion, 6);
+    assert.equal(node.treasureScene, undefined);
   }
 });
