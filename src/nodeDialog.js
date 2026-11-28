@@ -6,6 +6,8 @@ import { createCreatureHealthControls } from "./encounterCreatureHealthView.js";
 import { formatCreatureCatalogName, getCreatureById } from "./creatureCatalog/index.js";
 import { getDamageType } from "./damageTypes.js";
 import { getEncounterRerollLabel, getEncounterTabs } from "./encounterTabs.js";
+import { buildTreasureSceneView } from "./forestTreasureSceneView.js";
+import * as forestTreasureData from "./forestTreasureScenes.js";
 import { getForestTrapPresentation } from "./forestTrapPresentation.js";
 import { getWeaponVariationLabel } from "./equipment/weaponVariation.js";
 import { GENERAL_CREATURE_ABILITIES, getSharedSubtypeRules } from "./generalCreatureAbilities.js";
@@ -826,6 +828,7 @@ export function createCreatureDetail(item, missions = [], onAdjustMissionProgres
 }
 
 function getTrapForItem(node, item) {
+  if (item.trapObject) return item.trapObject;
   if (node.trap?.id === item.trapId) return node.trap;
   return getTrapById(item.trapId);
 }
@@ -874,6 +877,26 @@ function createTrapDetail(node, item, presentation) {
     section.appendChild(createDetailLine("Fonte", `${source.book}${page}`));
   }
 
+  return section;
+}
+
+export function createTreasureSceneSection(node, data = forestTreasureData) {
+  const section = document.createElement("section");
+  const heading = document.createElement("h3");
+  section.className = "treasure-scene mission-run-guidance";
+  heading.textContent = "Cena do tesouro";
+  section.appendChild(heading);
+
+  for (const row of buildTreasureSceneView(node, data)) {
+    if (row.kind === "trap") {
+      const item = { name: row.trap.name, challengeLabel: row.trap.challengeLabel, roleLabel: row.trap.roleLabel, quantity: 1, trapObject: row.trap };
+      section.appendChild(createTrapDetail(node, item, null));
+    } else {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = row.text;
+      section.appendChild(paragraph);
+    }
+  }
   return section;
 }
 
@@ -1132,6 +1155,7 @@ export function createNodeDialogController({
   function renderEnvironmentPage(node) {
     if (canShowEnvironmentDetails(node, state)) {
       contentElement.appendChild(createEnvironmentColumns(node));
+      if (node.treasureScene) contentElement.appendChild(createTreasureSceneSection(node));
       return;
     }
 
