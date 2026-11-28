@@ -11,6 +11,7 @@ import { applyWeaponVariation } from "./equipment/weaponVariation.js";
 import {
   canComposeAnimalCommunity, composeAnimalCommunityGroup, getAnimalCommunities, getCommunityAnimals
 } from "./forestAnimalCommunities.js";
+import { isForestPlacementEligible } from "./forestCreaturePlacement.js";
 import { getLegacyCandidateWeight, SUPPORT_CREATURE_IDS_BY_TYPE } from "./legacyEncounterPreferences.js";
 import { createNodeTacticalMap } from "./nodeTacticalMap.js";
 import { createRng, pickWeighted } from "./random.js";
@@ -524,8 +525,25 @@ function getNodeAnimalCommunityContext(node, profile) {
   };
 }
 
+// Geração 8 da floresta: o lugar das criaturas (terreno, lugar e clima do nó). Os dados
+// de exceção e de clima podem vir em `profile.placementData` (testes); sem eles, os padrões.
+function filterNodePlacement(node, profile, catalog) {
+  if (!(node.generationVersion >= 8) || profile?.id !== "forest-11-20" || node.creature?.challengeSource === "manual") {
+    return catalog;
+  }
+  const context = {
+    terrainName: getTerrainName(node),
+    climateNames: (node.environment?.climate ?? []).map(climate => climate.name)
+  };
+  return catalog.filter(creature => isForestPlacementEligible(creature, context, profile.placementData));
+}
+
 // O terreno revisto alimenta o filtro obrigatório, o peso e as comunidades somente na v6.
 function filterNodeCreatureCatalog(node, profile, catalog, ecology) {
+  return filterNodePlacement(node, profile, filterAnimalCommunityCatalog(node, profile, catalog, ecology));
+}
+
+function filterAnimalCommunityCatalog(node, profile, catalog, ecology) {
   const context = getNodeAnimalCommunityContext(node, profile);
   if (!context) return filterEncounterCatalog(node, catalog, ecology);
   const localCatalog = catalog.map(creature => creature.type === "animal" && creature.ecology?.forestTerrains
@@ -558,6 +576,24 @@ export function canComposeNodeAnimals(node, profile) {
     communities: context.communities,
     upgrade: createEliteVariant
   });
+}
+
+/**
+ * Na geração 8, diz se o catálogo do nó, já filtrado pelo lugar das criaturas, fecha o
+ * alvo pela mesma montagem de resolveNodeEncounter (sem o mapa tático, que ainda não
+ * existe). Nó de animais delega a canComposeNodeAnimals; fora da v8 devolve true.
+ */
+export function canComposeNodeCreatures(node, profile) {
+  if (!(node.generationVersion >= 8) || profile?.id !== "forest-11-20" || !node.creature
+    || node.creature.challengeSource === "manual" || node.creature.creatureId) return true;
+  if (node.creature.type === "animal") return canComposeNodeAnimals(node, profile);
+  const target = getCreatureGroupTarget(node.creature.targetChallenge ?? node.challenge?.creatures);
+  if (!(target > 0)) return true;
+  const { catalog, ecology } = getNodeCreatureCatalog(node, profile);
+  if (!catalog.length) return false;
+  const searchNode = { ...node, challenge: { ...node.challenge, creatures: target } };
+  const items = resolveCreatureGroup(searchNode, createRng(`${node.encounterSeed ?? node.id}:placement-compose`), catalog, ecology);
+  return items.length > 0 && calculateCombatND(items) === target;
 }
 
 function getMixedChallengePairs(catalog, targetChallenge, type, ecology) {
@@ -632,9 +668,9 @@ function getEscortGroups(catalog, target, ecology) {
 function getForestEscortCatalog(node, profile) {
   const ecology = getNodeEcology(node, profile);
   const rules = profile.creatureRules;
-  const catalog = filterEncounterCatalog(node, getAllowedCatalog(
+  const catalog = filterNodePlacement(node, profile, filterEncounterCatalog(node, getAllowedCatalog(
     rules.allowedCreatureIdsByFloor?.[node.level] ?? rules.allowedCreatureIds, profile
-  ), ecology).filter(creature => creature.type === "humanoid");
+  ), ecology).filter(creature => creature.type === "humanoid"));
   return { catalog, ecology };
 }
 
