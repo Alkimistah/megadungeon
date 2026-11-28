@@ -41,3 +41,14 @@ test("livre", () => {
     "Baú à vista.", "O grupo pega o tesouro.", "Tesouro ND 1/2",
   ]);
 });
+
+test("sceneId inexistente não gera linhas vazias nem undefined", () => {
+  for (const format of ["test", "trap", "free"]) {
+    const node = { treasureScene: { sceneId: "sumiu", format, climateNoteId: null, trap: null, treasureChallenge: 1, dc: 22, steps: [] } };
+    const rows = buildTreasureSceneView(node, data);
+    for (const row of rows) {
+      assert.ok(row.kind !== "text" || (row.text && !row.text.includes("undefined")), `${format}: ${JSON.stringify(row)}`);
+    }
+    assert.ok(rows.length >= 2, format);
+  }
+});

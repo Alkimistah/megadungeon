@@ -19,6 +19,15 @@ export function climateFamilyOf(climateName) {
   return null;
 }
 
+const CLIMATE_PRIORITY = ["chuva", "granizo", "neblina", "vento", "frio", "calor"];
+
+export function pickClimateName(climateNames) {
+  const candidates = (climateNames ?? []).filter((name) => climateFamilyOf(name));
+  if (candidates.length === 0) return null;
+  const rank = (name) => CLIMATE_PRIORITY.indexOf(climateFamilyOf(name));
+  return candidates.reduce((best, name) => (rank(name) < rank(best) ? name : best));
+}
+
 function isEligible(scene, environment) {
   if (scene.terrain != null && scene.terrain !== environment.terrain) return false;
   const features = scene.features ?? [];
@@ -106,10 +115,10 @@ export function describeTreasureScene(treasureScene, { scenes, climateNotes }) {
     climate: note?.text ?? null,
     test: isTest
       ? {
-          successes: scene.successes,
+          successes: scene?.successes ?? 0,
           dc: treasureScene.dc,
           steps: treasureScene.steps ?? [],
-          failure: scene.failure ?? "",
+          failure: scene?.failure ?? "",
         }
       : null,
     trapPlacement: isTrap ? scene?.trapPlacement ?? null : null,

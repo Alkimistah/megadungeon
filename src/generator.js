@@ -7,7 +7,7 @@ import { createForestBossEncounter } from "./forestBossEncounter.js";
 import { assignForestEnvironments } from "./forestEnvironment.js";
 import { chooseForestUnknownScene, FOREST_UNKNOWN_REVEALS, isForestSceneReveal } from "./forestUnknownScenes.js";
 import { climateNotes as defaultClimateNotes, scenes as defaultScenes } from "./forestTreasureScenes.js";
-import { pickTreasureScene } from "./forestTreasureScene.js";
+import { pickClimateName, pickTreasureScene } from "./forestTreasureScene.js";
 import { createRng, pick, pickWeighted, randomInt } from "./random.js";
 import {
   bossRoom,
@@ -115,7 +115,7 @@ function assignTreasureScene(node, profile, mapSeed, floor, baseDC, treasureScen
     maximumChallenge: profile.trapRules.normalV5.maximumChallenge(bands.normal), mode: "standalone"
   });
   node.treasureScene = pickTreasureScene({
-    environment: { terrain: terrain.name, features: terrain.features.map(feature => feature.name), climate: climate.name },
+    environment: { terrain: terrain.name, features: terrain.features.map(feature => feature.name), climate: pickClimateName(climate.map(entry => entry.name)) },
     scenes, climateNotes, traps, baseDC, treasureChallenge: bands.treasure,
     rng: createRng(`${mapSeed ?? "map"}:treasure:${node.id}`)
   });

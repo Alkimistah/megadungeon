@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRng } from "../src/random.js";
-import { climateFamilyOf, describeTreasureScene, pickTreasureScene } from "../src/forestTreasureScene.js";
+import { climateFamilyOf, describeTreasureScene, pickClimateName, pickTreasureScene } from "../src/forestTreasureScene.js";
 
 const steps = [
   { skills: ["Atletismo"], text: "Atravesse o tronco." },
@@ -105,4 +105,25 @@ test("texto montado", () => {
 
 test("determinismo", () => {
   assert.deepEqual(pick({}, "same"), pick({}, "same"));
+});
+
+test("pickClimateName escolhe por prioridade chuva, granizo, neblina, vento, frio, calor", () => {
+  assert.equal(pickClimateName(["Vento forte", "Chuva"]), "Chuva");
+  assert.equal(pickClimateName(["Calor", "Frio", "Neblina"]), "Neblina");
+  assert.equal(pickClimateName(["Calor", "Frio"]), "Frio");
+  assert.equal(pickClimateName(["Granizo", "Vento forte"]), "Granizo");
+  assert.equal(pickClimateName(["Clima normal"]), null);
+  assert.equal(pickClimateName([]), null);
+});
+
+test("describeTreasureScene tolera sceneId inexistente nos três formatos", () => {
+  for (const format of ["test", "trap", "free"]) {
+    const view = describeTreasureScene(
+      { sceneId: "sumiu", format, climateNoteId: null, trap: null, treasureChallenge: 1, dc: 22, steps: [] },
+      { scenes, climateNotes },
+    );
+    assert.ok(!JSON.stringify(view).includes("undefined"), format);
+    assert.equal(view.description, "");
+    if (format === "test") assert.equal(view.test.failure, "");
+  }
 });

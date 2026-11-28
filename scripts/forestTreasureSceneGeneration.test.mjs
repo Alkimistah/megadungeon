@@ -7,6 +7,7 @@ import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to2
 import { generateMapData } from "../src/generator.js";
 import { createRng } from "../src/random.js";
 import { trapCatalog } from "../src/traps.js";
+import { pickClimateName } from "../src/forestTreasureScene.js";
 
 const snapshot = JSON.parse(readFileSync(new URL("./fixtures/forestV6Snapshot.json", import.meta.url), "utf8"));
 
@@ -154,3 +155,23 @@ for (const [key, saved] of Object.entries(snapshot)) {
     assert.deepEqual(hashes, saved.hashes);
   });
 }
+
+test("nó com clima não normal recebe frase de clima na v7", () => {
+  const families = ["chuva", "vento", "frio", "calor", "neblina", "granizo"];
+  const climateNotes = families.map((family) => ({ id: `n-${family}`, family, text: family }));
+  let withClimate = 0;
+  let withNote = 0;
+  for (let floor = 11; floor <= 20; floor += 1) {
+    for (let index = 0; index < 10; index += 1) {
+      const nodes = generate(floor, `ts-${floor}-${index}`, { version: 7, treasureSceneData: { scenes: generic, climateNotes } });
+      for (const node of nodes.filter((item) => kindOf(item) === "treasure")) {
+        const names = node.environment.climate.map((climate) => climate.name);
+        const expected = pickClimateName(names);
+        if (expected) withClimate += 1;
+        assert.equal(Boolean(node.treasureScene.climateNoteId), Boolean(expected), names.join(","));
+        if (node.treasureScene.climateNoteId) withNote += 1;
+      }
+    }
+  }
+  assert.ok(withClimate > 0 && withNote === withClimate);
+});
