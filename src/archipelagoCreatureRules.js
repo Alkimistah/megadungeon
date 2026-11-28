@@ -90,12 +90,24 @@ const islandCreatures = {
     "canceronte", "sahuagin-metamorfo", "naiade", "nagah-guardiao", "homem-piranha-imediato",
     "selako-tigre", "elfo-do-mar-chefe", "pliorex", "nagah-sacerdotisa", "lula-gigante",
     "homem-piranha-capitao", "nagah-defensor"
+  ],
+  iceberg: [
+    "carcaju", "golem-de-nor-medio",
+    "elfo-do-gelo-cacador", "cavalo-glacial", "minotauro-da-manada", "soterrado-vagante", "lobo-das-cavernas",
+    "stagh", "dragao-filhote-do-gelo", "ogro",
+    "urso-das-neves", "elfo-do-gelo-acolito-da-geada", "ogro-furioso", "glacioll",
+    "minotauro-chefe-da-manada", "rinoceronte-lanoso", "dragao-jovem-do-gelo",
+    "mamute", "golem-de-nor-grande", "mamute-esqueleto"
   ]
 };
 
+// Fichas que só entram no sorteio de um setor específico da ilha.
+const sectorExtraCreatures = { iceberg: { SL: ["diabrete-negociante"] } };
+
 export function getIslandCreatureRules(island, objective, rules) {
-  const regionalIds = islandCreatures[island.themeId];
-  if (!regionalIds) return rules;
+  const baseIds = islandCreatures[island.themeId];
+  if (!baseIds) return rules;
+  const regionalIds = [...baseIds, ...(sectorExtraCreatures[island.themeId]?.[objective.direction] ?? [])];
   const crystalGallery = island.themeId === "crystal" && objective.direction === "NO";
   const allowedCreatureIds = creatureCatalog
     .filter(creature => regionalIds.includes(creature.id) &&
@@ -106,7 +118,7 @@ export function getIslandCreatureRules(island, objective, rules) {
     ...rules,
     allowedCreatureIds,
     ...(island.themeId === "crystal" ? { preferAllowedVariants: true } : {}),
-    ...(crystalGallery || ["volcanic", "sea-caves", "sacred", "impossible-tide"].includes(island.themeId) ? { allowMixedChallengePairs: true } : {})
+    ...(crystalGallery || ["volcanic", "sea-caves", "sacred", "impossible-tide", "iceberg"].includes(island.themeId) ? { allowMixedChallengePairs: true } : {})
   };
 }
 
@@ -115,7 +127,10 @@ export function getIslandCreatureIds(themeId) {
 }
 
 export function getOutOfPlaceCreatureIds(themeId) {
-  const own = new Set([...(islandCreatures[themeId] || []), ...getIslandOwnCreatureIds(themeId)]);
+  const own = new Set([
+    ...(islandCreatures[themeId] || []), ...getIslandOwnCreatureIds(themeId),
+    ...Object.values(sectorExtraCreatures[themeId] || {}).flat()
+  ]);
   const dinosaurIds = Object.values(dinosaurExploration.sectorCompositions)
     .flat(2)
     .map(entry => entry.id);
