@@ -1,4 +1,4 @@
-import { canComposeNodeAnimals, canComposeNodeCreatures, getEncounterSeed, resolveForestElite, resolveForestTrapNode } from "./encounterResolver.js";
+import { canComposeNodeAnimals, getEncounterSeed, reassignUncomposableCreatureType, resolveForestElite, resolveForestTrapNode } from "./encounterResolver.js";
 import { assignChallengeRating, formatChallengeRating, updateForestChallengeTotal } from "./challenge.js";
 import { assignCreatureProfile } from "./creatures.js";
 import { assignForestNormalTrap, assignTrapProfile, getEligibleForestTraps, withTrapRole } from "./traps.js";
@@ -186,13 +186,7 @@ function assignCreatureProfiles(levels, profile, rng) {
     }
     // Geração 8: o lugar das criaturas nunca é afrouxado; sem grupo que feche o alvo,
     // sorteia outro tipo.
-    if (node.generationVersion >= 8 && node.creature && !node.forestComposition) {
-      const excludeTypes = [];
-      while (!canComposeNodeCreatures(node, profile) && !excludeTypes.includes(node.creature.type)) {
-        excludeTypes.push(node.creature.type);
-        assignCreatureProfile(node, profile, rng, { excludeTypes });
-      }
-    }
+    if (!node.forestComposition) reassignUncomposableCreatureType(node, profile, rng);
   });
 }
 

@@ -578,6 +578,19 @@ export function canComposeNodeAnimals(node, profile) {
   });
 }
 
+const homogeneousMatchCache = new Map();
+
+// Mesmo critério das opções de tamanho ecológicas (getEcologicalSizeOptions), sem os pesos.
+function hasHomogeneousGroup(catalog, target) {
+  return catalog.some(creature => creature.challengeRating <= target && [1, 2, 3, 4, 5, 6].some(count => {
+    const key = `${target}:${count}:${creature.challengeRating}`;
+    if (!homogeneousMatchCache.has(key)) {
+      homogeneousMatchCache.set(key, homogeneousGroupMatchesTarget(target, count, creature.challengeRating));
+    }
+    return homogeneousMatchCache.get(key) && canUseEcologyQuantity(creature, count);
+  }));
+}
+
 /**
  * Na geração 8, diz se o catálogo do nó, já filtrado pelo lugar das criaturas, fecha o
  * alvo pela mesma montagem de resolveNodeEncounter (sem o mapa tático, que ainda não
@@ -591,9 +604,24 @@ export function canComposeNodeCreatures(node, profile) {
   if (!(target > 0)) return true;
   const { catalog, ecology } = getNodeCreatureCatalog(node, profile);
   if (!catalog.length) return false;
+  // Atalho barato: com grupo homogêneo exato, a montagem fecha o alvo pelo caminho principal.
+  if (ecology && hasHomogeneousGroup(catalog, target)) return true;
   const searchNode = { ...node, challenge: { ...node.challenge, creatures: target } };
   const items = resolveCreatureGroup(searchNode, createRng(`${node.encounterSeed ?? node.id}:placement-compose`), catalog, ecology);
   return items.length > 0 && calculateCombatND(items) === target;
+}
+
+/**
+ * Geração 8: enquanto o tipo sorteado não fecha o alvo com o catálogo filtrado pelo
+ * lugar, exclui esse tipo e sorteia outro. A regra de lugar nunca é afrouxada.
+ */
+export function reassignUncomposableCreatureType(node, profile, rng) {
+  if (!(node.generationVersion >= 8) || !node.creature) return;
+  const excludeTypes = [];
+  while (!canComposeNodeCreatures(node, profile) && !excludeTypes.includes(node.creature.type)) {
+    excludeTypes.push(node.creature.type);
+    assignCreatureProfile(node, profile, rng, { excludeTypes });
+  }
 }
 
 function getMixedChallengePairs(catalog, targetChallenge, type, ecology) {
@@ -1218,6 +1246,7 @@ export function resolveForestAmbush(node, profile, { mapSeed } = {}) {
   if (ambushNode.creature?.type === "animal" && !canComposeNodeAnimals(ambushNode, profile)) {
     assignCreatureProfile(ambushNode, profile, rng, { excludeTypes: ["animal"] });
   }
+  reassignUncomposableCreatureType(ambushNode, profile, rng);
   const { catalog, ecology } = getNodeCreatureCatalog(ambushNode, profile);
   const animalCommunities = getNodeAnimalCommunityContext(ambushNode, profile);
   const result = {};
