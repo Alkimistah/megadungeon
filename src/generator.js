@@ -1,12 +1,14 @@
 import { canComposeNodeAnimals, getEncounterSeed, resolveForestElite, resolveForestTrapNode } from "./encounterResolver.js";
 import { assignChallengeRating, formatChallengeRating, updateForestChallengeTotal } from "./challenge.js";
 import { assignCreatureProfile } from "./creatures.js";
-import { assignForestNormalTrap, assignTrapProfile } from "./traps.js";
+import { assignForestNormalTrap, assignTrapProfile, getEligibleForestTraps, withTrapRole } from "./traps.js";
 import { generateEnvironmentContext } from "./environment.js";
 import { createForestBossEncounter } from "./forestBossEncounter.js";
 import { assignForestEnvironments } from "./forestEnvironment.js";
 import { chooseForestUnknownScene, FOREST_UNKNOWN_REVEALS, isForestSceneReveal } from "./forestUnknownScenes.js";
-import { pick, pickWeighted, randomInt } from "./random.js";
+import { climateNotes as defaultClimateNotes, scenes as defaultScenes } from "./forestTreasureScenes.js";
+import { pickTreasureScene } from "./forestTreasureScene.js";
+import { createRng, pick, pickWeighted, randomInt } from "./random.js";
 import {
   bossRoom,
   campRoom,
@@ -104,7 +106,28 @@ function assignChallengeRatings(levels, profile, floor) {
   });
 }
 
-function assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor) {
+function assignTreasureScene(node, profile, mapSeed, floor, baseDC, treasureSceneData) {
+  const { scenes, climateNotes } = treasureSceneData ?? { scenes: defaultScenes, climateNotes: defaultClimateNotes };
+  if (!scenes.length) return;
+  const bands = profile.challengeRules.floorBands.find(band => band.floors.includes(floor)).byType;
+  const { climate, terrain } = node.environment;
+  const traps = getEligibleForestTraps(profile, {
+    maximumChallenge: profile.trapRules.normalV5.maximumChallenge(bands.normal), mode: "standalone"
+  });
+  node.treasureScene = pickTreasureScene({
+    environment: { terrain: terrain.name, features: terrain.features.map(feature => feature.name), climate: climate.name },
+    scenes, climateNotes, traps, baseDC, treasureChallenge: bands.treasure,
+    rng: createRng(`${mapSeed ?? "map"}:treasure:${node.id}`)
+  });
+  const { trap } = node.treasureScene;
+  if (!trap) return;
+  node.treasureScene.trap = withTrapRole(trap, "treasure", trap.challengeRating);
+  node.challenge.trap = trap.challengeRating;
+  node.challenge.encounterBudgetLabel = `ND ${formatChallengeRating(trap.challengeRating)} em armadilha`;
+  updateForestChallengeTotal(node, profile.challengeRules);
+}
+
+function assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor, baseDC, treasureSceneData) {
   levels.flat().forEach((node) => {
     if (node.generationVersion >= 5 && node.type === "normal") {
       assignForestNormalTrap(node, profile, rng);
@@ -139,11 +162,15 @@ function assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor) 
     } else {
       assignTrapProfile(node, profile, rng);
       // Tesouro e acampamento v5 não têm ficha nem armadilha: zera as parcelas.
-      if (node.generationVersion >= 5 && ["treasure", "camp"].includes(node.contentType ?? node.type)) {
+      const kind = node.contentType ?? node.type;
+      if (node.generationVersion >= 5 && ["treasure", "camp"].includes(kind)) {
         node.challenge.creatures = 0;
         node.challenge.trap = 0;
         node.challenge.encounterBudgetLabel = "";
         updateForestChallengeTotal(node, profile.challengeRules);
+        if (node.generationVersion >= 7 && kind === "treasure") {
+          assignTreasureScene(node, profile, mapSeed, floor, baseDC, treasureSceneData);
+        }
       }
     }
   });
@@ -512,7 +539,7 @@ function convertMergedPathsToUnknown(levels) {
   }
 }
 
-export function generateMapData(depth, baseDC, floorProfile, floor, rng = Math.random, { version = 1, mapSeed } = {}) {
+export function generateMapData(depth, baseDC, floorProfile, floor, rng = Math.random, { version = 1, mapSeed, treasureSceneData } = {}) {
   const weights = version >= 3 ? floorProfile.encounterRules.expeditionRoomTypeWeights : null;
   const profile = weights ? {
     ...floorProfile,
@@ -564,7 +591,7 @@ export function generateMapData(depth, baseDC, floorProfile, floor, rng = Math.r
     }
   }
   assignChallengeRatings(levels, profile, floor);
-  assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor);
+  assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor, baseDC, treasureSceneData);
   assignCreatureProfiles(levels, profile, rng);
   assignDiscoveryChecks(levels, baseDC, rng);
   assignInvestigationTimes(levels, profile, version);

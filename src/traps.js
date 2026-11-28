@@ -24,6 +24,11 @@ export const TRAP_ROLE_TYPES = {
     id: "incidental",
     label: "Incidental",
     description: "A armadilha consome parte menor do orçamento base e acompanha criaturas ou outro desafio."
+  },
+  treasure: {
+    id: "treasure",
+    label: "Guarda do tesouro",
+    description: "A armadilha guarda o tesouro; o grupo fica com ele mesmo se falhar."
   }
 };
 
