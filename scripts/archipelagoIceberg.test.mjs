@@ -7,6 +7,8 @@ import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
+import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
+import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import {
   createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat, hasIslandSectors
 } from "../src/archipelagoPilot.js";
@@ -175,4 +177,148 @@ test("os três guardiões fecham ND 10 pela regra do livro", () => {
   const escolhidos = createIslandGuardian(base, "escolhidos-de-beluhga", profile, "guardiao-iceberg");
   assert.equal(escolhidos.resolvedEncounter.items[1].quantity, 8);
   assert.match(createIslandGuardian(base, "verme-do-gelo", profile, "x").rule, /gelo fino/);
+});
+
+const previewMaps = [
+  "wwp.iee wwm..xe ww.ii.e wwx...e", ".eemee. rrrrrrs ..ii... p.ii...",
+  "p.fff.e ..fwf.e ..fff.m x.fff.e", "p..i..e .iiwm.e .ii...e x...xee",
+  "p.x.x.e .x..x.e ..x..xm .x.x..e", "pxx.xee ..xm.xe .x..x.e ..x..ee",
+  "p...xee ..x.m.e ..xx..e ....xee", "p.aa.ee ..bb.me ..aa..e ..aa.ee",
+  "p..n.ee ..n.me. .n..ee. ..n....", "p..x.x. ..x.e.x ..xem.x ...x.x.",
+  "p..i.ee .i..xme .ii.x.e ...i.ee", "p..m.ee .ii...e .ii...e ...m.ee",
+  "xxxxxxx p...me. ..xx.ee xxxxxxx", "xxxxxxx pm....e ...xx.e xxxxxee",
+  "x..m..x p.ii.ee ..ii.ee x..m..x", "x.....x p.ii..e ..ii.em x.....x"
+];
+const blockedTerrain = new Set(["abyss", "cliff", "escarpment", "obstacle", "pit", "wall", "deep-water"]);
+
+function sectorCombat(index) {
+  const objective = createIslandSector(island, Math.floor(index / 2), index % 2, 28);
+  const scene = createIslandSectorCombat(island, objective, profile, "plantas-iceberg");
+  return { scene, objective };
+}
+
+function sectorTacticalScene(index) {
+  const { scene, objective } = sectorCombat(index);
+  const tactical = withIslandTacticalLayout(scene, island.themeId, objective);
+  assert.ok(tactical.tacticalLayout, objective.title);
+  return tactical;
+}
+
+function previewSquare(x, y) {
+  const column = Math.min(6, Math.floor(x / 3));
+  const row = y < 3 ? 0 : y < 7 ? 1 : y < 11 ? 2 : 3;
+  return row * 7 + column;
+}
+
+function reachableSquares(map, start, excluded = []) {
+  const blocked = new Set([...blockedTerrain, ...excluded]);
+  const reached = new Set([start]);
+  for (const index of reached) {
+    const x = index % map.width;
+    const y = Math.floor(index / map.width);
+    for (const [column, row] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (column < 0 || row < 0 || column >= map.width || row >= map.height) continue;
+      const neighbor = row * map.width + column;
+      if (!blocked.has(map.scene.terrain[neighbor])) reached.add(neighbor);
+    }
+  }
+  return reached;
+}
+
+test("os 16 combates preservam acesso, lado inimigo e marcos dos esboços em plantas próprias", () => {
+  const terrains = new Set();
+  for (const [index, preview] of previewMaps.entries()) {
+    const label = previewSectors[Math.floor(index / 2)][3][index % 2][0];
+    const sketch = preview.replaceAll(" ", "");
+    const tactical = sectorTacticalScene(index);
+    const map = createNodeTacticalMap(tactical);
+    const party = map.scene.pieces.filter(piece => piece.kind === "party");
+    assert.deepEqual([map.width, map.height], [20, 14], label);
+    assert.equal(sketch[previewSquare(party[0].x, party[0].y)], "p", label);
+    assert.ok(party.every(piece => !blockedTerrain.has(map.scene.terrain[piece.y * map.width + piece.x])), label);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    const markedEnemySquares = map.scene.terrain.filter((_, position) => {
+      const x = position % map.width;
+      const y = Math.floor(position / map.width);
+      return x >= minX && x <= maxX && y >= minY && y <= maxY && sketch[previewSquare(x, y)] === "e";
+    });
+    assert.ok(markedEnemySquares.length >= (maxX - minX + 1) * (maxY - minY + 1) / 3, label);
+    const markers = map.scene.markers.filter(({ type }) => type === "mechanism").flatMap(({ indices }) => indices);
+    assert.ok(markers.includes(map.landmark.index), label);
+    const positions = markers.map(position => previewSquare(position % map.width, Math.floor(position / map.width)));
+    const reached = reachableSquares(map, party[0].y * map.width + party[0].x);
+    assert.deepEqual(positions.sort((a, b) => a - b), Array.from(sketch.matchAll(/m/g), match => match.index), label);
+    assert.ok(markers.every(position => reached.has(position)), label);
+    terrains.add(map.scene.terrain.join(","));
+  }
+  assert.equal(terrains.size, 16);
+});
+
+test("uma peça de 3×3 é colocada inteira na área inimiga de cada combate", () => {
+  for (const index of previewMaps.keys()) {
+    const { scene, objective } = sectorCombat(index);
+    const tactical = withIslandTacticalLayout(scene, island.themeId, objective);
+    assert.ok(tactical.tacticalLayout?.enemyArea, objective.title);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    const map = createNodeTacticalMap({
+      ...tactical,
+      resolvedEncounter: { ...tactical.resolvedEncounter, items: [{ kind: "creature", creatureId: "mamute", quantity: 1 }] }
+    });
+    const enemy = map.scene.pieces.find(piece => piece.side === "enemy");
+    assert.deepEqual([enemy.width, enemy.height], [3, 3], objective.title);
+    assert.ok(enemy.x >= minX && enemy.x + 2 <= maxX && enemy.y >= minY && enemy.y + 2 <= maxY, objective.title);
+  }
+});
+
+test("o grupo de cinco ogros cabe na área inimiga da passagem da Catedral", () => {
+  const objective = createIslandSector(island, 7, 1, 28);
+  const scene = createIslandSectorCombat(island, objective, profile, "iceberg-137");
+  const tactical = withIslandTacticalLayout(scene, island.themeId, objective);
+  const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+  const enemies = createNodeTacticalMap(tactical).scene.pieces.filter(piece => piece.side === "enemy");
+  assert.deepEqual(enemies.map(piece => piece.creatureId), Array(5).fill("ogro"));
+  for (const enemy of enemies) {
+    assert.ok(enemy.x >= minX && enemy.x + enemy.width - 1 <= maxX && enemy.y >= minY && enemy.y + enemy.height - 1 <= maxY);
+  }
+});
+
+test("a rampa e a ponte oferecem travessias completas do paredão e do desfiladeiro", () => {
+  for (const [index, crossing, barrier] of [[1, "steep-slope", "escarpment"], [7, "bridge", "pit"]]) {
+    const map = createNodeTacticalMap(sectorTacticalScene(index));
+    const party = map.scene.pieces.find(piece => piece.kind === "party");
+    const start = party.y * map.width + party.x;
+    assert.ok(map.scene.terrain.includes(barrier));
+    assert.ok(reachableSquares(map, start).has(map.landmark.index), crossing);
+    assert.ok(!reachableSquares(map, start, [crossing]).has(map.landmark.index), crossing);
+  }
+});
+
+test("o lago tem uma faixa de gelo fino entre o acesso e a margem oposta", () => {
+  const map = createNodeTacticalMap(sectorTacticalScene(2));
+  const party = map.scene.pieces.find(piece => piece.kind === "party");
+  const start = party.y * map.width + party.x;
+  assert.ok(map.scene.terrain.includes("frozen-river"));
+  assert.ok(!reachableSquares(map, start, ["frozen-river"]).has(map.landmark.index));
+});
+
+test("o Esquife da Dragoa-Rainha tem piso de gelo, duas fendas e blocos de cobertura", () => {
+  const pilot = createIslandPilot(28, "iceberg", 28, createRng("esquife-iceberg"));
+  const theme = profile.archipelago.themePools.advanced.find(({ id }) => id === island.themeId);
+  assert.equal(theme.arenaName, "Esquife da Dragoa-Rainha");
+  const arenaTerrains = [];
+  for (const guardian of icebergExploration.guardians) {
+    const scene = createIslandGuardian({ ...island, ...pilot, baseChallenge: 10, outcomes: {} }, guardian.id, profile, "esquife-iceberg");
+    const map = createNodeTacticalMap(withIslandTacticalLayout(scene, island.themeId));
+    assert.equal(map.landmark?.label, "Esquife de gelo");
+    const { terrain, pieces } = map.scene;
+    assert.ok(terrain.filter(tile => tile === "ice").length >= terrain.length * 0.85);
+    assert.ok(terrain.filter(tile => tile === "obstacle").length >= 4);
+    assert.ok(terrain.some((tile, index) => tile === "pit" && index < 3 * map.width && index % map.width >= map.width - 6));
+    assert.ok(terrain.some((tile, index) => tile === "pit" && index >= 11 * map.width && index % map.width < 10));
+    assert.ok(terrain.every((tile, index) => tile !== "pit" || index < 3 * map.width || index >= 11 * map.width));
+    const party = pieces.find(piece => piece.kind === "party");
+    assert.ok(reachableSquares(map, party.y * map.width + party.x).has(map.landmark.index));
+    arenaTerrains.push(terrain.join(","));
+  }
+  assert.equal(new Set(arenaTerrains).size, 1);
 });
