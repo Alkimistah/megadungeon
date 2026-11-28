@@ -111,7 +111,8 @@ test("acampamento v7 não recebe cena e mantém as parcelas zeradas", () => {
 });
 
 test("sem dados de cena, nó v7 não recebe cena", () => {
-  for (const node of generate(14, "vazio", { version: 7 })) assert.equal(node.treasureScene, undefined);
+  const empty = { scenes: [], climateNotes: [] };
+  for (const node of generate(14, "vazio", { version: 7, treasureSceneData: empty })) assert.equal(node.treasureScene, undefined);
 });
 
 const sha = (node) => createHash("sha1").update(JSON.stringify(node)).digest("hex");
@@ -174,4 +175,17 @@ test("nó com clima não normal recebe frase de clima na v7", () => {
     }
   }
   assert.ok(withClimate > 0 && withNote === withClimate);
+});
+
+test("com os dados reais, ao menos um nó com clima não normal recebe climateNoteId", () => {
+  let found = 0;
+  for (let floor = 11; floor <= 20; floor += 1) {
+    for (let index = 0; index < 20; index += 1) {
+      const nodes = generate(floor, `real-${floor}-${index}`, { version: 7 });
+      for (const node of nodes.filter((item) => kindOf(item) === "treasure")) {
+        if (pickClimateName(node.environment.climate.map((climate) => climate.name)) && node.treasureScene.climateNoteId) found += 1;
+      }
+    }
+  }
+  assert.ok(found > 0);
 });
