@@ -9,6 +9,7 @@ import { bestiaryCreatures } from "./bestiary.js";
 import { basicBookRoleByCreatureId, sourceByCreatureId, threatsBookRoleByCreatureId } from "./sources.js";
 import { getCrystalVariant } from "./crystalVariants.js";
 import { getVolcanicVariant } from "./volcanicVariants.js";
+import { getIceVariants } from "./iceVariants.js";
 import { ecologyByCreatureId } from "./ecology.js";
 import { NEUTRAL_ECOLOGY, validateEcology } from "./ecologyVocabulary.js";
 import { inferThreatRole, getThreatRole } from "../threatCreationRules.js";
@@ -121,7 +122,8 @@ export const creaturesByType = Object.fromEntries(
       .map(withCreatureSources).map(withThreatRoleMetadata);
     const crystalVariants = catalog.map(getCrystalVariant).filter(Boolean);
     const volcanicVariants = catalog.map(getVolcanicVariant).filter(Boolean);
-    return [type, [...catalog, ...crystalVariants, ...volcanicVariants].map(withEcology)];
+    const iceVariants = catalog.flatMap(getIceVariants);
+    return [type, [...catalog, ...crystalVariants, ...volcanicVariants, ...iceVariants].map(withEcology)];
   })
 );
 
