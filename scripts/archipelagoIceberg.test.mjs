@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { icebergExploration } from "../src/archipelagoIceberg.js";
-import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
+import { archipelago21to30Profile as profile, archipelagoEcologyContexts } from "../src/floorProfiles/archipelago21to30.js";
 import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
 import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
 import { createArchipelagoHuntEncounter } from "../src/missions/archipelagoMissionEncounter.js";
+import { createMissionTacticalMap } from "../src/missions/missionTacticalMap.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
@@ -18,6 +19,7 @@ import {
 } from "../src/archipelagoPilot.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-antes-iceberg.json", import.meta.url), "utf8"));
+const genericFixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-iceberg-generico.json", import.meta.url), "utf8"));
 const island = { floor: 28, themeId: "iceberg" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
 
@@ -104,6 +106,17 @@ test("Presa para o Tributo sorteia alvo e escolta do Iceberg dentro do ND da mis
   assert.ok(escorts.length > 0);
   assert.ok(escorts.every(escort => !escort.isTarget && roster.includes(escort.creatureId)));
   assert.ok(encounter.challenge <= profile.missionRules.rewardChallengeByFloor[mission.destination.floor] + 1);
+});
+
+test("o mapa de O Sono da Dragoa-Rainha descreve o alvo em uma frase", () => {
+  const currentSeed = "iceberg-67";
+  const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+  const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+  const mission = generateMissionOffers(context).find(offer => offer.title === "O Sono da Dragoa-Rainha");
+  assert.ok(mission);
+  const map = createMissionTacticalMap(mission, { profile });
+  const objective = map.terrain.features.find(feature => feature.name === mission.categoryLabel);
+  assert.equal(objective?.effect, "Percorrer os oito setores, vencer o guardião e recolher o fragmento que mantém o frio.");
 });
 
 test("Tempestades Eternas ainda sorteia alvos de fora da ilha e a escolta da origem", () => {
@@ -210,10 +223,50 @@ test("sessão salva antes da Ilha Iceberg restaura igual", () => {
     const state = createArchipelagoState(profile, () => 0.5);
     state.initialize(profile, () => 0.5, JSON.parse(JSON.stringify(saved)));
     const exported = state.exportSessionState();
-    assert.deepEqual(exported.islands, saved.islands, seed);
-    assert.deepEqual(exported.visitedFloors, saved.visitedFloors, seed);
+    assert.deepEqual(exported, saved, seed);
     assert.ok(!Object.values(exported.islands).some(entry => entry.themeId === "iceberg"), seed);
   }
+});
+
+test("o Iceberg genérico de d653882 restaura a arena gravada ou sua ausência", () => {
+  const { seed, save } = genericFixture;
+  const { islands, ...historicalProgress } = save;
+  const { floor, resolvedObjectiveIds } = historicalProgress.activeExploration;
+  assert.ok(!Object.hasOwn(islands[floor], "arenaName"));
+
+  for (const arenaName of [undefined, "Caverna glacial"]) {
+    const original = structuredClone(save);
+    const savedIsland = original.islands[floor];
+    if (arenaName) savedIsland.arenaName = arenaName;
+    const state = createArchipelagoState(profile, createRng(seed));
+    state.initialize(profile, createRng(seed), original);
+
+    const { islands: restoredIslands, boatAmbush, nightsAtBoat, ...progress } = state.exportSessionState();
+    assert.deepEqual(progress, historicalProgress);
+    assert.equal(boatAmbush, null);
+    assert.equal(nightsAtBoat, 0);
+    assert.equal(restoredIslands[floor].themeId, "iceberg");
+    assert.equal(hasIslandSectors(restoredIslands[floor]), false);
+    assert.deepEqual(restoredIslands[floor], { ...savedIsland, icon: "/assets/icons/islands/iceberg.webp" });
+    const snapshot = state.getSnapshot();
+    assert.equal(snapshot.fragments, 7);
+    const activeIsland = snapshot.islands.find(entry => entry.floor === floor);
+    assert.deepEqual(activeIsland.objectives.filter(objective => objective.resolved).map(objective => objective.id), resolvedObjectiveIds);
+  }
+});
+
+test("um Iceberg com setores restaura a arena Esquife da Dragoa-Rainha", () => {
+  const seed = "iceberg-67";
+  const state = createArchipelagoState(profile, createRng(seed));
+  const save = structuredClone(state.exportSessionState());
+  const iceberg = Object.values(save.islands).find(entry => entry.themeId === "iceberg");
+  assert.ok(hasIslandSectors(iceberg));
+  assert.equal(iceberg.arenaName, "Esquife da Dragoa-Rainha");
+  delete iceberg.arenaName;
+  state.initialize(profile, createRng(seed), save);
+  const restored = state.exportSessionState().islands[iceberg.floor];
+  assert.equal(restored.arenaName, "Esquife da Dragoa-Rainha");
+  assert.deepEqual(restored.objectives, iceberg.objectives);
 });
 
 test("a Ilha Iceberg tem 8 setores com 2 combates ND 8 e 1 teste, com os textos literais da prévia", () => {
@@ -244,6 +297,14 @@ test("a Ilha Iceberg tem 8 setores com 2 combates ND 8 e 1 teste, com os textos 
 test("terreno e regra de cena do verme seguem a prévia", () => {
   assert.deepEqual(icebergExploration.terrain.features.map(({ name, effect }) => [name, effect]), previewTerrain);
   assert.equal(icebergExploration.guardians.find(guardian => guardian.id === "verme-do-gelo").rule, verminRule);
+});
+
+test("o Iceberg combina ecologia ártica, montanhosa e aquática na condição de frio", () => {
+  assert.deepEqual(archipelagoEcologyContexts.byTheme.iceberg, {
+    terrains: ["artico", "montanha", "aquatico"],
+    places: ["mar-aberto"],
+    conditions: ["frio"]
+  });
 });
 
 test("os quatro primeiros setores aplicam penalidade e os quatro últimos removem bônus", () => {
@@ -291,6 +352,8 @@ test("o elenco tem as 20 fichas e o diabrete só sai na Catedral de Gelo", () =>
   }
   assert.ok(seenByDirection.SL.has("diabrete-negociante"), "o diabrete precisa sair em algum combate do SL nas 200 sementes");
   assert.equal(getCreatureOriginThemeId("glacioll"), "iceberg");
+  assert.ok(getIslandCreatureIds("tropical").includes("golem-de-nor-medio"));
+  assert.equal(getCreatureOriginThemeId("golem-de-nor-medio"), "tropical");
 });
 
 test("os três guardiões fecham ND 10 pela regra do livro", () => {

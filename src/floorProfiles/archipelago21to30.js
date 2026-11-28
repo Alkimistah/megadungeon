@@ -26,7 +26,7 @@ export const archipelagoEcologyContexts = {
     "sea-caves": { ...coast, terrains: ["aquatico", "subterraneo"], places: ["costa-ilhas", "cavernas-profundas"] },
     "impossible-tide": coast,
     crystal: { ...island, terrains: ["subterraneo"] },
-    iceberg: { ...openSea, terrains: ["artico"], conditions: ["frio"] },
+    iceberg: { ...openSea, terrains: ["artico", "montanha", "aquatico"], conditions: ["frio"] },
     floating: { ...island, places: ["costa-ilhas", "alturas"] },
     storm: { ...island, conditions: ["tempestade"] },
     "salt-and-bones": coast,

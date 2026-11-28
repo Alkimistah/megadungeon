@@ -404,7 +404,7 @@ export const ARCHIPELAGO_MISSION_THEMES = {
       title: "O Sono da Dragoa-Rainha",
       targetName: "o fragmento que mantém o frio",
       lead: "Uma réplica das Uivantes atravessa o arquipélago, mais fria a cada noite. Percorra os oito setores, vença o guardião e recolha o fragmento que mantém o frio",
-      condition: "Percorrer os oito setores, vencer o guardião e recolher o fragmento encravado na tampa do esquife",
+      condition: "Percorrer os oito setores, vencer o guardião e recolher",
       proofType: "Entregar o fragmento que mantém o frio."
     },
     categoryOffers: {

@@ -116,15 +116,17 @@ function hydrateSessionIslands(profile, { islands: sessionIslands, visitedFloors
   return Object.fromEntries(Object.entries(sessionIslands).map(([floor, island]) => {
     const theme = themesById.get(island.themeId);
     const dc = profile.recommendations.baseDcByFloor[floor];
+    const hasSectors = hasIslandSectors(island);
+    const keepSavedArena = island.themeId === "iceberg" && !hasSectors;
     const hasExpandedSectorFlow = ["volcanic", "sea-caves", "pirate-held", "floating", "storm"].includes(island.themeId);
     const finalIslandCanUpgrade = Number(floor) === 30 && !(completedFloors ?? []).map(Number).includes(30) &&
       !(activeExploration?.floor === 30 && activeExploration.guardianScene);
-    const needsSectorUpgrade = !hasIslandSectors(island) &&
+    const needsSectorUpgrade = !hasSectors &&
       (finalIslandCanUpgrade || hasExpandedSectorFlow && !exploredFloors.has(Number(floor)));
     const sectorUpgrade = needsSectorUpgrade ? createIslandPilot(Number(floor), island.themeId, dc, rng) : {};
     return [floor, {
       ...island,
-      ...(hasIslandSectors(island) && !((hasExpandedSectorFlow || Number(floor) === 30) &&
+      ...(hasSectors && !((hasExpandedSectorFlow || Number(floor) === 30) &&
         activeExploration?.floor === Number(floor) && activeExploration.guardianScene) ? {
         objectives: island.objectives.map((objective, index) => {
           const current = createIslandSector(island, index, objective.variant, dc, objective.penaltyId, objective.guardianBuffId);
@@ -145,7 +147,7 @@ function hydrateSessionIslands(profile, { islands: sessionIslands, visitedFloors
         })
       } : {}),
       ...sectorUpgrade,
-      ...(theme?.arenaName ? { arenaName: theme.arenaName } : {}),
+      ...(!keepSavedArena && theme?.arenaName ? { arenaName: theme.arenaName } : {}),
       icon: theme?.icon || island.icon,
       narrative: island.themeId === "tropical" ? theme?.narrative ?? island.narrative : island.narrative || theme?.narrative
     }];
