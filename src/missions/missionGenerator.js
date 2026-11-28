@@ -322,7 +322,7 @@ function createFeaturedObjective({ featured, floor, profile, rng, themeId }) {
   return base;
 }
 
-function createObjective({ categoryId, floor, isIsland = false, profile, rng, themeId = null, themePools = null }) {
+function createObjective({ categoryId, floor, isIsland = false, profile, rng, themeId = null, themePools = null, recoveryTarget = null }) {
   const category = MISSION_CATEGORIES[categoryId];
   const challenge = getRewardChallengeByFloor(profile, floor);
 
@@ -394,7 +394,7 @@ function createObjective({ categoryId, floor, isIsland = false, profile, rng, th
   }
 
   if (categoryId === "recovery") {
-    const object = getObject(profile, rng, themePools);
+    const object = recoveryTarget ?? getObject(profile, rng, themePools);
     return {
       challenge,
       condition: "recuperar objeto",
@@ -595,7 +595,7 @@ function createOutOfPlaceSentence(objective) {
   return objective.outOfPlace ? "O alvo está longe de onde deveria estar." : "";
 }
 
-function createMissionText({ categoryId, destination, featured = null, objective, source }) {
+function createMissionText({ categoryId, destination, featured = null, briefing = null, objective, source }) {
   const destinationText = getDestinationPhrase(destination);
 
   if (featured) {
@@ -604,6 +604,7 @@ function createMissionText({ categoryId, destination, featured = null, objective
 
   const targetPhrase = getObjectivePhrase(objective);
   const pieces = [
+    briefing,
     createCategorySentence({ categoryId, destinationText, objective, source, targetPhrase }),
     createOutOfPlaceSentence(objective),
     createReferenceSentence(objective),
@@ -623,13 +624,18 @@ function createMissionOffer({ categoryId, context, featured = null, floor: prese
   const isIsland = destination.kind === "island";
   const themeId = isIsland ? destination.targetId : null;
   const theme = themeId ? getArchipelagoMissionTheme(themeId) : null;
+  const categoryOffer = featured ? null : theme?.categoryOffers?.[categoryId];
   const objective = featured
     ? createFeaturedObjective({ featured, floor, profile, rng, themeId })
-    : createObjective({ categoryId, floor, isIsland, profile, rng, themeId, themePools: theme?.pools || null });
+    : createObjective({
+      categoryId, floor, isIsland, profile, rng, themeId,
+      themePools: theme?.pools || null,
+      recoveryTarget: categoryOffer?.targetName
+    });
   const source = pickWeighted(rng, getMissionSources(profile, categoryId));
   const difficulty = pickWeighted(rng, DIFFICULTY_MULTIPLIERS);
   const rewardMultiplier = getRewardMultiplier(categoryId, difficulty.value);
-  const title = featured ? featured.title : pick(rng, category.titleTemplates);
+  const title = featured?.title ?? categoryOffer?.title ?? pick(rng, category.titleTemplates);
   const proofType = featured ? featured.proofType : pick(rng, category.proofTemplates);
   const turnInValue = objective.targetType === "creature"
     ? objective.quantity * (calculateMissionReward({
@@ -661,7 +667,7 @@ function createMissionOffer({ categoryId, context, featured = null, floor: prese
     sourceId: source.id || slugify(source.label),
     sourceKind: getSourceKind(source),
     title,
-    description: createMissionText({ categoryId, destination, featured, objective, source }),
+    description: createMissionText({ categoryId, destination, featured, briefing: categoryOffer?.briefing, objective, source }),
     destination,
     ...(isIsland ? { themeId, featured: Boolean(featured) } : {}),
     objective: {

@@ -5,6 +5,8 @@ import { icebergExploration } from "../src/archipelagoIceberg.js";
 import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
 import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
+import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
+import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
@@ -17,6 +19,90 @@ import {
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-antes-iceberg.json", import.meta.url), "utf8"));
 const island = { floor: 28, themeId: "iceberg" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
+
+test("o sorteio das avançadas inclui o Iceberg com oito setores e três composições", () => {
+  const floors = new Set();
+  const guardians = new Set();
+  const advancedThemes = new Set();
+
+  for (let index = 0; index < 200; index++) {
+    const seed = `iceberg-${index}`;
+    const { islands } = createArchipelagoState(profile, createRng(seed)).getSnapshot();
+    for (const entry of islands) {
+      if (entry.floor === 28 || entry.floor === 29) advancedThemes.add(entry.themeId);
+      if (entry.themeId !== "iceberg") continue;
+      assert.ok([28, 29].includes(entry.floor), seed);
+      assert.equal(hasIslandSectors(entry), true, seed);
+      assert.equal(entry.arenaName, "Esquife da Dragoa-Rainha", seed);
+      assert.deepEqual(entry.objectives.map(objective => objective.direction), directions, seed);
+      const penalties = entry.objectives.slice(0, 4);
+      assert.ok(penalties.every(objective => objective.penaltyId && !objective.guardianBuffId), seed);
+      assert.equal(new Set(penalties.map(objective => objective.penaltyId)).size, 4, seed);
+      const buffs = entry.objectives.slice(4);
+      assert.ok(buffs.every(objective => objective.guardianBuffId && !objective.penaltyId), seed);
+      assert.equal(new Set(buffs.map(objective => objective.guardianBuffId)).size, 4, seed);
+      floors.add(entry.floor);
+      guardians.add(entry.guardianComposition);
+    }
+  }
+
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg"]));
+  assert.deepEqual(floors, new Set([28, 29]));
+  assert.deepEqual(guardians, new Set(["verme-do-gelo", "obra-prima-de-nor", "escolhidos-de-beluhga"]));
+});
+
+test("o Iceberg oferece a missão em destaque, a caçada e a recuperação da prévia", () => {
+  const theme = getArchipelagoMissionTheme("iceberg");
+  assert.ok(theme, "pacote de missões ausente");
+  for (const pool of ["locations", "materials", "objects", "mementos", "clues", "challenges", "phenomena"]) {
+    assert.ok(theme.pools[pool].length >= 4 && theme.pools[pool].length <= 5, pool);
+  }
+  assert.equal(theme.map.landmark.name, "Esquife de gelo");
+
+  const offered = new Set();
+  for (let index = 0; index < 200; index++) {
+    const currentSeed = `iceberg-${index}`;
+    const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+    const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+    for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "iceberg")) {
+      if (mission.featured) {
+        assert.equal(mission.title, "O Sono da Dragoa-Rainha");
+        assert.ok(mission.description.startsWith(`Uma réplica das Uivantes atravessa o arquipélago, mais fria a cada noite. Percorra os oito setores, vença o guardião e recolha o fragmento que mantém o frio na Ilha ${mission.destination.floor}.`), mission.description);
+        assert.equal(mission.proofType, "Entregar o fragmento que mantém o frio.");
+        offered.add("featured");
+      } else if (mission.category === "specialHunt") {
+        assert.equal(mission.title, "Presa para o Tributo");
+        assert.ok(mission.description.startsWith("Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."));
+        assert.ok(getIslandCreatureIds("iceberg").includes(mission.objective.targetId) || mission.objective.outOfPlace);
+        offered.add("specialHunt");
+      } else if (mission.category === "recovery") {
+        assert.equal(mission.title, "Arpão dos Guardiões Glaciais");
+        assert.ok(mission.description.startsWith("Recupere o arpão preso no gelo fino do lago antes de voltar ao barco."));
+        assert.equal(mission.objective.targetName, "o arpão dos Guardiões Glaciais");
+        offered.add("recovery");
+      }
+    }
+  }
+  assert.deepEqual(offered, new Set(["featured", "specialHunt", "recovery"]));
+});
+
+test("vencer o guardião do Iceberg exibe a narrativa de vitória da prévia", () => {
+  const rng = createRng("iceberg-vitoria");
+  const state = createArchipelagoState(profile, rng);
+  state.initialize(profile, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  const entry = state.getSnapshot().islands.find(item => item.themeId === "iceberg");
+  assert.ok(entry, "a seed deve sortear o Iceberg");
+  assert.ok(state.exploreIsland(entry.floor, { mapSeed: "iceberg-vitoria" }));
+  for (const objective of entry.objectives) {
+    assert.ok(state.resolveObjective(entry.floor, objective.id, "success"), objective.id);
+  }
+  assert.ok(state.startGuardian(entry.floor));
+  assert.ok(state.completeIsland(entry.floor));
+  const ending = "Ao retirar o fragmento, o esquife perde o brilho. O iceberg estala de ponta a ponta e começa a se partir. O grupo volta ao barco enquanto a réplica das Uivantes afunda no mar.";
+  const { islands, log } = state.getSnapshot();
+  assert.equal(islands.find(item => item.floor === entry.floor).victoryNarrative, ending);
+  assert.equal(log[0], `Ilha ${entry.floor} concluída. ${ending}`);
+});
 // Espelho literal da prévia aprovada (tmp/previas/ilha-iceberg, fora do Git).
 const previewSectors = [
   ["NO", "Paredão da Chegada", "", [

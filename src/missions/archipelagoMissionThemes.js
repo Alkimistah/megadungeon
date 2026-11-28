@@ -389,6 +389,41 @@ export const ARCHIPELAGO_MISSION_THEMES = {
     }
   },
 
+  iceberg: {
+    pools: {
+      locations: ["a margem do lago congelado", "uma passagem sob a forja de Nor", "as tendas da Manada", "a escadaria da catedral talhada no gelo"],
+      materials: ["lascas de gelo eterno", "pó azul da oficina de Nor", "sal deixado pelas oferendas", "crina de cavalo glacial"],
+      objects: ["o arpão dos Guardiões Glaciais", "um gancho de escalada com cabo de osso", "um molde para os golens de Nor", "uma braçadeira da Manada", "um cesto de tributo congelado"],
+      mementos: ["uma conta de oração dos Escolhidos", "um sinete de aprendiz de Nor", "uma tira de couro marcada com o nome de um minotauro", "uma miniatura de Beluhga esculpida em marfim"],
+      clues: ["riscos de arpão em volta de um buraco de pesca", "rastros de trolls do gelo que acabam numa fenda", "o rastro de um trenó que leva ao altar", "anotações sobre golens que começaram a falar"],
+      challenges: ["cruzar o lago por onde o gelo ainda sustenta o peso", "passar pelas tendas da Manada sem alertar a vigia", "descer às minas antes que a passagem congele", "desviar os Escolhidos da trilha do tributo"],
+      phenomena: ["uma sombra dracônica que muda de lado no gelo", "batidas que se repetem dentro da pedra de Nor", "um redemoinho de neve que só gira perto do altar", "rachaduras que se fecham quando alguém pronuncia o nome de Beluhga"]
+    },
+    featured: {
+      category: "investigation",
+      title: "O Sono da Dragoa-Rainha",
+      targetName: "o fragmento que mantém o frio",
+      lead: "Uma réplica das Uivantes atravessa o arquipélago, mais fria a cada noite. Percorra os oito setores, vença o guardião e recolha o fragmento que mantém o frio",
+      condition: "Percorrer os oito setores, vencer o guardião e recolher o fragmento encravado na tampa do esquife",
+      proofType: "Entregar o fragmento que mantém o frio."
+    },
+    categoryOffers: {
+      specialHunt: {
+        title: "Presa para o Tributo",
+        briefing: "Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."
+      },
+      recovery: {
+        title: "Arpão dos Guardiões Glaciais",
+        briefing: "Recupere o arpão preso no gelo fino do lago antes de voltar ao barco.",
+        targetName: "o arpão dos Guardiões Glaciais"
+      }
+    },
+    map: {
+      markers: ["water", "obstacle", "pit", "difficult"],
+      landmark: { name: "Esquife de gelo", effect: "Uma réplica do esquife de gelo eterno. O fragmento brilha encravado na tampa." }
+    }
+  },
+
   floating: {
     pools: {
       locations: ["uma ponte quebrada entre plataformas", "a borda de uma cachoeira que cai no vazio", "um mirante de ninhos", "uma ilhota de pedra girando devagar"],

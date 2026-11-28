@@ -242,6 +242,15 @@ const archipelagoBaseIntermediateRow = {
   }
 };
 
+// Os testes com rolagens fixas da Flutuante e de Tempestades mantêm a fileira original.
+const archipelagoBaseAdvancedRow = {
+  ...archipelago21to30Profile,
+  archipelago: {
+    ...archipelago21to30Profile.archipelago,
+    enabledThemeIds: archipelago21to30Profile.archipelago.enabledThemeIds.filter(id => id !== "iceberg")
+  }
+};
+
 test("sessão anterior mantém a terceira composição original do Atol", () => {
   const profile = archipelago21to30Profile;
   const rng = () => 0.99;
@@ -400,9 +409,9 @@ test("os setores sorteiam penalidades distintas do conjunto de 16 e o código de
   for (const ids of idsSeenBySector) assert.equal(ids.size, 16);
 });
 
-test("expedições novas sorteiam posições apenas entre os dezenove temas ativos", () => {
+test("expedições novas sorteiam posições apenas entre os vinte temas ativos", () => {
   const { enabledThemeIds, themePools } = archipelago21to30Profile.archipelago;
-  assert.equal(enabledThemeIds.length, 19);
+  assert.equal(enabledThemeIds.length, 20);
   assert.ok(enabledThemeIds.includes("shipwrecked"));
   assert.ok(enabledThemeIds.includes("giant-kelp"));
   assert.ok(enabledThemeIds.includes("mist"));
@@ -412,6 +421,7 @@ test("expedições novas sorteiam posições apenas entre os dezenove temas ativ
   assert.ok(enabledThemeIds.includes("crystal"));
   assert.ok(enabledThemeIds.includes("abandoned-ship"));
   assert.ok(enabledThemeIds.includes("impossible-tide"));
+  assert.ok(enabledThemeIds.includes("iceberg"));
   const activeByRow = Object.fromEntries(Object.entries(themePools).map(([row, themes]) => [
     row, themes.map(theme => theme.id).filter(id => enabledThemeIds.includes(id))
   ]));
@@ -429,6 +439,7 @@ test("expedições novas sorteiam posições apenas entre os dezenove temas ativ
       const rowIds = islands.filter(island => rowOf(island.floor) === row).map(island => island.themeId);
       if (row === "initial") assert.equal(new Set(rowIds).size, 4, seed);
       else if (row === "intermediate") assert.equal(new Set(rowIds).size, 3, seed);
+      else if (row === "advanced") assert.equal(new Set(rowIds).size, 2, seed);
       else assert.deepEqual([...rowIds].sort(), [...active].sort(), `${seed}: ${row}`);
     }
     assert.equal(islands.find(island => island.floor === 30).themeId, "dinosaurs");
@@ -978,7 +989,7 @@ test("o fortim pirata tem seis setores, guarda as proteções sorteadas e conced
 });
 
 test("a Ilha Flutuante tem quatro penalidades e quatro bônus distintos e exige oito resultados", () => {
-  const profile = archipelago21to30Profile;
+  const profile = archipelagoBaseAdvancedRow;
   const rng = () => 0.99;
   const state = createArchipelagoState(profile, rng);
   const floating = () => state.getSnapshot().islands.find(island => island.themeId === "floating");
@@ -1009,7 +1020,7 @@ test("a Ilha Flutuante tem quatro penalidades e quatro bônus distintos e exige 
 });
 
 test("Tempestades Eternas preserva quatro bônus, quatro penalidades e o Centro ND 10", () => {
-  const profile = archipelago21to30Profile;
+  const profile = archipelagoBaseAdvancedRow;
   for (const roll of [0, 0.5, 0.99]) {
     const rng = () => roll;
     const state = createArchipelagoState(profile, rng);
