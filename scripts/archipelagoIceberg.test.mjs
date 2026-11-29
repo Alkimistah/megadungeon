@@ -32,6 +32,15 @@ const profileWithoutSaltAndBones = {
   }
 };
 
+// A semente fixa do teste de vitória foi escolhida antes da Ilha Viva entrar no sorteio.
+const profileWithoutLiving = {
+  ...profile,
+  archipelago: {
+    ...profile.archipelago,
+    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "living")
+  }
+};
+
 test("o sorteio das avançadas inclui o Iceberg com oito setores e três composições", () => {
   const floors = new Set();
   const guardians = new Set();
@@ -156,8 +165,8 @@ test("Presa para o Tributo não é oferecida sem criaturas regionais habilitadas
 
 test("vencer o guardião do Iceberg exibe a narrativa de vitória da prévia", () => {
   const rng = createRng("iceberg-vitoria");
-  const state = createArchipelagoState(profileWithoutSaltAndBones, rng);
-  state.initialize(profileWithoutSaltAndBones, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  const state = createArchipelagoState(profileWithoutLiving, rng);
+  state.initialize(profileWithoutLiving, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
   const entry = state.getSnapshot().islands.find(item => item.themeId === "iceberg");
   assert.ok(entry, "a seed deve sortear o Iceberg");
   assert.ok(state.exploreIsland(entry.floor, { mapSeed: "iceberg-vitoria" }));
