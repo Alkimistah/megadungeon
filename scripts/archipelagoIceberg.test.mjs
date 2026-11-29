@@ -23,6 +23,15 @@ const genericFixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-s
 const island = { floor: 28, themeId: "iceberg" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
 
+// As sementes fixas destes testes foram escolhidas antes de Sal e Ossos entrar no sorteio.
+const profileWithoutSaltAndBones = {
+  ...profile,
+  archipelago: {
+    ...profile.archipelago,
+    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "salt-and-bones")
+  }
+};
+
 test("o sorteio das avançadas inclui o Iceberg com oito setores e três composições", () => {
   const floors = new Set();
   const guardians = new Set();
@@ -49,7 +58,7 @@ test("o sorteio das avançadas inclui o Iceberg com oito setores e três composi
     }
   }
 
-  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg"]));
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones"]));
   assert.deepEqual(floors, new Set([28, 29]));
   assert.deepEqual(guardians, new Set(["verme-do-gelo", "obra-prima-de-nor", "escolhidos-de-beluhga"]));
 });
@@ -92,8 +101,8 @@ test("o Iceberg oferece a missão em destaque, a caçada e a recuperação da pr
 
 test("Presa para o Tributo sorteia alvo e escolta do Iceberg dentro do ND da missão", () => {
   const currentSeed = "iceberg-129";
-  const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
-  const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+  const worldDraft = createArchipelagoState(profileWithoutSaltAndBones, createRng(currentSeed)).getSnapshot();
+  const context = createMissionGenerationContext({ currentSeed, profile: profileWithoutSaltAndBones, worldDraft });
   const mission = generateMissionOffers(context).find(offer => offer.title === "Presa para o Tributo");
   assert.ok(mission);
   const roster = getIslandCreatureIds("iceberg");
@@ -110,8 +119,8 @@ test("Presa para o Tributo sorteia alvo e escolta do Iceberg dentro do ND da mis
 
 test("o mapa de O Sono da Dragoa-Rainha descreve o alvo em uma frase", () => {
   const currentSeed = "iceberg-67";
-  const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
-  const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+  const worldDraft = createArchipelagoState(profileWithoutSaltAndBones, createRng(currentSeed)).getSnapshot();
+  const context = createMissionGenerationContext({ currentSeed, profile: profileWithoutSaltAndBones, worldDraft });
   const mission = generateMissionOffers(context).find(offer => offer.title === "O Sono da Dragoa-Rainha");
   assert.ok(mission);
   const map = createMissionTacticalMap(mission, { profile });
@@ -121,8 +130,8 @@ test("o mapa de O Sono da Dragoa-Rainha descreve o alvo em uma frase", () => {
 
 test("Tempestades Eternas ainda sorteia alvos de fora da ilha e a escolta da origem", () => {
   const currentSeed = "iceberg-5";
-  const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
-  const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+  const worldDraft = createArchipelagoState(profileWithoutSaltAndBones, createRng(currentSeed)).getSnapshot();
+  const context = createMissionGenerationContext({ currentSeed, profile: profileWithoutSaltAndBones, worldDraft });
   const mission = generateMissionOffers(context).find(offer => offer.themeId === "storm" && offer.category === "specialHunt");
   assert.ok(mission);
   assert.equal(mission.objective.outOfPlace, true);

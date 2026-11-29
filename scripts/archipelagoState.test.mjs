@@ -242,12 +242,12 @@ const archipelagoBaseIntermediateRow = {
   }
 };
 
-// Os testes com rolagens fixas da Flutuante e de Tempestades mantêm a fileira original.
+// Os testes com rolagens fixas da Flutuante e de Tempestades mantêm a fileira original, sem Iceberg nem Sal e Ossos.
 const archipelagoBaseAdvancedRow = {
   ...archipelago21to30Profile,
   archipelago: {
     ...archipelago21to30Profile.archipelago,
-    enabledThemeIds: archipelago21to30Profile.archipelago.enabledThemeIds.filter(id => id !== "iceberg")
+    enabledThemeIds: archipelago21to30Profile.archipelago.enabledThemeIds.filter(id => id !== "iceberg" && id !== "salt-and-bones")
   }
 };
 
@@ -409,9 +409,9 @@ test("os setores sorteiam penalidades distintas do conjunto de 16 e o código de
   for (const ids of idsSeenBySector) assert.equal(ids.size, 16);
 });
 
-test("expedições novas sorteiam posições apenas entre os vinte temas ativos", () => {
+test("expedições novas sorteiam posições apenas entre os vinte e um temas ativos", () => {
   const { enabledThemeIds, themePools } = archipelago21to30Profile.archipelago;
-  assert.equal(enabledThemeIds.length, 20);
+  assert.equal(enabledThemeIds.length, 21);
   assert.ok(enabledThemeIds.includes("shipwrecked"));
   assert.ok(enabledThemeIds.includes("giant-kelp"));
   assert.ok(enabledThemeIds.includes("mist"));
@@ -422,6 +422,7 @@ test("expedições novas sorteiam posições apenas entre os vinte temas ativos"
   assert.ok(enabledThemeIds.includes("abandoned-ship"));
   assert.ok(enabledThemeIds.includes("impossible-tide"));
   assert.ok(enabledThemeIds.includes("iceberg"));
+  assert.ok(enabledThemeIds.includes("salt-and-bones"));
   const activeByRow = Object.fromEntries(Object.entries(themePools).map(([row, themes]) => [
     row, themes.map(theme => theme.id).filter(id => enabledThemeIds.includes(id))
   ]));

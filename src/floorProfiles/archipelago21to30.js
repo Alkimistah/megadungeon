@@ -133,7 +133,7 @@ export const archipelago21to30Profile = {
     enabledThemeIds: [
       "tropical", "mangrove", "atoll", "coral-coast", "shipwrecked", "giant-kelp", "mist", "ship-graveyard",
       "volcanic", "sea-caves", "pirate-held", "cyclopean-ruins", "sacred", "crystal", "abandoned-ship", "impossible-tide",
-      "iceberg", "floating", "storm", "dinosaurs"
+      "iceberg", "salt-and-bones", "floating", "storm", "dinosaurs"
     ],
     themePools: {
       initial: [
@@ -178,7 +178,12 @@ export const archipelago21to30Profile = {
         { id: "floating", name: "Ilha Flutuante", arenaName: "Cume das Nuvens", icon: "/assets/icons/islands/ilha-flutuante.webp", narrative: "Fica suspensa acima do mar, com cachoeiras caindo no vazio e pedras menores girando ao redor dela.", objective: "Alcançar plataformas suspensas e lidar com quedas, ventos e rotas quebradas." },
         { id: "storm", name: "Ilha de Tempestades Eternas", arenaName: "Olho da Tormenta", icon: "/assets/icons/islands/ilha-de-tempestades-eternas.webp", narrative: "Mesmo com céu limpo ao redor, aquela ilha vive debaixo de nuvens negras, raios e vento de arrancar vela.", objective: "Avançar sob chuva, raios e ventos que alteram cada cena." },
         { id: "living", name: "Ilha Viva", icon: "/assets/icons/islands/ilha-viva.webp", narrative: "A costa se mexe devagar, como se a própria terra respirasse antes de decidir se deixa alguém desembarcar.", objective: "Negociar ou resistir a um terreno semiconsciente que reage ao grupo." },
-        { id: "salt-and-bones", name: "Ilha de Sal e Ossos", icon: "/assets/icons/islands/ilha-de-sal-e-ossos.webp", narrative: "É branca como osso velho, cercada de recifes afiados e carcaças grandes demais para serem de baleia.", objective: "Sobreviver a recifes cortantes, carcaças gigantes e necrófagos." },
+        {
+          id: "salt-and-bones", name: "Ilha de Sal e Ossos", arenaName: "Gaiola das Costelas", icon: "/assets/icons/islands/ilha-de-sal-e-ossos.webp",
+          narrative: "É branca como osso velho, cercada de recifes afiados e carcaças grandes demais para serem de baleia.",
+          objective: "Percorra os oito setores e recolha o fragmento cravado no esterno.",
+          victoryNarrative: "Ao retirar o fragmento, a ossada range de ponta a ponta. As costelas cedem uma a uma, a lagoa invade a salina e o grupo volta ao barco enquanto a ilha afunda devagar, deixando só o recife."
+        },
         { id: "elemental", name: "Ilha Elemental", icon: "/assets/icons/islands/ilha-elemental.webp", narrative: "Cada pedaço dela parece pertencer a um mundo diferente, com fogo, gelo, pedra e vento brigando pela mesma praia.", objective: "Estabilizar regiões dominadas por forças elementais incompatíveis." }
       ],
       boss: [

@@ -354,7 +354,7 @@ Cada ilha deve ter um tema próprio, com pequena variação local. O tema pode s
 
 Como o grupo pode sair da masmorra e retornar depois com progresso parcial em várias ilhas, a geração aleatória precisa ser persistente e específica. Se temas ou objetivos forem sorteados, o código de sessão deve preservar o resultado gerado para cada ilha, não apenas a seed global mínima.
 
-A versão atual usa um conjunto de vinte temas. A seed muda as posições dos temas ativos dentro de cada dificuldade. Na fileira inicial, oito temas disputam quatro vagas. Na intermediária, oito disputam três vagas. Na avançada, três temas disputam duas vagas. A Ilha dos Dinossauros ocupa o andar 30. O código de sessão preserva os temas sorteados e o progresso de cada ilha. Os três temas avançados fora do sorteio continuam cadastrados para restaurar expedições antigas.
+A versão atual usa um conjunto de vinte e um temas. A seed muda as posições dos temas ativos dentro de cada dificuldade. Na fileira inicial, oito temas disputam quatro vagas. Na intermediária, oito disputam três vagas. Na avançada, quatro temas disputam duas vagas. A Ilha dos Dinossauros ocupa o andar 30. O código de sessão preserva os temas sorteados e o progresso de cada ilha. Os dois temas avançados fora do sorteio continuam cadastrados para restaurar expedições antigas.
 
 | Dificuldade | Andares | Temas da primeira versão |
 |---|---|---|
@@ -776,6 +776,8 @@ O Navio Abandonado tem seis setores com reflexos da última viagem. As almas que
 
 O Iceberg é uma releitura das Uivantes no novo formato das ilhas avançadas. Os oito setores têm dois combates sorteáveis e rerroláveis de ND 8 e um teste estendido cada. As dezesseis plantas incluem paredões de gelo, desfiladeiros e o lago congelado. Os quatro primeiros setores aplicam penalidades, e os quatro últimos removem bônus do guardião. No Centro, a arena Esquife da Dragoa-Rainha guarda o fragmento e pode ter um de três guardiões de ND 10: o Verme do Gelo, a Obra-Prima de Nor ou os Escolhidos de Beluhga. O Verme do Gelo deixa gelo fino nas casas que desocupa ao emergir. Na missão em destaque, O Sono da Dragoa-Rainha, o grupo percorre os setores, vence o guardião e recupera o fragmento que mantém o frio.
 
+A Ilha de Sal e Ossos é uma releitura do Cemitério dos Beemotes (Atlas de Arton, p. 263), com o pântano trocado por salinas. Segue o formato do Iceberg: oito setores com dois combates sorteáveis e rerroláveis de ND 8 e um teste estendido cada, com dezesseis plantas que incluem recifes sobre costelas, crostas de sal, ossos grandes e a espinha atravessada por uma ponte de vértebras. Os quatro primeiros setores aplicam penalidades e os quatro últimos removem bônus do guardião. No Centro, a arena Gaiola das Costelas tem uma lagoa funda com o esterno no meio e bancos de sal até ele. O guardião de ND 10 é um de três: O Devorador da Carcaça, o Colosso de Salmoura ou O que Matou o Colosso. Na missão em destaque, O Esterno do Colosso, o grupo percorre os setores, vence o guardião e recolhe o fragmento cravado no esterno.
+
 As quatro ilhas iniciais sorteiam quatro penalidades distintas do conjunto compartilhado de 16. O sorteio considera as proteções do guardião e fica salvo na expedição. As penalidades só afetam a criatura principal, e um setor reaberto mantém a penalidade sorteada.
 
 - A ficha aplica automaticamente as penalidades de PV máximos, Defesa, Iniciativa e testes de resistência.
@@ -784,7 +786,7 @@ As quatro ilhas iniciais sorteiam quatro penalidades distintas do conjunto compa
 
 Os combates dos setores usam listas de criaturas próprias de cada ilha. Os mapas táticos incluem os elementos de terreno e os pontos de interação dos setores e do Centro. O mestre pode rerrolar os combates de setor antes de registrar dano ou ajustes, mantendo o ND e a lista de criaturas da cena. O botão fica centralizado no rodapé do painel de criaturas. A modal da ilha mostra sucesso ou falha no Centro. A vitória acrescenta um fragmento à expedição. Cristais e inventário ficam sob controle do mestre.
 
-A liburna é o ícone dourado do botão de descanso. [A emboscada no convés](#81-ataques-ao-barco) já usa os fragmentos para determinar a chance e o ND. O restante da expedição aguarda a conclusão do combate para encerrar o descanso. A pirâmide usa traços claros sobre transparência nos 23 temas cadastrados, incluindo os que estão fora do sorteio, e aplica o mesmo tratamento ao ícone de ilha desconhecida. A seleção atual tem vinte temas.
+A liburna é o ícone dourado do botão de descanso. [A emboscada no convés](#81-ataques-ao-barco) já usa os fragmentos para determinar a chance e o ND. O restante da expedição aguarda a conclusão do combate para encerrar o descanso. A pirâmide usa traços claros sobre transparência nos 23 temas cadastrados, incluindo os que estão fora do sorteio, e aplica o mesmo tratamento ao ícone de ilha desconhecida. A seleção atual tem vinte e um temas.
 
 A Ilha Vulcânica tem seis setores. A Praia de Cinzas, a Ponte de Basalto, o Campo de Fumarolas, a Galeria de Obsidiana, o Terraço da Forja e a Borda da Caldeira têm dois combates sorteáveis de ND 7, cada um com planta própria, e um teste estendido de três sucessos antes de duas falhas. A recompensa segue a mesma regra das ilhas iniciais. Os mapas incluem cinzas, lava intransitável, fumarolas e obstáculos de obsidiana conforme a cena.
 
@@ -833,14 +835,14 @@ O ND abaixo é o do encontro inteiro. Setores e guardiões seguem os valores atu
 
 A grade em camadas já cobre setores, arenas, convés da liburna e mapas de missão. Os mapas-base reutilizáveis ficaram para a próxima etapa da [grade tática compartilhada](ARCHITECTURE.md#grade-tática-compartilhada).
 
-1. **Preparar a prévia de Sal e Ossos, seguida por Ilha Elemental e Ilha Viva.** As fileiras inicial e intermediária estão completas, e o Iceberg já faz parte da fileira avançada. Reativar cada tema avançado como ilha completa, com seu pacote em `archipelagoMissionThemes.js`. O design está em `docs/superpowers/specs/2026-11-24-ilhas-novas-design.md`. O teste de cobertura cobra o pacote de cada tema ao ativá-lo.
+1. **Preparar a prévia da Ilha Elemental, seguida pela Ilha Viva.** As fileiras inicial e intermediária estão completas, e o Iceberg e a Ilha de Sal e Ossos já fazem parte da fileira avançada. Reativar cada tema avançado como ilha completa, com seu pacote em `archipelagoMissionThemes.js`. O design está em `docs/superpowers/specs/2026-11-24-ilhas-novas-design.md`. O teste de cobertura cobra o pacote de cada tema ao ativá-lo.
 2. **Validar a campanha completa em mesa.** Usar como referência o grupo chegando no nível 7 e testar os marcos de nível 8, 9 e 10 aos 4, 7 e 9 fragmentos. Conferir duração das sessões, recursos que sobram para o guardião, XP, tesouros, reaberturas e emboscadas. Testar o Rei Tirano com todos os bônus e com todos removidos, com atenção à CD 27 do Rugido Ensurdecedor e ao impacto de dois Deinonicos. Fica por último, depois que o restante estiver pronto, para que a sessão em mesa só gere ajustes pequenos.
 
 ### Pendências Conhecidas
 
 - Repetir a validação visual quando houver troca de arte, conferindo as ilhas reveladas, concluídas e bloqueadas.
 - Os fragmentos obtidos ainda são representados principalmente por contador/progresso; a exibição visual individual no barco pode evoluir.
-- Os três temas avançados fora do sorteio ainda não têm pacote de missões. Ao ativar cada um, o teste de cobertura exige o pacote completo. O design está em `docs/superpowers/specs/2026-11-24-ilhas-novas-design.md`.
+- Os dois temas avançados fora do sorteio ainda não têm pacote de missões. Ao ativar cada um, o teste de cobertura exige o pacote completo. O design está em `docs/superpowers/specs/2026-11-24-ilhas-novas-design.md`.
 - Ajustes pequenos de código anotados na revisão das missões: congelar o encontro da caçada guardado em memória, unificar a janela de ND da caçada com a do gerador, criar um teste fixo que garanta as mesmas ofertas na floresta e na masmorra e agrupar os parâmetros de `renderMissionRunContent`.
 
 ### A Definir

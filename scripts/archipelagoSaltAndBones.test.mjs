@@ -5,6 +5,9 @@ import { saltAndBonesExploration } from "../src/archipelagoSaltAndBones.js";
 import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
 import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
+import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
+import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
+import { hasIslandSectors } from "../src/archipelagoPilot.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
@@ -353,4 +356,85 @@ test("uma peça Colossal cabe na água funda da lagoa e o pliorex começa nela",
       assert.equal(map.scene.terrain[row * map.width + column], "deep-water", `pliorex em (${column}, ${row})`);
     }
   }
+});
+
+test("o sorteio das avançadas inclui Sal e Ossos com oito setores e três composições", () => {
+  const floors = new Set();
+  const guardians = new Set();
+  const advancedThemes = new Set();
+  for (let index = 0; index < 200; index++) {
+    const seed = `salt-and-bones-${index}`;
+    const { islands } = createArchipelagoState(profile, createRng(seed)).getSnapshot();
+    for (const entry of islands) {
+      if (entry.floor === 28 || entry.floor === 29) advancedThemes.add(entry.themeId);
+      if (entry.themeId !== "salt-and-bones") continue;
+      assert.ok([28, 29].includes(entry.floor), seed);
+      assert.equal(hasIslandSectors(entry), true, seed);
+      assert.equal(entry.arenaName, "Gaiola das Costelas", seed);
+      assert.deepEqual(entry.objectives.map(objective => objective.direction), directions, seed);
+      const penalties = entry.objectives.slice(0, 4);
+      assert.ok(penalties.every(objective => objective.penaltyId && !objective.guardianBuffId), seed);
+      assert.equal(new Set(penalties.map(objective => objective.penaltyId)).size, 4, seed);
+      const buffs = entry.objectives.slice(4);
+      assert.ok(buffs.every(objective => objective.guardianBuffId && !objective.penaltyId), seed);
+      assert.equal(new Set(buffs.map(objective => objective.guardianBuffId)).size, 4, seed);
+      floors.add(entry.floor);
+      guardians.add(entry.guardianComposition);
+    }
+  }
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones"]));
+  assert.deepEqual(floors, new Set([28, 29]));
+  assert.deepEqual(guardians, new Set(["devorador-da-carcaca", "colosso-de-salmoura", "o-que-matou-o-colosso"]));
+});
+
+test("Sal e Ossos oferece a missão em destaque, a caçada e a recuperação da prévia", () => {
+  const theme = getArchipelagoMissionTheme("salt-and-bones");
+  assert.ok(theme, "pacote de missões ausente");
+  for (const pool of ["locations", "materials", "objects", "mementos", "clues", "challenges", "phenomena"]) {
+    assert.ok(theme.pools[pool].length >= 4 && theme.pools[pool].length <= 5, pool);
+  }
+  assert.equal(theme.map.landmark.name, "Esterno do colosso");
+
+  const offered = new Set();
+  for (let index = 0; index < 200; index++) {
+    const currentSeed = `salt-and-bones-${index}`;
+    const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+    const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+    for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "salt-and-bones")) {
+      if (mission.featured) {
+        assert.equal(mission.title, "O Esterno do Colosso");
+        assert.ok(mission.description.startsWith(`Um pedaço do Cemitério dos Beemotes, feito de sal e da ossada de um colosso marinho, encalhou no arquipélago, e o fedor das carcaças chega até o barco. Percorra os oito setores, vença o guardião e recolha o fragmento cravado no esterno do colosso na Ilha ${mission.destination.floor}.`), mission.description);
+        offered.add("featured");
+      } else if (mission.category === "specialHunt") {
+        assert.equal(mission.title, "Carniceiro da Praia");
+        assert.ok(mission.description.startsWith("Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."));
+        assert.ok(getIslandCreatureIds("salt-and-bones").includes(mission.objective.targetId) || mission.objective.outOfPlace);
+        offered.add("specialHunt");
+      } else if (mission.category === "recovery") {
+        assert.equal(mission.title, "Dente do Colosso");
+        assert.ok(mission.description.startsWith("Recupere um dente do colosso caído na Praia das Carcaças antes de voltar ao barco."));
+        assert.equal(mission.objective.targetName, "um dente do colosso");
+        offered.add("recovery");
+      }
+    }
+  }
+  assert.deepEqual(offered, new Set(["featured", "specialHunt", "recovery"]));
+});
+
+test("vencer o guardião de Sal e Ossos exibe a narrativa de vitória da prévia", () => {
+  const rng = createRng("salt-and-bones-vitoria");
+  const state = createArchipelagoState(profile, rng);
+  state.initialize(profile, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  const entry = state.getSnapshot().islands.find(item => item.themeId === "salt-and-bones");
+  assert.ok(entry, "a seed deve sortear Sal e Ossos");
+  assert.ok(state.exploreIsland(entry.floor, { mapSeed: "salt-and-bones-vitoria" }));
+  for (const objective of entry.objectives) {
+    assert.ok(state.resolveObjective(entry.floor, objective.id, "success"), objective.id);
+  }
+  assert.ok(state.startGuardian(entry.floor));
+  assert.ok(state.completeIsland(entry.floor));
+  const ending = "Ao retirar o fragmento, a ossada range de ponta a ponta. As costelas cedem uma a uma, a lagoa invade a salina e o grupo volta ao barco enquanto a ilha afunda devagar, deixando só o recife.";
+  const { islands, log } = state.getSnapshot();
+  assert.equal(islands.find(item => item.floor === entry.floor).victoryNarrative, ending);
+  assert.equal(log[0], `Ilha ${entry.floor} concluída. ${ending}`);
 });

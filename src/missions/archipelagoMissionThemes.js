@@ -425,6 +425,41 @@ export const ARCHIPELAGO_MISSION_THEMES = {
     }
   },
 
+  "salt-and-bones": {
+    pools: {
+      locations: ["a Praia das Carcaças", "uma salina entre as costelas", "o recife que cresce sobre uma ossada", "a margem da lagoa de salmoura"],
+      materials: ["cristais de sal cinzento", "lascas de osso curtido pelo sol", "coral cortante arrancado das costelas", "gordura de carcaça endurecida"],
+      objects: ["um arpão de caça aos colossos", "uma rede de pesca cheia de sal", "um gancho de carniceiro com cabo de vértebra", "um barril de salmoura lacrado", "um dente do colosso"],
+      mementos: ["um colar de dentes de necrófago", "uma placa de sal com um nome riscado", "uma vértebra pintada por um pescador", "um pingente de marfim de beemote"],
+      clues: ["pegadas de necrófagos que somem na crosta de sal", "ossos arrumados em círculo ao redor de uma carcaça", "um rastro de salmoura que leva à lagoa", "marcas de dentes grandes demais numa costela"],
+      challenges: ["atravessar a salina sem romper a crosta branca", "passar entre as costelas sem acordar o que dorme nelas", "vadear a lagoa pelos bancos de sal", "subir a ossada antes que a maré encha a salina"],
+      phenomena: ["costelas que rangem sem vento", "uma crosta de sal que racha sozinha à noite", "um fedor de carcaça que sobe quando alguém fala", "a lagoa que se agita sob um bando de gaivotas silenciosas"]
+    },
+    featured: {
+      category: "investigation",
+      title: "O Esterno do Colosso",
+      targetName: "o fragmento cravado no esterno",
+      lead: "Um pedaço do Cemitério dos Beemotes, feito de sal e da ossada de um colosso marinho, encalhou no arquipélago, e o fedor das carcaças chega até o barco. Percorra os oito setores, vença o guardião e recolha o fragmento cravado no esterno do colosso",
+      condition: "Percorrer os oito setores, vencer o guardião e recolher o fragmento cravado no esterno",
+      proofType: "Entregar o fragmento cravado no esterno."
+    },
+    categoryOffers: {
+      specialHunt: {
+        title: "Carniceiro da Praia",
+        briefing: "Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."
+      },
+      recovery: {
+        title: "Dente do Colosso",
+        briefing: "Recupere um dente do colosso caído na Praia das Carcaças antes de voltar ao barco.",
+        targetName: "um dente do colosso"
+      }
+    },
+    map: {
+      markers: ["water", "obstacle", "pit", "difficult"],
+      landmark: { name: "Esterno do colosso", effect: "A caixa torácica do colosso, branca de sal. O fragmento brilha cravado no esterno." }
+    }
+  },
+
   floating: {
     pools: {
       locations: ["uma ponte quebrada entre plataformas", "a borda de uma cachoeira que cai no vazio", "um mirante de ninhos", "uma ilhota de pedra girando devagar"],
