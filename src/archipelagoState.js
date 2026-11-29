@@ -117,7 +117,7 @@ function hydrateSessionIslands(profile, { islands: sessionIslands, visitedFloors
     const theme = themesById.get(island.themeId);
     const dc = profile.recommendations.baseDcByFloor[floor];
     const hasSectors = hasIslandSectors(island);
-    const keepSavedArena = island.themeId === "iceberg" && !hasSectors;
+    const keepSavedArena = ["iceberg", "salt-and-bones"].includes(island.themeId) && !hasSectors;
     const hasExpandedSectorFlow = ["volcanic", "sea-caves", "pirate-held", "floating", "storm"].includes(island.themeId);
     const finalIslandCanUpgrade = Number(floor) === 30 && !(completedFloors ?? []).map(Number).includes(30) &&
       !(activeExploration?.floor === 30 && activeExploration.guardianScene);

@@ -29,7 +29,7 @@ export const archipelagoEcologyContexts = {
     iceberg: { ...openSea, terrains: ["artico", "montanha", "aquatico"], conditions: ["frio"] },
     floating: { ...island, places: ["costa-ilhas", "alturas"] },
     storm: { ...island, conditions: ["tempestade"] },
-    "salt-and-bones": coast,
+    "salt-and-bones": { ...coast, places: ["costa-ilhas", "catacumbas"], conditions: ["miasma"] },
     elemental: { ...island, places: ["costa-ilhas", "planos-elementais"] },
     dinosaurs: tropicalIsland
   }

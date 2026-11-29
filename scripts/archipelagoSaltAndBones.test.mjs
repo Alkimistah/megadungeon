@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { saltAndBonesExploration } from "../src/archipelagoSaltAndBones.js";
-import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
+import { archipelago21to30Profile as profile, archipelagoEcologyContexts } from "../src/floorProfiles/archipelago21to30.js";
 import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
@@ -18,6 +18,7 @@ import {
 } from "../src/archipelagoPilot.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-antes-sal-e-ossos.json", import.meta.url), "utf8"));
+const genericFixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-sal-e-ossos-generico.json", import.meta.url), "utf8"));
 const island = { floor: 28, themeId: "salt-and-bones" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
 
@@ -85,6 +86,57 @@ test("sessão salva antes da Ilha de Sal e Ossos restaura igual", () => {
     assert.deepEqual(exported, saved, seed);
     assert.ok(!Object.values(exported.islands).some(entry => entry.themeId === "salt-and-bones"), seed);
   }
+});
+
+test("a Sal e Ossos genérica de d653882 restaura a arena gravada ou sua ausência", () => {
+  const { seed, save } = genericFixture;
+  const { islands, ...historicalProgress } = save;
+  const { floor, resolvedObjectiveIds } = historicalProgress.activeExploration;
+  assert.ok(!Object.hasOwn(islands[floor], "arenaName"));
+
+  for (const arenaName of [undefined, "Caverna de ossos"]) {
+    const original = structuredClone(save);
+    const savedIsland = original.islands[floor];
+    if (arenaName) savedIsland.arenaName = arenaName;
+    const state = createArchipelagoState(profile, createRng(seed));
+    state.initialize(profile, createRng(seed), original);
+
+    const { islands: restoredIslands, boatAmbush, nightsAtBoat, ...progress } = state.exportSessionState();
+    assert.deepEqual(progress, historicalProgress);
+    assert.equal(boatAmbush, null);
+    assert.equal(nightsAtBoat, 0);
+    assert.equal(restoredIslands[floor].themeId, "salt-and-bones");
+    assert.equal(hasIslandSectors(restoredIslands[floor]), false);
+    assert.deepEqual(restoredIslands[floor], { ...savedIsland, icon: "/assets/icons/islands/ilha-de-sal-e-ossos.webp" });
+    const activeIsland = state.getSnapshot().islands.find(entry => entry.floor === floor);
+    assert.deepEqual(activeIsland.objectives.filter(objective => objective.resolved).map(objective => objective.id), resolvedObjectiveIds);
+  }
+});
+
+test("uma Sal e Ossos com setores restaura a arena Gaiola das Costelas", () => {
+  const seed = "salt-and-bones-3";
+  const state = createArchipelagoState(profile, createRng(seed));
+  const save = structuredClone(state.exportSessionState());
+  const salt = Object.values(save.islands).find(entry => entry.themeId === "salt-and-bones");
+  assert.ok(salt && hasIslandSectors(salt));
+  assert.equal(salt.arenaName, "Gaiola das Costelas");
+  delete salt.arenaName;
+  state.initialize(profile, createRng(seed), save);
+  const restored = state.exportSessionState().islands[salt.floor];
+  assert.equal(restored.arenaName, "Gaiola das Costelas");
+  assert.deepEqual(restored.objectives, salt.objectives);
+});
+
+test("o mapa de missão da Sal e Ossos usa só terrenos da ilha, sem fosso", () => {
+  const { markers } = getArchipelagoMissionTheme("salt-and-bones").map;
+  assert.ok(!markers.includes("pit"));
+  for (const marker of markers) assert.ok(["water", "obstacle", "difficult", "wall", "slope", "advantage", "floor", "current"].includes(marker), marker);
+});
+
+test("a Sal e Ossos combina costa, catacumbas e miasma na ecologia", () => {
+  const context = archipelagoEcologyContexts.byTheme["salt-and-bones"];
+  assert.ok(context.places.includes("catacumbas"));
+  assert.deepEqual(context.conditions, ["miasma"]);
 });
 
 test("a Ilha de Sal e Ossos tem 8 setores com 2 combates ND 8 e 1 teste, com os textos literais da prévia", () => {
@@ -440,4 +492,21 @@ test("vencer o guardião de Sal e Ossos exibe a narrativa de vitória da prévia
   const { islands, log } = state.getSnapshot();
   assert.equal(islands.find(item => item.floor === entry.floor).victoryNarrative, ending);
   assert.equal(log[0], `Ilha ${entry.floor} concluída. ${ending}`);
+});
+
+test("as escoltas das caçadas da Sal e Ossos saem do elenco da ilha em 200 sementes", () => {
+  const roster = new Set(getIslandCreatureIds("salt-and-bones"));
+  let checked = 0;
+  for (let index = 0; index < 200; index++) {
+    const currentSeed = `salt-and-bones-${index}`;
+    const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+    const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+    for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "salt-and-bones" && offer.category === "specialHunt")) {
+      for (const item of createArchipelagoHuntEncounter(mission, profile).items) {
+        assert.ok(roster.has(item.creatureId), `${currentSeed}: ${item.creatureId}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 0);
 });

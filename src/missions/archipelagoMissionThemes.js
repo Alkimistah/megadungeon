@@ -456,7 +456,7 @@ export const ARCHIPELAGO_MISSION_THEMES = {
       }
     },
     map: {
-      markers: ["water", "obstacle", "pit", "difficult"],
+      markers: ["water", "obstacle", "difficult", "wall"],
       landmark: { name: "Esterno do colosso", effect: "A caixa torácica do colosso, branca de sal. O fragmento brilha cravado no esterno." }
     }
   },
