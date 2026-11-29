@@ -7,8 +7,8 @@ import { chromium } from "@playwright/test";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = path.join(ROOT, "recursos/ideias iniciais da masmorra/Práxis.png");
 const OUTPUT = path.join(ROOT, "public/assets/praxis/praxis-mapa.webp");
-const WIDTH = 1600;
-const MAX_BYTES = 500 * 1024;
+const MAX_WIDTH = 1600;
+const MAX_BYTES = 500000;
 const CHROME_PATH = process.env.CHROME_PATH || "/usr/bin/google-chrome";
 
 async function main() {
@@ -24,28 +24,31 @@ async function main() {
     const page = await browser.newPage();
     let quality = 0.8;
     let webp;
+    let outWidth;
     for (;;) {
-      const dataUrl = await page.evaluate(async ({ source, width, q }) => {
+      const { dataUrl, outWidth: w } = await page.evaluate(async ({ source, maxWidth, q }) => {
         const img = new Image();
         img.src = source;
         await img.decode();
+        const width = Math.min(maxWidth, img.naturalWidth);
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = Math.round(width * img.naturalHeight / img.naturalWidth);
         const ctx = canvas.getContext("2d");
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL("image/webp", q);
-      }, { source: `data:image/png;base64,${png.toString("base64")}`, width: WIDTH, q: quality });
+        return { dataUrl: canvas.toDataURL("image/webp", q), outWidth: width };
+      }, { source: `data:image/png;base64,${png.toString("base64")}`, maxWidth: MAX_WIDTH, q: quality });
       if (!dataUrl.startsWith("data:image/webp")) throw new Error("O navegador não exportou WebP.");
       webp = Buffer.from(dataUrl.split(",")[1], "base64");
+      outWidth = w;
       if (webp.length < MAX_BYTES) break;
       quality = Math.round((quality - 0.05) * 100) / 100;
-      if (quality < 0.1) throw new Error("Não foi possível ficar abaixo de 500 KB.");
+      if (quality < 0.1) throw new Error("Não foi possível ficar abaixo de 500.000 bytes.");
     }
     await mkdir(path.dirname(OUTPUT), { recursive: true });
     await writeFile(OUTPUT, webp);
-    console.log(`praxis-mapa.webp: ${(webp.length / 1024).toFixed(1)} KB, ${WIDTH} px de largura, qualidade ${quality}`);
+    console.log(`praxis-mapa.webp: ${webp.length} bytes, largura ${outWidth} px, qualidade ${quality}`);
   } finally {
     await browser.close();
   }

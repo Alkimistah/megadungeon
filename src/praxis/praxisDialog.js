@@ -135,7 +135,11 @@ export function openPraxisDialog(dialog) {
     for (const node of dialog.querySelectorAll("[data-area]")) {
       node.setAttribute("aria-pressed", String(node.dataset.area === selected));
     }
-    detail.replaceChildren(el("h3", "", area.name), ...area.places.map(buildPlace));
+    const heading = el("h3", "", area.name);
+    heading.tabIndex = -1;
+    detail.replaceChildren(heading, ...area.places.map(buildPlace));
+    detail.scrollIntoView({ block: "start", behavior: "smooth" });
+    heading.focus({ preventScroll: true });
   };
 
   for (const area of PRAXIS_AREAS) {

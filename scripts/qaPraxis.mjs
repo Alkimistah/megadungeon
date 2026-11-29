@@ -61,6 +61,14 @@ try {
     await page.waitForTimeout(500);
     await shot("mapa");
 
+    // Em retrato, escolher pelo mapa leva o título da área à vista.
+    if (viewport.tag === "retrato") {
+      await page.locator('.praxis-hotspot[data-area="guilda"]').click();
+      await page.waitForTimeout(1200);
+      const box = await page.locator(".praxis-area-detail h3").boundingBox();
+      assert(box && box.y >= 0 && box.y + box.height <= viewport.height, `titulo da area fora da janela: ${JSON.stringify(box)}`);
+    }
+
     // 4. Distrito Social.
     await openArea(page, "Distrito Social");
     assert((await page.locator(".praxis-place").count()) === 3, "Distrito Social deveria ter 3 cartoes");
