@@ -9,6 +9,8 @@ import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipela
 import {
   createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat
 } from "../src/archipelagoPilot.js";
+import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
+import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 
 const island = { floor: 27, themeId: "storm" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
@@ -205,4 +207,269 @@ test("uma expedição nova gera a Ilha de Tempestades Eternas com os textos novo
       assert.ok(objective.description.startsWith(`${text} Em caso de falha num teste, repita a etapa. CD `));
     }
   });
+});
+
+// Esboços literais da prévia (tmp/previas/ilha-tempestades/index.html): índice 0 ("novo") e índice 2 ("mant") de cada setor.
+const previewMaps = [
+  "rrrrrrr p.cc..e .o.mo.e ..o..ee", "rrrrrrr ccpc.ee .wm.o.e ....o.e",
+  "xxxxxxx p.vv..m ..vv.ee xxxx.ee", "xxxxxxx p.vvv.e ..vvvme xxxxxxx",
+  "p.rcr.e .mrcr.e ..rcrme ..rcr.e", "p.cc..e ..cc.ee ..ccw.m ..cc..e",
+  "p..vv.e ..kvm.e ..k..ee .o...ee", "p.kk..e ..kksme ...shhe .o...ee",
+  "p.o..ee ..wmw.e .o.v.ee ..vv..e", "p..vo.e ..vvwme ..v.w.e ...o..e",
+  "p..cc.e .m.cc.e ..bbbee ...cc.e", "p.cc..e ..bbbme ..cc.xe ..cc..e",
+  "x...o.e p..m..e ..vv.ee x...o.e", "x.o...e p.vvhme ..vvhhe x.o...e",
+  "p..v.ee ..vm..e ..w.hhe .....ee", "p...vve ..s.vme ..shhhe ...w..e"
+];
+const blockedTerrain = new Set(["wall", "obstacle"]);
+
+function sectorCombat(index) {
+  const variant = index % 2 === 0 ? 0 : 2;
+  const objective = createIslandSector(island, Math.floor(index / 2), variant, 27);
+  return { scene: createIslandSectorCombat(island, objective, profile, "plantas-tempestades"), objective };
+}
+
+function sectorTacticalScene(index) {
+  const { scene, objective } = sectorCombat(index);
+  const tactical = withIslandTacticalLayout(scene, island.themeId, objective);
+  assert.ok(tactical.tacticalLayout, objective.title);
+  return tactical;
+}
+
+function previewSquare(x, y) {
+  const column = Math.min(6, Math.floor(x / 3));
+  const row = y < 3 ? 0 : y < 7 ? 1 : y < 11 ? 2 : 3;
+  return row * 7 + column;
+}
+
+function reachableSquares(map, start, excluded = [], blocked = blockedTerrain) {
+  const closed = new Set([...blocked, ...excluded]);
+  const reached = new Set([start]);
+  for (const index of reached) {
+    const x = index % map.width;
+    const y = Math.floor(index / map.width);
+    for (const [column, row] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (column < 0 || row < 0 || column >= map.width || row >= map.height) continue;
+      const neighbor = row * map.width + column;
+      if (!closed.has(map.scene.terrain[neighbor])) reached.add(neighbor);
+    }
+  }
+  return reached;
+}
+
+function withCreature(tactical, creatureId, quantity = 1) {
+  return createNodeTacticalMap({
+    ...tactical,
+    resolvedEncounter: { ...tactical.resolvedEncounter, items: [{ kind: "creature", creatureId, quantity }] }
+  });
+}
+
+test("os 16 combates têm planta própria (20×14) com posições da prévia e marcos alcançáveis", () => {
+  const terrains = new Set();
+  for (const [index, preview] of previewMaps.entries()) {
+    const variant = index % 2 === 0 ? 0 : 2;
+    const label = previewSectors[Math.floor(index / 2)][2][variant][0];
+    const sketch = preview.replaceAll(" ", "");
+    const tactical = sectorTacticalScene(index);
+    assert.ok(tactical.tacticalLayout.partyPositions, `${label}: deve ter planta própria`);
+    assert.ok(tactical.tacticalLayout.enemyArea, `${label}: deve ter enemyArea`);
+    const map = createNodeTacticalMap(tactical);
+    const party = map.scene.pieces.filter(piece => piece.kind === "party");
+    assert.deepEqual([map.width, map.height], [20, 14], label);
+    assert.equal(sketch[previewSquare(party[0].x, party[0].y)], "p", label);
+    assert.ok(party.every(piece => !blockedTerrain.has(map.scene.terrain[piece.y * map.width + piece.x])), label);
+
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    let enemySquares = 0;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        assert.ok(!blockedTerrain.has(map.scene.terrain[y * map.width + x]), `${label}: bloqueado em (${x},${y})`);
+        if (sketch[previewSquare(x, y)] === "e") enemySquares++;
+      }
+    }
+    assert.ok(enemySquares >= (maxX - minX + 1) * (maxY - minY + 1) / 4, label);
+
+    const markers = map.scene.markers.filter(({ type }) => type === "mechanism").flatMap(({ indices }) => indices);
+    assert.ok(markers.includes(map.landmark.index), label);
+    const positions = markers.map(position => previewSquare(position % map.width, Math.floor(position / map.width)));
+    assert.deepEqual(positions.sort((a, b) => a - b), Array.from(sketch.matchAll(/m/g), match => match.index), label);
+
+    const reached = reachableSquares(map, party[0].y * map.width + party[0].x);
+    assert.ok(markers.every(position => reached.has(position)), `${label}: marco inalcançável`);
+    terrains.add(map.scene.terrain.join(","));
+  }
+  assert.equal(terrains.size, 16);
+});
+
+test("peças de até 3×3 e grupos inimigos cabem inteiros na área inimiga de cada combate", () => {
+  for (const index of previewMaps.keys()) {
+    const tactical = sectorTacticalScene(index);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    const inside = piece => piece.x >= minX && piece.x + piece.width - 1 <= maxX && piece.y >= minY && piece.y + piece.height - 1 <= maxY;
+    const title = tactical.tacticalLayout.landmark.name;
+
+    for (const hugeId of ["grifo-celestial", "serpe-ancia"]) {
+      const hugeMap = withCreature(tactical, hugeId);
+      const [huge] = hugeMap.scene.pieces.filter(piece => piece.side === "enemy");
+      assert.deepEqual([huge.width, huge.height], [3, 3], `${title} (${hugeId})`);
+      assert.ok(inside(huge), `${title} (${hugeId})`);
+    }
+
+    const largeMap = withCreature(tactical, "hipogrifo-abissal");
+    const [large] = largeMap.scene.pieces.filter(piece => piece.side === "enemy");
+    assert.deepEqual([large.width, large.height], [2, 2], title);
+    assert.ok(inside(large), title);
+
+    const groupMap = withCreature(tactical, "lagarto-eletrico", 4);
+    const group = groupMap.scene.pieces.filter(piece => piece.side === "enemy");
+    assert.equal(group.length, 4, title);
+    assert.ok(group.every(inside), title);
+  }
+});
+
+test("em Abrir a garganta e Cruzar pela parede as paredes ocupam a borda de cima e o vento ocupa o corredor", () => {
+  for (const index of [2, 3]) {
+    const map = createNodeTacticalMap(sectorTacticalScene(index));
+    const topWallCols = [];
+    for (let x = 0; x < map.width; x++) {
+      if (map.scene.terrain[x] === "wall") topWallCols.push(x);
+    }
+    assert.equal(topWallCols.length, map.width, `índice ${index} deve ter parede na borda de cima`);
+    const windFeature = map.scene.features.find(feature => feature.type === "wind");
+    assert.ok(windFeature && windFeature.indices.length > 0, `índice ${index} deve ter vento no corredor`);
+  }
+});
+
+test("em Conquistar a comporta e Aliviar a pressão na comporta a plataforma cruza a correnteza", () => {
+  for (const index of [10, 11]) {
+    const map = createNodeTacticalMap(sectorTacticalScene(index));
+    assert.ok(map.scene.terrain.includes("deck"), `índice ${index} deve ter plataforma (deck)`);
+    const currentFeature = map.scene.features.find(feature => feature.type === "current");
+    assert.ok(currentFeature && currentFeature.indices.length > 0, `índice ${index} deve ter correnteza (current)`);
+    const currentSet = new Set(currentFeature.indices);
+    const deckIndices = [];
+    map.scene.terrain.forEach((tile, pos) => {
+      if (tile === "deck") deckIndices.push(pos);
+    });
+    const deckAdjacentToCurrent = deckIndices.some(pos => {
+      const x = pos % map.width;
+      const y = Math.floor(pos / map.width);
+      return [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(([cx, cy]) =>
+        cx >= 0 && cy >= 0 && cx < map.width && cy < map.height &&
+        currentSet.has(cy * map.width + cx)
+      );
+    });
+    assert.ok(deckAdjacentToCurrent, `índice ${index}: plataforma deve cruzar a correnteza`);
+  }
+});
+
+test("plantas antigas por setor (NO a SL) e Centro continuam iguais", () => {
+  const legacySnapshot = {
+    NO: {
+      landmark: { name: "Cabo do desembarque", effect: "O cabo passa entre as tábuas que a ressaca trouxe.", x: 8, y: 9 },
+      zones: [
+        { tile: "water", x: 0, y: 0, width: 20, height: 4 },
+        { tile: "current", x: 7, y: 3, width: 10, height: 3 },
+        { tile: "obstacle", x: 11, y: 8, width: 3, height: 2 },
+        { tile: "wet", x: 4, y: 7, width: 5, height: 2 }
+      ]
+    },
+    N: {
+      landmark: { name: "Abrigo da garganta", effect: "A reentrância oferece abrigo entre dois corredores de vento.", x: 15, y: 5 },
+      zones: [
+        { tile: "wall", x: 6, y: 1, width: 2, height: 7 },
+        { tile: "wind", x: 8, y: 3, width: 6, height: 7 },
+        { tile: "obstacle", x: 16, y: 7, width: 2, height: 3 }
+      ]
+    },
+    NL: {
+      landmark: { name: "Marco da passagem rasa", effect: "O marco indica a parte da várzea em que a corrente perde força.", x: 12, y: 7 },
+      zones: [
+        { tile: "current", x: 7, y: 0, width: 5, height: 14 },
+        { tile: "difficult", x: 7, y: 6, width: 5, height: 2 },
+        { tile: "wet", x: 14, y: 3, width: 4, height: 6 }
+      ]
+    },
+    O: {
+      landmark: { name: "Estrado do sinalizador", effect: "A plataforma fica acima das pedras, com o vento pela lateral.", x: 14, y: 5 },
+      zones: [
+        { tile: "concealment", x: 5, y: 3, width: 6, height: 4 },
+        { tile: "wind", x: 12, y: 1, width: 7, height: 3 },
+        { tile: "advantage", x: 12, y: 4, width: 5, height: 4 },
+        { tile: "wet", x: 9, y: 8, width: 4, height: 3 }
+      ]
+    },
+    L: {
+      landmark: { name: "Base das agulhas", effect: "A caixa de ligação fica entre as agulhas de cobre.", x: 14, y: 6 },
+      zones: [
+        { tile: "wind", x: 7, y: 2, width: 5, height: 7 },
+        { tile: "obstacle", x: 13, y: 2, width: 1, height: 2 },
+        { tile: "obstacle", x: 16, y: 8, width: 1, height: 2 },
+        { tile: "wet", x: 13, y: 4, width: 5, height: 4 }
+      ]
+    },
+    SO: {
+      landmark: { name: "Alavanca de desvio", effect: "A alavanca fica na plataforma que separa os dois canais.", x: 13, y: 7 },
+      zones: [
+        { tile: "current", x: 7, y: 0, width: 4, height: 6 },
+        { tile: "current", x: 7, y: 8, width: 4, height: 6 },
+        { tile: "deck", x: 7, y: 6, width: 6, height: 2 },
+        { tile: "wall", x: 15, y: 1, width: 1, height: 5 }
+      ]
+    },
+    S: {
+      landmark: { name: "Sino do altar", effect: "O sino preso ao altar ressoa em cada rajada.", x: 14, y: 6 },
+      zones: [
+        { tile: "wind", x: 6, y: 4, width: 6, height: 4 },
+        { tile: "wall", x: 7, y: 0, width: 1, height: 3 },
+        { tile: "obstacle", x: 12, y: 3, width: 2, height: 1 },
+        { tile: "advantage", x: 13, y: 5, width: 4, height: 4 }
+      ]
+    },
+    SL: {
+      landmark: { name: "Lente do farol", effect: "A lente domina a plataforma exposta no topo da escada.", x: 15, y: 4 },
+      zones: [
+        { tile: "wind", x: 11, y: 1, width: 8, height: 4 },
+        { tile: "slope", x: 8, y: 7, width: 5, height: 3 },
+        { tile: "advantage", x: 13, y: 4, width: 6, height: 4 },
+        { tile: "wet", x: 12, y: 8, width: 5, height: 3 }
+      ]
+    },
+    center: {
+      landmark: { name: "Marco do olho da tormenta", effect: "O fragmento está no centro da área abrigada, cercada por chuva e vento.", x: 15, y: 6 },
+      zones: [
+        { tile: "wind", x: 7, y: 0, width: 4, height: 9 },
+        { tile: "current", x: 10, y: 9, width: 10, height: 3 },
+        { tile: "wet", x: 11, y: 2, width: 8, height: 2 },
+        { tile: "advantage", x: 13, y: 4, width: 5, height: 5 }
+      ]
+    }
+  };
+
+  const baseScene = { environment: { terrain: { features: [] } } };
+  for (const direction of directions) {
+    const tactical = withIslandTacticalLayout(baseScene, "storm", { direction, title: "__legado__" });
+    assert.deepEqual(tactical.tacticalLayout.zones, legacySnapshot[direction].zones, direction);
+    assert.deepEqual(
+      {
+        name: tactical.tacticalLayout.landmark.name,
+        effect: tactical.tacticalLayout.landmark.effect,
+        x: tactical.tacticalLayout.landmark.x,
+        y: tactical.tacticalLayout.landmark.y
+      },
+      legacySnapshot[direction].landmark,
+      direction
+    );
+  }
+  const centerTactical = withIslandTacticalLayout(baseScene, "storm");
+  assert.deepEqual(centerTactical.tacticalLayout.zones, legacySnapshot.center.zones, "center");
+  assert.deepEqual(
+    {
+      name: centerTactical.tacticalLayout.landmark.name,
+      effect: centerTactical.tacticalLayout.landmark.effect,
+      x: centerTactical.tacticalLayout.landmark.x,
+      y: centerTactical.tacticalLayout.landmark.y
+    },
+    legacySnapshot.center.landmark,
+    "center"
+  );
 });

@@ -6,6 +6,7 @@ import { saltAndBonesLayouts } from "./archipelagoSaltAndBonesLayouts.js";
 import { elementalLayouts } from "./archipelagoElementalLayouts.js";
 import { livingLayouts } from "./archipelagoLivingLayouts.js";
 import { floatingTaskLayouts } from "./archipelagoFloatingLayouts.js";
+import { stormTaskLayouts } from "./archipelagoStormLayouts.js";
 
 const tropicalLayouts = {
   N: {
@@ -98,7 +99,8 @@ const layoutsByTheme = {
     ]),
     center: layout("Marco do olho da tormenta", "O fragmento está no centro da área abrigada, cercada por chuva e vento.", 15, 6, [
       ["wind", 7, 0, 4, 9], ["current", 10, 9, 10, 3], ["wet", 11, 2, 8, 2], ["advantage", 13, 4, 5, 5]
-    ])
+    ]),
+    byTask: stormTaskLayouts
   },
   floating: {
     NO: layout("Amarra de desembarque", "O gancho fixa a linha que leva à primeira ilhota.", 8, 9, [
