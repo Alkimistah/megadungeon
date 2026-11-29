@@ -137,7 +137,7 @@ test("Ilha Sagrada tem terreno, ecologia e nome do Centro", () => {
 });
 
 const originsBefore = { grifo: "floating", "coruja-gigante": "storm", "capitao-baluarte": "pirate-held" };
-const newOrigin = ["pegaso", "unicornio", "dragonete", "ninfa", "protetor", "eiradaan-guardiao", "hipogrifo",
+const newOrigin = ["pegaso", "unicornio", "dragonete", "ninfa", "hipogrifo",
   "recruta-purista", "soldado-purista", "purificado", "sargento-mor", "capelao-de-guerra", "arcano-de-guerra-adepto"];
 
 test("a origem das criaturas compartilhadas não passa para a Ilha Sagrada", () => {
@@ -147,6 +147,10 @@ test("a origem das criaturas compartilhadas não passa para a Ilha Sagrada", () 
   }
   for (const id of newOrigin) {
     assert.ok(getIslandCreatureIds("sacred").includes(id), id);
+    assert.equal(getCreatureOriginThemeId(id), "sacred", id);
+  }
+  for (const id of ["protetor", "eiradaan-guardiao"]) {
+    assert.ok(!getIslandCreatureIds("sacred").includes(id), id);
     assert.equal(getCreatureOriginThemeId(id), "sacred", id);
   }
 });

@@ -18,8 +18,8 @@ const islandCreatures = {
   "pirate-held": ["pirata", "bando-pirata", "capitao-pirata", "imediato", "galokk-capanga",
     "ogro-cacador", "capitao-baluarte", "chefe-bandido", "gnoll-filibusteiro", "capanga-minotauro",
     "harpia-saqueadora", "tengu-bandoleiro"],
-  "sea-caves": [...coastAnimals, ...coastalHumanoids, "aquinne", "lacedon", "lula-gigante",
-    "homem-piranha-capitao", "sahuagin-predador", "tabrachi-campeao", "afogado"],
+  "sea-caves": [...coastAnimals, ...coastalHumanoids, "aquinne", "lacedon",
+    "sahuagin-predador", "tabrachi-campeao", "afogado"],
   volcanic: [
     "cao-do-inferno", "diabrete-explosivo", "soldado-mecanico", "salamandra-plebeia", "salamandra-guerreira",
     "uraghian-jovem", "dracomante", "mashin-samurai", "ninhada-de-dragoes-filhotes", "ganchador",
@@ -42,8 +42,8 @@ const islandCreatures = {
     "kobold-veterano", "patrulha-kobold", "kobold-xama", "kobold-explosivo", "naja", "tendriculo", "cipo-assassino", "come-sonhos"
   ],
   shipwrecked: [
-    "canceronte", "tumarkhan", "selako", "pliorex", "fobossuco", "crocodilo", "bando-pirata", "chefe-de-quadrilha",
-    "saqueador-lider-de-bando", "saqueador-pugilista", "jagunco", "homem-piranha-imediato", "cavaleiro-desonrado",
+    "canceronte", "tumarkhan", "selako", "pliorex", "fobossuco", "crocodilo", "chefe-de-quadrilha",
+    "saqueador-lider-de-bando", "saqueador-pugilista", "jagunco", "homem-piranha-imediato",
     "lacedon", "imediato", "zumbi-fantasmagorico", "turba-zumbi", "aparicao", "carnical", "harpia-saqueadora",
     "tempestade-de-lagartos"
   ],
@@ -55,13 +55,13 @@ const islandCreatures = {
   mist: [
     "lacedon", "livido", "zumbi-fantasmagorico", "aparicao", "imediato",
     "come-sonhos", "silfide-travessa", "duende-menor", "duende-maior", "vestigio-da-encruzilhada", "corcel-das-trevas",
-    "duplo", "falso-vidente", "bruxo-rural", "necromante", "pirata",
+    "falso-vidente", "bruxo-rural", "pirata",
     "harpia-saqueadora", "coruja-gigante", "estirge", "enxame-estirge"
   ],
   "ship-graveyard": [
     "canceronte", "selako", "crocodilo", "rato-gigante", "aranhas-filhotes",
-    "aranha-gigante", "aranha-matriarca", "mimico-menor", "mimico", "otyugh", "ganchador",
-    "gnoll-capanga", "gnoll-saqueador", "gnoll-filibusteiro", "gnoll-lider-de-alcateia", "gnoll-xama-de-megalokk", "gnoll-cacador-de-cabecas",
+    "aranha-gigante", "aranha-matriarca", "mimico-menor", "otyugh", "ganchador",
+    "gnoll-capanga", "gnoll-saqueador", "gnoll-filibusteiro", "gnoll-lider-de-alcateia", "gnoll-xama-de-megalokk",
     "esqueleto", "esqueleto-de-elite", "lacedon", "imediato"
   ],
   "cyclopean-ruins": [
@@ -72,7 +72,7 @@ const islandCreatures = {
     "capanga", "jagunco", "lider-mercenario-de-aslothia", "gigante-das-colinas", "necromante"
   ],
   sacred: [
-    "pegaso", "unicornio", "dragonete", "ninfa", "protetor", "eiradaan-guardiao", "shiradi",
+    "pegaso", "unicornio", "dragonete", "ninfa", "shiradi",
     "hipogrifo", "grifo", "coruja-gigante", "harpia-saqueadora",
     "recruta-purista", "soldado-purista", "purificado", "sargento-mor", "capelao-de-guerra",
     "arcano-de-guerra-adepto", "capitao-baluarte", "soldado-blindado"
@@ -181,7 +181,17 @@ const existingOriginByCreatureId = new Map([
   ["hipogrifo", "sacred"],
   // Já tinham origem antes de entrar no elenco da Tempestades
   ["tengu-bandoleiro", "pirate-held"],
-  ["imediato", "pirate-held"]
+  ["imediato", "pirate-held"],
+  // Saíram dos setores na revisão dos guardiões (29/11)
+  ["cavaleiro-desonrado", "shipwrecked"],
+  ["duplo", "mist"],
+  ["necromante", "mist"],
+  ["mimico", "ship-graveyard"],
+  ["gnoll-cacador-de-cabecas", "ship-graveyard"],
+  ["lula-gigante", "sea-caves"],
+  ["homem-piranha-capitao", "sea-caves"],
+  ["protetor", "sacred"],
+  ["eiradaan-guardiao", "sacred"]
 ]);
 
 function findCreatureOriginThemeId(creatureId) {

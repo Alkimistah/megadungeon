@@ -111,9 +111,9 @@ const originsBefore = {
   canceronte: "sea-caves", selako: "sea-caves", crocodilo: "mangrove", otyugh: "mangrove",
   esqueleto: "mangrove", "esqueleto-de-elite": "mangrove", lacedon: "storm", imediato: "pirate-held"
 };
-const newOrigin = ["rato-gigante", "aranhas-filhotes", "aranha-gigante", "aranha-matriarca", "mimico-menor", "mimico",
+const newOrigin = ["rato-gigante", "aranhas-filhotes", "aranha-gigante", "aranha-matriarca", "mimico-menor",
   "ganchador", "gnoll-capanga", "gnoll-saqueador", "gnoll-filibusteiro", "gnoll-lider-de-alcateia",
-  "gnoll-xama-de-megalokk", "gnoll-cacador-de-cabecas"];
+  "gnoll-xama-de-megalokk"];
 
 test("a origem das criaturas compartilhadas não passa para o cemitério", () => {
   for (const [id, origin] of Object.entries(originsBefore)) {
@@ -125,7 +125,12 @@ test("a origem das criaturas compartilhadas não passa para o cemitério", () =>
     assert.equal(getCreatureOriginThemeId(id), "ship-graveyard", id);
   }
   // Saíram da lista com o Capitão dos Ossos próprio, mas as caçadas salvas mantêm a origem.
-  for (const [id, origin] of [["capitao-pirata", "pirate-held"], ["amalgama-esqueleto", "ship-graveyard"]]) {
+  for (const [id, origin] of [
+    ["capitao-pirata", "pirate-held"],
+    ["amalgama-esqueleto", "ship-graveyard"],
+    ["mimico", "ship-graveyard"],
+    ["gnoll-cacador-de-cabecas", "ship-graveyard"]
+  ]) {
     assert.ok(!getIslandCreatureIds("ship-graveyard").includes(id), id);
     assert.equal(getCreatureOriginThemeId(id), origin, id);
   }

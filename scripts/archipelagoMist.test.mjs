@@ -115,8 +115,8 @@ const originsBefore = {
   "harpia-saqueadora": "storm", "coruja-gigante": "storm"
 };
 const newOrigin = ["livido", "silfide-travessa", "duende-menor", "duende-maior",
-  "vestigio-da-encruzilhada", "corcel-das-trevas", "duplo", "falso-vidente", "bruxo-rural",
-  "necromante", "estirge", "enxame-estirge"];
+  "vestigio-da-encruzilhada", "corcel-das-trevas", "falso-vidente", "bruxo-rural",
+  "estirge", "enxame-estirge"];
 
 test("a origem das criaturas compartilhadas não passa para a névoa", () => {
   for (const [id, origin] of Object.entries(originsBefore)) {
@@ -130,6 +130,10 @@ test("a origem das criaturas compartilhadas não passa para a névoa", () => {
   // O fantasma saiu da lista com o Sineiro próprio, mas as caçadas salvas mantêm a origem.
   assert.ok(!getIslandCreatureIds("mist").includes("fantasma"));
   assert.equal(getCreatureOriginThemeId("fantasma"), "mist");
+  for (const id of ["duplo", "necromante"]) {
+    assert.ok(!getIslandCreatureIds("mist").includes(id), id);
+    assert.equal(getCreatureOriginThemeId(id), "mist", id);
+  }
 });
 
 const combatLandmarks = {
