@@ -205,7 +205,7 @@ Possíveis efeitos de progresso sobre o boss:
 - reduzir CD de uma mecânica do boss;
 - liberar tesouro adicional.
 
-O boss ainda não está definido neste documento.
+O boss é o Rei Tirano ND 11.
 
 A Ilha 30 oferece o confronto final após o desembarque. O mestre pode conferir a ficha e a arena antes de iniciar o combate. Os quatro setores opcionais têm encontros de dinossauros de ND 10. O Rei Tirano começa com quatro bônus fixos e cada vitória de setor remove um deles durante a visita.
 
@@ -326,7 +326,7 @@ Os andares 21 a 30 devem usar NDs apropriados ao patamar esperado da etapa.
 
 Segundo o documento de progressão de níveis do grupo, a faixa 21-30 começa com o grupo no nível 7 e tem nível máximo esperado 10. O cálculo de ND deve partir dessa limitação de níveis, como nas demais faixas: o ND é definido com o nível dos personagens em mente.
 
-Como ainda não há fórmula/tabela fechada para converter essa progressão em NDs por ilha, o documento não define valores finais de ND. O perfil deve conter:
+Os valores finais estão na tabela "ND dos combates por faixa", na Retomada do Arquipélago. Esta seção registra o que o perfil precisava conter:
 
 - ND base por ilha;
 - ND de encontros opcionais;
@@ -335,16 +335,16 @@ Como ainda não há fórmula/tabela fechada para converter essa progressão em N
 - modificadores por risco ambiental;
 - teto de ND por etapa.
 
-Uma possibilidade é escalar por grupos de ilhas:
+A escala adotada é por grupos de ilhas:
 
-| Ilhas | Função | ND sugerido |
+| Ilhas | Função | ND do guardião |
 |---|---|-------------|
 | 21-24 | base da pirâmide, 4 ilhas iniciais | 8           |
 | 25-27 | faixa intermediária, 3 ilhas | 9           |
 | 28-29 | faixa avançada, 2 ilhas | 10          |
 | 30 | boss | 11          |
 
-Os valores devem ser definidos a partir do patamar real dos personagens e das ameaças escolhidas.
+Os combates de setor ficam 2 ND abaixo do guardião da ilha. Na Ilha 30, eles têm ND 10.
 
 Essa mesma pirâmide também deve orientar o sorteio de temas por seed. A seed deve escolher 4 temas de dificuldade inicial para as ilhas 21 a 24, 3 temas de dificuldade intermediária para as ilhas 25 a 27 e 2 temas de dificuldade avançada para as ilhas 28 e 29. A ilha 30 deve ser fixa e reservada para o boss.
 
@@ -839,28 +839,20 @@ O ND abaixo é o do encontro inteiro. Setores e guardiões seguem os valores atu
 
 A grade em camadas já cobre setores, arenas, convés da liburna e mapas de missão. Os mapas-base reutilizáveis ficaram para a próxima etapa da [grade tática compartilhada](ARCHITECTURE.md#grade-tática-compartilhada).
 
-1. **Validar os guardiões das ilhas antigas em mesa.** As fileiras inicial e intermediária estão completas, todas as seis ilhas avançadas (Iceberg, Ilha de Sal e Ossos, Ilha Elemental, Ilha Viva, Ilha Flutuante e Ilha de Tempestades Eternas) já estão no formato novo e a revisão de guardiões exclusivos das ilhas antigas está concluída. O próximo passo é a validação em mesa das oito trocas de guardião. O design está em `docs/superpowers/specs/2026-11-24-ilhas-novas-design.md`.
-2. **Validar a campanha completa em mesa.** Usar como referência o grupo chegando no nível 7 e testar os marcos de nível 8, 9 e 10 aos 4, 7 e 9 fragmentos. Conferir duração das sessões, recursos que sobram para o guardião, XP, tesouros, reaberturas e emboscadas. Testar o Rei Tirano com todos os bônus e com todos removidos, com atenção à CD 27 do Rugido Ensurdecedor e ao impacto de dois Deinonicos. Fica por último, depois que o restante estiver pronto, para que a sessão em mesa só gere ajustes pequenos.
+A faixa está completa desde 29/11/2026: as 22 ilhas temáticas no formato atual, a Ilha dos Dinossauros e a revisão dos guardiões exclusivos. O único passo que resta é **validar a campanha completa em mesa**. Use como referência o grupo chegando no nível 7 e teste os marcos de nível 8, 9 e 10 aos 4, 7 e 9 fragmentos. Confira a duração das sessões, os recursos que sobram para o guardião, o XP, os tesouros, as reaberturas e as emboscadas. Inclua alguns dos oito guardiões trocados na revisão de 29/11. Teste o Rei Tirano com todos os bônus e com todos removidos, com atenção à CD 27 do Rugido Ensurdecedor e ao impacto de dois Deinonicos. Os ajustes que saírem da mesa devem ser pequenos.
 
-### Pendências Conhecidas
+### Perguntas iniciais já resolvidas
 
-- Repetir a validação visual quando houver troca de arte, conferindo as ilhas reveladas, concluídas e bloqueadas.
-- Os fragmentos obtidos ainda são representados principalmente por contador/progresso; a exibição visual individual no barco pode evoluir.
-- Todos os 23 temas ativos já têm pacote completo em `archipelagoMissionThemes.js`; a revisão dos guardiões das ilhas antigas foi concluída em 29/11/2026, e o próximo passo é a validação da campanha em mesa.
-- Ajustes pequenos de código anotados na revisão das missões: congelar o encontro da caçada guardado em memória, unificar a janela de ND da caçada com a do gerador, criar um teste fixo que garanta as mesmas ofertas na floresta e na masmorra e agrupar os parâmetros de `renderMissionRunContent`.
+A lista "A Definir" do início do projeto foi respondida durante a implementação:
 
-### A Definir
-
-- Nome final da etapa.
-- Fórmula ou tabela exata de ND por ilha, baseada no grupo nível 7 a 10.
-- Lista final dos temas disponíveis em cada grau de dificuldade.
-- Objetivo definitivo de cada ilha.
-- Quantidade definitiva de objetivos/encontros de cada ilha.
-- Regra numérica para determinar automaticamente a quantidade de objetivos/encontros por ilha.
-- Se viagem entre ilhas terá risco mecânico ou será apenas seleção livre.
-- Se as ilhas terão uma cena principal única ou múltiplas cenas internas.
-- Como vantagens obtidas nas ilhas afetam a ilha do boss.
-- Se a ilha 30 exige objetivos preliminares ou abre diretamente a luta contra o boss.
+- **Nome da etapa:** Arquipélago ("Reúna nove fragmentos e abra a rota final").
+- **ND por ilha:** está na tabela "ND dos combates por faixa", acima. Setores têm ND 6, 7 ou 8 e guardiões têm ND 8, 9 ou 10, conforme a fileira. O Rei Tirano tem ND 11.
+- **Temas por grau de dificuldade:** 8 iniciais, 8 intermediários e 6 avançados, em `themePools` de `src/floorProfiles/archipelago21to30.js`. A Ilha dos Dinossauros é fixa no topo.
+- **Objetivo e quantidade de objetivos:** cada ilha tem setores próprios (4 nas iniciais, 6 nas intermediárias e 8 nas avançadas), com combates, testes estendidos e um Centro com guardião que concede o fragmento. A quantidade é fixa por fileira, sem fórmula automática.
+- **Viagem entre ilhas:** a escolha é livre. O risco fica no descanso, com a emboscada no convés.
+- **Cenas por ilha:** várias cenas internas, que são os setores e o Centro, apresentadas numa ficha de ilha compacta.
+- **Vantagens e o boss:** as vantagens de cada ilha enfraquecem o guardião da própria ilha. O Rei Tirano tem quatro setores próprios na Ilha dos Dinossauros, que removem os bônus dele.
+- **Ilha 30:** abre direto o confronto com o Rei Tirano. Os quatro setores são opcionais e removem os bônus dele.
 
 ## Decisões e Pontos de Atenção
 
