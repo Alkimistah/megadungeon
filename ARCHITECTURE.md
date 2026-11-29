@@ -508,6 +508,7 @@ Design: [docs/superpowers/specs/2026-11-21-tela-inicial-e-modais-design.md](docs
   - **Caminhos desconhecidos** virou um interruptor e só aparece nas faixas em mapa de nodos.
   - **Importar arquivo de sessão** fica no rodapé da tela. O campo de colar o código de sessão foi removido, e o `.txt` cobre a recuperação.
   - **Ferramentas rápidas:** **Rolar tesouros** e **Encontro avulso** abrem por cima da tela inicial sem entrar numa faixa. Ao fechar, o foco volta ao botão. Elas não mexem no salvamento automático nem na faixa ativa. O encontro avulso usa `openStandalone(profile)` em `manualEncounterDialog.js`, com o perfil do cartão escolhido e sem missões.
+  - **Cidade de Práxis:** terceira ferramenta rápida, com guia da cidade (mapa, áreas, serviços, rumores). Os dados ficam em `src/praxis/praxisCity.js` e a modal em `src/praxis/praxisDialog.js`, carregada por import dinâmico.
   - **Confirmação de substituição:** com uma expedição salva, “Iniciar” e “Importar arquivo de sessão” pedem confirmação: “A expedição em andamento (<Faixa>, Andar N) será substituída. Continuar?”. Cancelar não muda nada.
 - **Modais em tela cheia.** Missões (seleção e acompanhamento), Encontro manual e a ilha do arquipélago seguem o padrão de Nodo e Tesouros: `100vw × 100vh`, sem cantos e com o conteúdo no topo, limitado a cerca de 1100 px.
 - **Rodapé de ferramentas.**

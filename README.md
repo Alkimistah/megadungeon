@@ -13,6 +13,7 @@ Gerador procedural de exploração e encontros para Tormenta20. Os andares 1 a 1
 - No descanso na liburna, a chance e o ND da emboscada dependem dos fragmentos. O encontro é gerado a partir de um elenco aquático, voador, pirata ou da ilha onde o barco está ancorado, com clima sorteado para a cena. O descanso termina quando o mestre encerra o combate.
 - Os mapas táticos das três faixas têm terreno e efeitos em camadas, tokens móveis e contador de deslocamento. É possível ajustar a formação dos jogadores, adicionar invocações aliadas ou inimigas e remover peças durante o encontro.
 - O estado da exploração é exportado como um código de sessão que pode ser copiado e restaurado a qualquer momento, sem conta e sem backend.
+- A tela inicial traz a ferramenta rápida **Cidade de Práxis**, um guia de mesa com mapa, áreas, serviços e rumores da cidade.
 - Funciona offline e pode ser instalado como PWA.
 
 ## Desenvolvimento local
@@ -61,6 +62,7 @@ src/
 ├── tables.js         # Tabelas de perícias por tipo de sala
 ├── floorRanges.js    # Gerenciamento de perfis de andar
 ├── floorProfiles/    # Perfis dos andares 1–10, 11–20 e 21–30
+├── praxis/           # Dados e modal da Cidade de Práxis
 ├── random.js         # RNG com seed (cyrb128 + sfc32)
 └── sessionCode.js    # Codificação/decodificação do código de sessão
 ```
