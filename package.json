@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "build:islands": "node scripts/buildIslands.mjs",
+    "build:praxis-map": "node scripts/buildPraxisMap.mjs",
     "test:praxis": "node --test scripts/praxisCity.test.mjs",
     "test:floors-1-10": "node scripts/validateFloors1to10.mjs",
     "test:missions": "node scripts/sampleMissionGeneration.mjs",
@@ -26,6 +27,7 @@
     "qa:layout": "node scripts/qaLayout.mjs",
     "qa:range-end": "node scripts/qaRangeEnd.mjs",
     "qa:home": "node scripts/qaHome.mjs",
+    "qa:praxis": "node scripts/qaPraxis.mjs",
     "qa:treasure": "node scripts/qaTreasure.mjs",
     "qa:treasure-offline": "node scripts/qaTreasureOffline.mjs",
     "preview": "vite preview --host 0.0.0.0"

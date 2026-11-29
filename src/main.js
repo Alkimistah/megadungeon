@@ -51,6 +51,7 @@ const elements = {
   missionButton: document.getElementById("missionButton"),
   treasureButton: document.getElementById("treasureButton"),
   treasureDialog: document.getElementById("treasureDialog"),
+  praxisDialog: document.getElementById("praxisDialog"),
   missionClose: document.getElementById("missionClose"),
   missionDialog: document.getElementById("missionDialog"),
   missionDialogContent: document.getElementById("missionDialogContent"),
@@ -87,6 +88,7 @@ const elements = {
   initialUnknownPathsInput: document.getElementById("initialUnknownPathsInput"),
   quickEncounter: document.getElementById("quickEncounter"),
   quickTreasure: document.getElementById("quickTreasure"),
+  quickCity: document.getElementById("quickCity"),
   rangeConfirm: document.getElementById("rangeConfirm"),
   resumeExpedition: document.getElementById("resumeExpedition"),
   sessionStatus: document.getElementById("sessionStatus"),
@@ -1368,7 +1370,7 @@ function bindEvents() {
 
   const openQuickTool = (button, open) => {
     return open().finally(() => {
-      const dialogs = [elements.treasureDialog, elements.manualEncounterDialog];
+      const dialogs = [elements.treasureDialog, elements.manualEncounterDialog, elements.praxisDialog];
       const dialog = dialogs.find((item) => item.open);
       if (!dialog) return;
       // Aberta da tela inicial, a ferramenta usa a paleta bronze dela e não o tema da faixa ativa.
@@ -1388,6 +1390,17 @@ function bindEvents() {
       } catch (error) {
         console.error("Falha ao carregar o módulo de tesouros", error);
         showTreasureLoadError();
+      }
+    });
+  });
+
+  elements.quickCity.addEventListener("click", () => {
+    void openQuickTool(elements.quickCity, async () => {
+      try {
+        const { openPraxisDialog } = await import("./praxis/praxisDialog.js");
+        openPraxisDialog(elements.praxisDialog);
+      } catch (error) {
+        console.error("Falha ao carregar o guia da cidade de Práxis", error);
       }
     });
   });
