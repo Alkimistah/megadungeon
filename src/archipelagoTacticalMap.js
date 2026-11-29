@@ -5,6 +5,7 @@ import { icebergLayouts } from "./archipelagoIcebergLayouts.js";
 import { saltAndBonesLayouts } from "./archipelagoSaltAndBonesLayouts.js";
 import { elementalLayouts } from "./archipelagoElementalLayouts.js";
 import { livingLayouts } from "./archipelagoLivingLayouts.js";
+import { floatingTaskLayouts } from "./archipelagoFloatingLayouts.js";
 
 const tropicalLayouts = {
   N: {
@@ -127,7 +128,8 @@ const layoutsByTheme = {
     center: layout("Pedestal do cume", "O fragmento repousa no ponto mais alto da ilha, entre dois vãos cobertos de nuvens.", 15, 6, [
       ["pit", 8, 0, 4, 5], ["pit", 8, 9, 4, 5], ["advantage", 13, 3, 6, 6],
       ["obstacle", 13, 3, 1, 2], ["obstacle", 17, 7, 1, 2]
-    ])
+    ]),
+    byTask: floatingTaskLayouts
   },
   "pirate-held": {
     NO: {
