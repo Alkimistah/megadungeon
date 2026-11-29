@@ -76,10 +76,10 @@ export const abandonedShipExploration = {
     },
     {
       id: "capitao-e-vigia",
-      name: "O Capitão e o Vigia",
-      briefing: "O Capitão surge por trás da mesa de cartas, onde a última ordem ainda traz a assinatura dele. O Vigia sai do vidro escuro da portinhola, arrastando correntes.",
+      name: "O Capitão",
+      briefing: "O Capitão surge por trás da mesa de cartas, onde a última ordem ainda traz a assinatura dele.",
       rule: `${cabinRule} Memento do Fantasma. A ordem assinada sobre a mesa é o que o prende ao navio. Uma personagem adjacente à mesa pode gastar uma ação padrão para rasgá-la. Se for reduzido a 0 PV antes disso, ele desaparece e retorna conforme o Memento da ficha.`,
-      creatures: [{ id: "fantasma", quantity: 1 }, { id: "alma-acorrentada", quantity: 1 }]
+      creatures: [{ id: "fantasma-o-capitao", quantity: 1 }]
     },
     {
       id: "sombra-do-caixao",

@@ -64,6 +64,6 @@ export const cyclopeanRuinsExploration = {
   guardians: [
     { id: "gigante-do-trono", name: "O Gigante do Trono", briefing: "Sentado no trono do centro, um gigante dos mares bebe de um barril do tamanho de um bote. Ele se levanta devagar, irritado com a visita, e a água escorre da barba até os joelhos.", creatures: [{ id: "gigante-dos-mares", quantity: 1 }] },
     { id: "senhora-das-estatuas", name: "A Senhora das Estátuas", briefing: "As estátuas olham todas para o mesmo ponto. A górgona sai de trás da maior delas com o arco já armado.", creatures: [{ id: "senhora-das-estatuas", quantity: 1 }] },
-    { id: "golem-religado", name: "O Golem Religado", briefing: "Os mercenários de Aslothia chegaram primeiro. O líder ergue o cristal de comando, e um golem de bronze das ruínas range e marcha na direção do grupo.", creatures: [{ id: "golem-de-bronze", quantity: 1 }, { id: "lider-mercenario-de-aslothia", quantity: 1 }] }
+    { id: "golem-religado", name: "O Troll das Fundações", briefing: "Os mercenários de Aslothia trouxeram o troll acorrentado para abrir caminho nas ruínas. As correntes estão partidas e os mercenários, mortos. O troll se vira para o grupo.", creatures: [{ id: "troll-das-cavernas", quantity: 1 }] }
   ]
 };

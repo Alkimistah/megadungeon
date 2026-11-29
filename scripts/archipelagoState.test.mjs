@@ -957,7 +957,7 @@ test("o fortim pirata sorteia as doze fichas em doze plantas próprias de combat
 
 test("o fortim pirata tem seis setores, guarda as proteções sorteadas e concede um fragmento", () => {
   const profile = archipelagoBaseIntermediateRow;
-  const leaders = ["capitao-do-leilao", "capitao-pirata", "ogro-da-quilha"];
+  const leaders = ["capitao-do-leilao", "kemooz", "ogro-da-quilha"];
   for (const [index, roll] of [0, 0.5, 0.99].entries()) {
     const rng = () => roll;
     const state = createArchipelagoState(profile, rng);

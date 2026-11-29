@@ -62,7 +62,7 @@ test("cada variante de combate sorteia e rerrola composições do elenco regiona
 
 test("as três composições de ND 9 incluem regras de combate e a missão do diário", () => {
   const objectives = directions.map((_, index) => createIslandSector(island, index, 0, 24));
-  const expected = [["vampiro-passageiro-da-ultima-viagem"], ["fantasma", "alma-acorrentada"], ["entessombra-broto"]];
+  const expected = [["vampiro-passageiro-da-ultima-viagem"], ["fantasma-o-capitao"], ["entessombra-broto"]];
   for (const [index, ids] of expected.entries()) {
     const scene = createIslandGuardian({ ...island, objectives }, index, profile, "cabine");
     assert.deepEqual(scene.resolvedEncounter.items.map(item => item.creatureId), ids);

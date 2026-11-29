@@ -68,9 +68,9 @@ export const pirateFortExploration = {
       creatures: [{ id: "capitao-do-leilao", quantity: 1 }]
     },
     {
-      id: "dono-do-fortim", name: "Dono do Fortim",
-      briefing: "O capitão se coloca entre o grupo e a mesa do leilão, montada no convés. Seu mercenário ogro fecha a passagem pela amurada.",
-      creatures: [{ id: "capitao-pirata", quantity: 1 }, { id: "ogro-cacador", quantity: 1 }]
+      id: "dono-do-fortim", name: "O Lote Principal",
+      briefing: "A lâmpada que fecharia o leilão rola da mesa. A fumaça que sai dela ganha braços e um sorriso largo, e o gênio decide que o fragmento agora é dele.",
+      creatures: [{ id: "kemooz", quantity: 1 }]
     },
     {
       id: "ogro-da-quilha", name: "Ogro da Quilha",
