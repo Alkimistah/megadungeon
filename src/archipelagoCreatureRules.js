@@ -11,7 +11,7 @@ const coastalHumanoids = ["elfo-do-mar-pescador", "elfo-do-mar-chefe", "irukanji
 const islandCreatures = {
   storm: ["lagarto-eletrico", "tempestade-de-lagartos", "hipogrifo-abissal", "lacedon",
     "serpe-ancia", "anciao-das-rochas", "grifo-celestial", "agua-viva-gigante", "harpia-saqueadora",
-    "coruja-gigante"],
+    "coruja-gigante", "rarvnaak", "agelfeld", "tengu-bandoleiro", "afogado", "imediato"],
   floating: ["grifo", "pteros-ceifador", "pteros-do-ceu-infinito", "serpe", "hipogrifo", "grifilho", "quimera",
     "gargula", "gargula-livro-basico", "gargula-assassina", "harpia-saqueadora", "abelha-grifo", "manticora",
     "manticora-ameacas-de-arton", "anciao-das-rochas", "defensor-rochoso"],
@@ -178,7 +178,10 @@ const existingOriginByCreatureId = new Map([
   ["amalgama-esqueleto", "ship-graveyard"],
   // Já tinham origem antes de entrar no elenco da Flutuante
   ["serpe", "cyclopean-ruins"],
-  ["hipogrifo", "sacred"]
+  ["hipogrifo", "sacred"],
+  // Já tinham origem antes de entrar no elenco da Tempestades
+  ["tengu-bandoleiro", "pirate-held"],
+  ["imediato", "pirate-held"]
 ]);
 
 function findCreatureOriginThemeId(creatureId) {

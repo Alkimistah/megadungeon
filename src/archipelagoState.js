@@ -141,7 +141,7 @@ function hydrateSessionIslands(profile, { islands: sessionIslands, visitedFloors
               objective.title && objective.variant !== 2) {
             return { ...current, ...objective };
           }
-          if (island.themeId === "floating" && !island.outcomes?.[objective.id] && objective.title) {
+          if (["floating", "storm"].includes(island.themeId) && !island.outcomes?.[objective.id] && objective.title) {
             return { ...current, ...objective };
           }
           return island.outcomes?.[objective.id]
