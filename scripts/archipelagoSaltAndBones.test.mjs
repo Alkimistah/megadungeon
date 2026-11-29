@@ -6,6 +6,8 @@ import { archipelago21to30Profile as profile } from "../src/floorProfiles/archip
 import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { calculateCombatND } from "../src/challenge.js";
+import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
+import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import {
   createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat
@@ -178,5 +180,177 @@ test("os três guardiões fecham ND 10 pela regra do livro", () => {
     assert.equal(calculateCombatND(scene.resolvedEncounter.items), 10, id);
     assert.deepEqual(scene.resolvedEncounter.items.map(item => item.creatureId), creatureIds, id);
     assert.ok(scene.briefing, id);
+  }
+});
+
+// Esboços literais da prévia (4ª posição de cada combate) e da arena do Centro.
+const previewMaps = [
+  "ffp.roe fcm.r.e ffrr.oe ff..r.e", "o.o.o.o p.....m o.o.oee wwwwwee",
+  "p.dd..e ..dd.me .dd.dde ..dd..e", "p...dee ..dmd.e ...d..e ww...ee",
+  "p..oooe ..dooae ..doooe wwwddme", "xxxxxxx p.o.o.m .o.o.ee xxxxxxx",
+  "p.ssaae ..ssame ..ssaae .....oe", "xxxxxxx p.o..me ..o.oee xxxxxxx",
+  "p.d.dee .d.dmde ..d.dee p.....e", "p.o.o.e ..d.dme .o.o.ee ..d.d.e",
+  "p..ww.e ..wmw.e ...ww.e .....ee", "wwwwwww p.m.m.e .....ee ..d.dee",
+  "p.ffffe ..d.dfe ffffd.m fffffee", "p.wffee ..wfmfe ..wffee p.wwwee",
+  "fffffff pbbbbme fffffee fffffff", "p..o..e ..o.m.e ..o.oee ww...ee"
+];
+const centerMap = "p.oxo.e .ddffoe .dfmffe x.fffoe";
+const blockedTerrain = new Set(["abyss", "cliff", "escarpment", "obstacle", "pit", "wall", "deep-water"]);
+
+function sectorCombat(index) {
+  const objective = createIslandSector(island, Math.floor(index / 2), index % 2, 28);
+  return { scene: createIslandSectorCombat(island, objective, profile, "plantas-sal-e-ossos"), objective };
+}
+
+function sectorTacticalScene(index) {
+  const { scene, objective } = sectorCombat(index);
+  const tactical = withIslandTacticalLayout(scene, island.themeId, objective);
+  assert.ok(tactical.tacticalLayout, objective.title);
+  return tactical;
+}
+
+function previewSquare(x, y) {
+  const column = Math.min(6, Math.floor(x / 3));
+  const row = y < 3 ? 0 : y < 7 ? 1 : y < 11 ? 2 : 3;
+  return row * 7 + column;
+}
+
+function reachableSquares(map, start, excluded = [], blocked = blockedTerrain) {
+  const closed = new Set([...blocked, ...excluded]);
+  const reached = new Set([start]);
+  for (const index of reached) {
+    const x = index % map.width;
+    const y = Math.floor(index / map.width);
+    for (const [column, row] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (column < 0 || row < 0 || column >= map.width || row >= map.height) continue;
+      const neighbor = row * map.width + column;
+      if (!closed.has(map.scene.terrain[neighbor])) reached.add(neighbor);
+    }
+  }
+  return reached;
+}
+
+function withCreature(tactical, creatureId, quantity = 1) {
+  return createNodeTacticalMap({
+    ...tactical,
+    resolvedEncounter: { ...tactical.resolvedEncounter, items: [{ kind: "creature", creatureId, quantity }] }
+  });
+}
+
+test("os 16 combates têm planta própria com acesso, lado inimigo e marcos dos esboços", () => {
+  const terrains = new Set();
+  for (const [index, preview] of previewMaps.entries()) {
+    const label = previewSectors[Math.floor(index / 2)][3][index % 2][0];
+    const sketch = preview.replaceAll(" ", "");
+    const tactical = sectorTacticalScene(index);
+    const map = createNodeTacticalMap(tactical);
+    const party = map.scene.pieces.filter(piece => piece.kind === "party");
+    assert.deepEqual([map.width, map.height], [20, 14], label);
+    assert.equal(sketch[previewSquare(party[0].x, party[0].y)], "p", label);
+    assert.ok(party.every(piece => !blockedTerrain.has(map.scene.terrain[piece.y * map.width + piece.x])), label);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    const markedEnemySquares = map.scene.terrain.filter((_, position) => {
+      const x = position % map.width;
+      const y = Math.floor(position / map.width);
+      return x >= minX && x <= maxX && y >= minY && y <= maxY && sketch[previewSquare(x, y)] === "e";
+    });
+    assert.ok(markedEnemySquares.length >= (maxX - minX + 1) * (maxY - minY + 1) / 4, label);
+    const markers = map.scene.markers.filter(({ type }) => type === "mechanism").flatMap(({ indices }) => indices);
+    assert.ok(markers.includes(map.landmark.index), label);
+    const positions = markers.map(position => previewSquare(position % map.width, Math.floor(position / map.width)));
+    assert.deepEqual(positions.sort((a, b) => a - b), Array.from(sketch.matchAll(/m/g), match => match.index), label);
+    const reached = reachableSquares(map, party[0].y * map.width + party[0].x);
+    assert.ok(markers.every(position => reached.has(position)), label);
+    terrains.add(map.scene.terrain.join(","));
+  }
+  assert.equal(terrains.size, 16);
+});
+
+test("uma peça de 3×3 e o grupo de ogros cabem inteiros na área inimiga de cada combate", () => {
+  for (const index of previewMaps.keys()) {
+    const tactical = sectorTacticalScene(index);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    const inside = piece => piece.x >= minX && piece.x + piece.width - 1 <= maxX && piece.y >= minY && piece.y + piece.height - 1 <= maxY;
+    const title = tactical.tacticalLayout.landmark.name;
+    const [giant] = withCreature(tactical, "mamute-esqueleto").scene.pieces.filter(piece => piece.side === "enemy");
+    assert.deepEqual([giant.width, giant.height], [3, 3], title);
+    assert.ok(inside(giant), title);
+    const ogres = withCreature(tactical, "ogro-esqueleto", 4).scene.pieces.filter(piece => piece.side === "enemy");
+    assert.equal(ogres.length, 4, title);
+    assert.ok(ogres.every(inside), title);
+  }
+});
+
+test("os combates de animais começam na água, inclusive duas peças 3×3 de selako-tigre", () => {
+  for (const index of [0, 12, 13]) {
+    const tactical = sectorTacticalScene(index);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    const map = withCreature(tactical, "selako-tigre", 2);
+    const enemies = map.scene.pieces.filter(piece => piece.side === "enemy");
+    assert.equal(enemies.length, 2, tactical.tacticalLayout.landmark.name);
+    for (const { x, y, width, height } of enemies) {
+      assert.ok(x >= minX && x + width - 1 <= maxX && y >= minY && y + height - 1 <= maxY, `selako em (${x}, ${y})`);
+      for (let row = y; row < y + height; row++) {
+        for (let column = x; column < x + width; column++) {
+          assert.ok(["water", "deep-water"].includes(map.scene.terrain[row * map.width + column]), `selako em (${column}, ${row})`);
+        }
+      }
+    }
+  }
+});
+
+test("a ponte de vértebras atravessa a espinha e os bancos levam à margem oposta da lagoa", () => {
+  const spine = createNodeTacticalMap(sectorTacticalScene(14));
+  const spineParty = spine.scene.pieces.find(piece => piece.kind === "party");
+  const spineStart = spineParty.y * spine.width + spineParty.x;
+  assert.ok(spine.scene.terrain.includes("deep-water"));
+  assert.ok(reachableSquares(spine, spineStart).has(spine.landmark.index));
+  assert.ok(!reachableSquares(spine, spineStart, ["bridge"]).has(spine.landmark.index));
+
+  const lagoon = createNodeTacticalMap(sectorTacticalScene(12));
+  const lagoonParty = lagoon.scene.pieces.find(piece => piece.kind === "party");
+  const lagoonStart = lagoonParty.y * lagoon.width + lagoonParty.x;
+  assert.ok(reachableSquares(lagoon, lagoonStart).has(lagoon.landmark.index));
+  assert.ok(!reachableSquares(lagoon, lagoonStart, ["difficult"]).has(lagoon.landmark.index));
+});
+
+test("a Gaiola das Costelas tem lagoa funda com o esterno no meio, bancos de sal e costelas", () => {
+  const arenaTerrains = [];
+  const pilot = createIslandPilot(28, "salt-and-bones", 28, createRng("gaiola-sal-e-ossos"));
+  for (const guardian of saltAndBonesExploration.guardians) {
+    const scene = createIslandGuardian({ ...island, ...pilot, baseChallenge: 10, outcomes: {} }, guardian.id, profile, "gaiola-sal-e-ossos");
+    const tactical = withIslandTacticalLayout(scene, island.themeId);
+    const map = createNodeTacticalMap(tactical);
+    assert.equal(map.landmark?.label, "Esterno do colosso", guardian.id);
+    const { terrain, pieces } = map.scene;
+    assert.equal(centerMap.replaceAll(" ", "")[previewSquare(map.landmark.index % map.width, Math.floor(map.landmark.index / map.width))], "m");
+    assert.ok(terrain.filter(tile => tile === "deep-water").length >= 40, guardian.id);
+    assert.ok(terrain.filter(tile => tile === "obstacle").length >= 10, guardian.id);
+    const party = pieces.find(piece => piece.kind === "party");
+    assert.equal(centerMap.replaceAll(" ", "")[previewSquare(party.x, party.y)], "p", guardian.id);
+    assert.ok(reachableSquares(map, party.y * map.width + party.x).has(map.landmark.index), guardian.id);
+    assert.ok(!reachableSquares(map, party.y * map.width + party.x, ["difficult"]).has(map.landmark.index), guardian.id);
+    // Esterno cercado de água funda: sem os bancos de sal ninguém chega a pé.
+    const around = [-1, 1].flatMap(delta => [map.landmark.index + delta, map.landmark.index + delta * map.width]);
+    assert.ok(around.some(position => terrain[position] === "deep-water"), guardian.id);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    for (const piece of pieces.filter(item => item.side === "enemy")) {
+      assert.ok(piece.x >= minX && piece.x + piece.width - 1 <= maxX && piece.y >= minY && piece.y + piece.height - 1 <= maxY, guardian.id);
+    }
+    arenaTerrains.push(terrain.join(","));
+  }
+  assert.equal(new Set(arenaTerrains).size, 1);
+});
+
+test("uma peça Colossal cabe na água funda da lagoa e o pliorex começa nela", () => {
+  const pilot = createIslandPilot(28, "salt-and-bones", 28, createRng("pliorex-sal-e-ossos"));
+  const scene = createIslandGuardian({ ...island, ...pilot, baseChallenge: 10, outcomes: {} }, "o-que-matou-o-colosso", profile, "pliorex-sal-e-ossos");
+  const map = createNodeTacticalMap(withIslandTacticalLayout(scene, island.themeId));
+  const [kraken] = map.scene.pieces.filter(piece => piece.side === "enemy");
+  assert.deepEqual([kraken.width, kraken.height], [6, 6]);
+  for (let row = kraken.y; row < kraken.y + kraken.height; row++) {
+    for (let column = kraken.x; column < kraken.x + kraken.width; column++) {
+      assert.equal(map.scene.terrain[row * map.width + column], "deep-water", `pliorex em (${column}, ${row})`);
+    }
   }
 });
