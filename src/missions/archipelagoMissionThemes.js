@@ -497,6 +497,42 @@ export const ARCHIPELAGO_MISSION_THEMES = {
     }
   },
 
+  living: {
+    pools: {
+      locations: ["a Praia das Escamas", "a beira do respiradouro", "a Aldeia do Casco", "a Floresta de Coral", "a borda da Ferida Rubra"],
+      materials: ["uma escama do tamanho de um escudo", "craca grossa da barbatana", "coral ainda vivo", "crosta de matéria vermelha"],
+      objects: ["um anzol de osso dos devotos", "um sino de concha do templo do Oceano", "uma lanterna de pesca apagada", "um remo entalhado com ondas", "um amuleto de pérola do Oceano"],
+      mementos: ["uma rede pequena de criança", "um colar de dentes de peixe", "uma concha com uma prece riscada", "um diário de pesca molhado"],
+      clues: ["escamas arrancadas por dentro", "um rastro de muco ácido", "vermes saindo da areia em fila", "redes rasgadas por pinças"],
+      challenges: ["atravessar a praia entre dois espasmos", "passar pelo respiradouro antes do próximo jato", "cruzar a carne viva sem afundar", "descer a barbatana com o peixe em febre"],
+      phenomena: ["o chão subindo e descendo com a respiração", "um jato d'água que cai como chuva salgada", "um tremor que faz o coral tilintar", "um calor de febre saindo das escamas"]
+    },
+    featured: {
+      category: "investigation",
+      title: "O Peixe que Engoliu a Tormenta",
+      targetName: "o fragmento engolido pelo peixe",
+      lead: "Um recife que respira atravessa o arquipélago, mais doente a cada maré. Percorra os oito setores, desça até onde o fragmento foi engolido e arranque-o antes que a Tormenta tome o resto do peixe, na Ilha Viva",
+      condition: "Percorrer os oito setores, vencer o guardião e arrancar o fragmento engolido pelo peixe",
+      proofType: "Entregar o fragmento engolido pelo peixe."
+    },
+    categoryOffers: {
+      specialHunt: {
+        title: "Parasita Solto",
+        regionalHuntOnly: true,
+        briefing: "Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."
+      },
+      recovery: {
+        title: "A Rede dos Devotos",
+        briefing: "Recupere a rede sagrada que os pescadores do Oceano lançavam do dorso do peixe e devolva-a aos que ainda resistem.",
+        targetName: "a rede sagrada dos devotos do Oceano"
+      }
+    },
+    map: {
+      markers: ["difficult", "water", "obstacle", "current"],
+      landmark: { name: "Fragmento engolido", effect: "Cravado na carne, cercado de crosta rubra. O chão estremece a cada pulso dele." }
+    }
+  },
+
   floating: {
     pools: {
       locations: ["uma ponte quebrada entre plataformas", "a borda de uma cachoeira que cai no vazio", "um mirante de ninhos", "uma ilhota de pedra girando devagar"],

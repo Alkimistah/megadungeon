@@ -2,18 +2,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { livingExploration } from "../src/archipelagoLiving.js";
-import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
+import { archipelago21to30Profile as profile, archipelagoEcologyContexts } from "../src/floorProfiles/archipelago21to30.js";
 import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { calculateCombatND } from "../src/challenge.js";
+import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
+import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
+import { createArchipelagoHuntEncounter } from "../src/missions/archipelagoMissionEncounter.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import {
-  createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat
+  createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat, hasIslandSectors
 } from "../src/archipelagoPilot.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-antes-viva.json", import.meta.url), "utf8"));
+const genericFixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-viva-generico.json", import.meta.url), "utf8"));
 const island = { floor: 28, themeId: "living" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
 
@@ -409,4 +413,172 @@ test("a arena Ventre do Peixe-Recife segue o esboço #centro e posiciona cada gu
     arenaTerrains.push(terrain.join(","));
   }
   assert.equal(new Set(arenaTerrains).size, 1);
+});
+
+test("a Viva genérica de d653882 restaura a arena gravada ou sua ausência", () => {
+  const { seed, save } = genericFixture;
+  const { islands, ...historicalProgress } = save;
+  const { floor, resolvedObjectiveIds } = historicalProgress.activeExploration;
+  assert.ok(!Object.hasOwn(islands[floor], "arenaName"));
+
+  for (const arenaName of [undefined, "Ventre do Peixe-Recife"]) {
+    const original = structuredClone(save);
+    const savedIsland = original.islands[floor];
+    if (arenaName) savedIsland.arenaName = arenaName;
+    const state = createArchipelagoState(profile, createRng(seed));
+    state.initialize(profile, createRng(seed), original);
+
+    const { islands: restoredIslands, boatAmbush, nightsAtBoat, ...progress } = state.exportSessionState();
+    assert.deepEqual(progress, historicalProgress);
+    assert.equal(boatAmbush, null);
+    assert.equal(nightsAtBoat, 0);
+    assert.equal(restoredIslands[floor].themeId, "living");
+    assert.equal(hasIslandSectors(restoredIslands[floor]), false);
+    assert.deepEqual(restoredIslands[floor], { ...savedIsland, icon: "/assets/icons/islands/ilha-viva.webp" });
+    const activeIsland = state.getSnapshot().islands.find(entry => entry.floor === floor);
+    assert.deepEqual(activeIsland.objectives.filter(objective => objective.resolved).map(objective => objective.id), resolvedObjectiveIds);
+  }
+});
+
+test("uma Viva com setores restaura a arena Ventre do Peixe-Recife", () => {
+  let seed = null;
+  let state = null;
+  let save = null;
+  let living = null;
+  for (let index = 0; index < 100; index++) {
+    const candidate = `living-${index}`;
+    const s = createArchipelagoState(profile, createRng(candidate));
+    const exp = structuredClone(s.exportSessionState());
+    const found = Object.values(exp.islands).find(entry => entry.themeId === "living");
+    if (found) {
+      seed = candidate;
+      state = s;
+      save = exp;
+      living = found;
+      break;
+    }
+  }
+  assert.ok(living && hasIslandSectors(living));
+  assert.equal(living.arenaName, "Ventre do Peixe-Recife");
+  delete living.arenaName;
+  state.initialize(profile, createRng(seed), save);
+  const restored = state.exportSessionState().islands[living.floor];
+  assert.equal(restored.arenaName, "Ventre do Peixe-Recife");
+  assert.deepEqual(restored.objectives, living.objectives);
+});
+
+test("o sorteio das avançadas inclui a Ilha Viva com oito setores e três composições", () => {
+  const floors = new Set();
+  const guardians = new Set();
+  const advancedThemes = new Set();
+  for (let index = 0; index < 200; index++) {
+    const seed = `living-${index}`;
+    const { islands } = createArchipelagoState(profile, createRng(seed)).getSnapshot();
+    for (const entry of islands) {
+      if (entry.floor === 28 || entry.floor === 29) advancedThemes.add(entry.themeId);
+      if (entry.themeId !== "living") continue;
+      assert.ok([28, 29].includes(entry.floor), seed);
+      assert.equal(hasIslandSectors(entry), true, seed);
+      assert.equal(entry.arenaName, "Ventre do Peixe-Recife", seed);
+      assert.deepEqual(entry.objectives.map(objective => objective.direction), directions, seed);
+      const penalties = entry.objectives.slice(0, 4);
+      assert.ok(penalties.every(objective => objective.penaltyId && !objective.guardianBuffId), seed);
+      assert.equal(new Set(penalties.map(objective => objective.penaltyId)).size, 4, seed);
+      const buffs = entry.objectives.slice(4);
+      assert.ok(buffs.every(objective => objective.guardianBuffId && !objective.penaltyId), seed);
+      assert.equal(new Set(buffs.map(objective => objective.guardianBuffId)).size, 4, seed);
+      floors.add(entry.floor);
+      guardians.add(entry.guardianComposition);
+    }
+  }
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental", "living"]));
+  assert.deepEqual(floors, new Set([28, 29]));
+  assert.deepEqual(guardians, new Set(["muda-no-escuro", "aspecto-que-devora", "cavalaria-do-ventre"]));
+});
+
+test("a ecologia da Ilha Viva usa terreno aquático e lugares de costa e tormenta", () => {
+  assert.deepEqual(archipelagoEcologyContexts.byTheme.living, {
+    terrains: ["aquatico"],
+    places: ["costa-ilhas", "tormenta"],
+    conditions: []
+  });
+});
+
+test("a Ilha Viva oferece a missão em destaque, a caçada e a recuperação da prévia", () => {
+  const theme = getArchipelagoMissionTheme("living");
+  assert.ok(theme, "pacote de missões ausente");
+  for (const pool of ["locations", "materials", "objects", "mementos", "clues", "challenges", "phenomena"]) {
+    assert.ok(theme.pools[pool].length >= 4 && theme.pools[pool].length <= 5, pool);
+  }
+  assert.equal(theme.map.landmark.name, "Fragmento engolido");
+
+  const offered = new Set();
+  for (let index = 0; index < 200; index++) {
+    const currentSeed = `living-${index}`;
+    const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+    const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+    for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "living")) {
+      if (mission.featured) {
+        assert.equal(mission.title, "O Peixe que Engoliu a Tormenta");
+        assert.ok(mission.description.startsWith(`Um recife que respira atravessa o arquipélago, mais doente a cada maré. Percorra os oito setores, desça até onde o fragmento foi engolido e arranque-o antes que a Tormenta tome o resto do peixe, na Ilha Viva na Ilha ${mission.destination.floor}.`), mission.description);
+        offered.add("featured");
+      } else if (mission.category === "specialHunt") {
+        assert.equal(mission.title, "Parasita Solto");
+        assert.ok(mission.description.startsWith("Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."));
+        assert.equal(mission.objective.outOfPlace, false, mission.objective.targetId);
+        assert.ok(getIslandCreatureIds("living").includes(mission.objective.targetId), mission.objective.targetId);
+        assert.ok(createArchipelagoHuntEncounter(mission, profile).items.length > 0, currentSeed);
+        offered.add("specialHunt");
+      } else if (mission.category === "recovery") {
+        assert.equal(mission.title, "A Rede dos Devotos");
+        assert.ok(mission.description.startsWith("Recupere a rede sagrada que os pescadores do Oceano lançavam do dorso do peixe e devolva-a aos que ainda resistem."));
+        assert.equal(mission.objective.targetName, "a rede sagrada dos devotos do Oceano");
+        offered.add("recovery");
+      }
+    }
+  }
+  assert.deepEqual(offered, new Set(["featured", "specialHunt", "recovery"]));
+});
+
+test("as escoltas das caçadas da Ilha Viva saem do elenco da ilha em 200 sementes", () => {
+  const roster = new Set(getIslandCreatureIds("living"));
+  let checked = 0;
+  for (let index = 0; index < 200; index++) {
+    const currentSeed = `living-${index}`;
+    const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+    const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+    for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "living" && offer.category === "specialHunt")) {
+      for (const item of createArchipelagoHuntEncounter(mission, profile).items) {
+        assert.ok(roster.has(item.creatureId), `${currentSeed}: ${item.creatureId}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 0);
+});
+
+test("vencer o guardião da Ilha Viva exibe a narrativa de vitória da prévia", () => {
+  const rng = createRng("living-0");
+  const state = createArchipelagoState(profile, rng);
+  let entry = state.getSnapshot().islands.find(item => item.themeId === "living");
+  let seedUsed = "living-0";
+  for (let i = 0; i < 100 && !entry; i++) {
+    seedUsed = `living-${i}`;
+    const r = createRng(seedUsed);
+    state.initialize(profile, r, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+    entry = state.getSnapshot().islands.find(item => item.themeId === "living");
+  }
+  assert.ok(entry, "alguma seed deve sortear a Ilha Viva");
+  state.initialize(profile, createRng(seedUsed), { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  entry = state.getSnapshot().islands.find(item => item.themeId === "living");
+  assert.ok(state.exploreIsland(entry.floor, { mapSeed: seedUsed }));
+  for (const objective of entry.objectives) {
+    assert.ok(state.resolveObjective(entry.floor, objective.id, "success"), objective.id);
+  }
+  assert.ok(state.startGuardian(entry.floor));
+  assert.ok(state.completeIsland(entry.floor));
+  const ending = "Com o fragmento arrancado, o estômago se contrai uma última vez e o peixe cospe o grupo na praia de escamas, junto com cascos, redes e o fragmento. Pelo respiradouro sobe um jato altíssimo. Os devotos que resistiram sobem para o barco, e o peixe afunda devagar, curado, levando o recife de volta ao fundo.";
+  const { islands, log } = state.getSnapshot();
+  assert.equal(islands.find(item => item.floor === entry.floor).victoryNarrative, ending);
+  assert.equal(log[0], `Ilha ${entry.floor} concluída. ${ending}`);
 });

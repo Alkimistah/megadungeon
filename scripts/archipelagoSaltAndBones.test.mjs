@@ -27,7 +27,7 @@ const profileWithoutElemental = {
   ...profile,
   archipelago: {
     ...profile.archipelago,
-    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "elemental")
+    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "elemental" && id !== "living")
   }
 };
 
@@ -444,7 +444,7 @@ test("o sorteio das avançadas inclui Sal e Ossos com oito setores e três compo
       guardians.add(entry.guardianComposition);
     }
   }
-  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental"]));
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental", "living"]));
   assert.deepEqual(floors, new Set([28, 29]));
   assert.deepEqual(guardians, new Set(["devorador-da-carcaca", "colosso-de-salmoura", "o-que-matou-o-colosso"]));
 });

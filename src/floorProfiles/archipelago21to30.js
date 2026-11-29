@@ -31,6 +31,7 @@ export const archipelagoEcologyContexts = {
     storm: { ...island, conditions: ["tempestade"] },
     "salt-and-bones": { ...coast, places: ["costa-ilhas", "catacumbas"], conditions: ["miasma"] },
     elemental: { ...island, places: ["costa-ilhas", "planos-elementais"] },
+    living: { ...coast, places: ["costa-ilhas", "tormenta"] },
     dinosaurs: tropicalIsland
   }
 };
@@ -133,7 +134,7 @@ export const archipelago21to30Profile = {
     enabledThemeIds: [
       "tropical", "mangrove", "atoll", "coral-coast", "shipwrecked", "giant-kelp", "mist", "ship-graveyard",
       "volcanic", "sea-caves", "pirate-held", "cyclopean-ruins", "sacred", "crystal", "abandoned-ship", "impossible-tide",
-      "iceberg", "salt-and-bones", "elemental", "floating", "storm", "dinosaurs"
+      "iceberg", "salt-and-bones", "elemental", "living", "floating", "storm", "dinosaurs"
     ],
     themePools: {
       initial: [
@@ -177,7 +178,12 @@ export const archipelago21to30Profile = {
         },
         { id: "floating", name: "Ilha Flutuante", arenaName: "Cume das Nuvens", icon: "/assets/icons/islands/ilha-flutuante.webp", narrative: "Fica suspensa acima do mar, com cachoeiras caindo no vazio e pedras menores girando ao redor dela.", objective: "Alcançar plataformas suspensas e lidar com quedas, ventos e rotas quebradas." },
         { id: "storm", name: "Ilha de Tempestades Eternas", arenaName: "Olho da Tormenta", icon: "/assets/icons/islands/ilha-de-tempestades-eternas.webp", narrative: "Mesmo com céu limpo ao redor, aquela ilha vive debaixo de nuvens negras, raios e vento de arrancar vela.", objective: "Avançar sob chuva, raios e ventos que alteram cada cena." },
-        { id: "living", name: "Ilha Viva", icon: "/assets/icons/islands/ilha-viva.webp", narrative: "A costa se mexe devagar, como se a própria terra respirasse antes de decidir se deixa alguém desembarcar.", objective: "Negociar ou resistir a um terreno semiconsciente que reage ao grupo." },
+        {
+          id: "living", name: "Ilha Viva", arenaName: "Ventre do Peixe-Recife", icon: "/assets/icons/islands/ilha-viva.webp",
+          narrative: "A costa se mexe devagar, como se a própria terra respirasse antes de decidir se deixa alguém desembarcar.",
+          objective: "Percorra os oito setores e arranque o fragmento que o peixe engoliu.",
+          victoryNarrative: "Com o fragmento arrancado, o estômago se contrai uma última vez e o peixe cospe o grupo na praia de escamas, junto com cascos, redes e o fragmento. Pelo respiradouro sobe um jato altíssimo. Os devotos que resistiram sobem para o barco, e o peixe afunda devagar, curado, levando o recife de volta ao fundo."
+        },
         {
           id: "salt-and-bones", name: "Ilha de Sal e Ossos", arenaName: "Gaiola das Costelas", icon: "/assets/icons/islands/ilha-de-sal-e-ossos.webp",
           narrative: "É branca como osso velho, cercada de recifes afiados e carcaças grandes demais para serem de baleia.",

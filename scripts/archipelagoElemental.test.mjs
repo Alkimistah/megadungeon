@@ -489,7 +489,7 @@ test("o sorteio das avançadas inclui a Ilha Elemental com oito setores e três 
       guardians.add(entry.guardianComposition);
     }
   }
-  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental"]));
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental", "living"]));
   assert.deepEqual(floors, new Set([28, 29]));
   assert.deepEqual(guardians, new Set(["fogo-contra-mare", "brasa-que-renasce", "pedra-contra-vento"]));
 });

@@ -247,7 +247,7 @@ const archipelagoBaseAdvancedRow = {
   ...archipelago21to30Profile,
   archipelago: {
     ...archipelago21to30Profile.archipelago,
-    enabledThemeIds: archipelago21to30Profile.archipelago.enabledThemeIds.filter(id => id !== "iceberg" && id !== "salt-and-bones" && id !== "elemental")
+    enabledThemeIds: archipelago21to30Profile.archipelago.enabledThemeIds.filter(id => id !== "iceberg" && id !== "salt-and-bones" && id !== "elemental" && id !== "living")
   }
 };
 
@@ -409,9 +409,9 @@ test("os setores sorteiam penalidades distintas do conjunto de 16 e o código de
   for (const ids of idsSeenBySector) assert.equal(ids.size, 16);
 });
 
-test("expedições novas sorteiam posições apenas entre os vinte e dois temas ativos", () => {
+test("expedições novas sorteiam posições apenas entre os vinte e três temas ativos", () => {
   const { enabledThemeIds, themePools } = archipelago21to30Profile.archipelago;
-  assert.equal(enabledThemeIds.length, 22);
+  assert.equal(enabledThemeIds.length, 23);
   assert.ok(enabledThemeIds.includes("shipwrecked"));
   assert.ok(enabledThemeIds.includes("giant-kelp"));
   assert.ok(enabledThemeIds.includes("mist"));
@@ -424,6 +424,7 @@ test("expedições novas sorteiam posições apenas entre os vinte e dois temas 
   assert.ok(enabledThemeIds.includes("iceberg"));
   assert.ok(enabledThemeIds.includes("salt-and-bones"));
   assert.ok(enabledThemeIds.includes("elemental"));
+  assert.ok(enabledThemeIds.includes("living"));
   const activeByRow = Object.fromEntries(Object.entries(themePools).map(([row, themes]) => [
     row, themes.map(theme => theme.id).filter(id => enabledThemeIds.includes(id))
   ]));

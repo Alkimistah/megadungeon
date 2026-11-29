@@ -28,7 +28,7 @@ const profileWithoutSaltAndBones = {
   ...profile,
   archipelago: {
     ...profile.archipelago,
-    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "salt-and-bones" && id !== "elemental")
+    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "salt-and-bones" && id !== "elemental" && id !== "living")
   }
 };
 
@@ -58,7 +58,7 @@ test("o sorteio das avançadas inclui o Iceberg com oito setores e três composi
     }
   }
 
-  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental"]));
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental", "living"]));
   assert.deepEqual(floors, new Set([28, 29]));
   assert.deepEqual(guardians, new Set(["verme-do-gelo", "obra-prima-de-nor", "escolhidos-de-beluhga"]));
 });
@@ -156,8 +156,8 @@ test("Presa para o Tributo não é oferecida sem criaturas regionais habilitadas
 
 test("vencer o guardião do Iceberg exibe a narrativa de vitória da prévia", () => {
   const rng = createRng("iceberg-vitoria");
-  const state = createArchipelagoState(profile, rng);
-  state.initialize(profile, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  const state = createArchipelagoState(profileWithoutSaltAndBones, rng);
+  state.initialize(profileWithoutSaltAndBones, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
   const entry = state.getSnapshot().islands.find(item => item.themeId === "iceberg");
   assert.ok(entry, "a seed deve sortear o Iceberg");
   assert.ok(state.exploreIsland(entry.floor, { mapSeed: "iceberg-vitoria" }));
