@@ -39,7 +39,8 @@ export const archipelagoEcologyContexts = {
 export const archipelago21to30Profile = {
   id: "archipelago-21-30",
   label: "Andares de 21 a 30",
-  card: { icon: assetUrl("/assets/icons/game-icons--island.svg"), name: "Arquipélago", tagline: "Reúna nove fragmentos e abra a rota final" },
+  card: { icon: assetUrl("/assets/icons/game-icons--island.svg"), name: "Arquipélago", tagline: "Reúna nove fragmentos e abra a rota final", entryCost: { group: 400, extra: 100 } },
+  partyLevels: { entry: 7, maximum: 10 },
   mode: "archipelago",
   floors: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
   recommendations: {

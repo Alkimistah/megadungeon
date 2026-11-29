@@ -2,6 +2,7 @@ import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
 import "./styles.css";
 import { assetUrl } from "./assetUrl.js";
 import { createExplorationState } from "./appState.js";
+import { getRangeCardMeta } from "./floorProfiles/rangeCardMeta.js";
 import { FLOOR_RANGES, applyTheme, getFloorRange, getNextFloorRange } from "./floorRanges.js";
 import { formatElapsedTime } from "./format.js";
 import { generateMapData } from "./generator.js";
@@ -992,6 +993,7 @@ function renderRangeCards() {
     const name = document.createElement("b");
     const floors = document.createElement("span");
     const tagline = document.createElement("span");
+    const meta = document.createElement("span");
 
     button.type = "button";
     button.className = "range-card";
@@ -1005,7 +1007,9 @@ function renderRangeCards() {
     floors.textContent = `Andares ${floorRange.floors[0]}–${floorRange.floors[floorRange.floors.length - 1]}`;
     tagline.className = "range-tagline";
     tagline.textContent = card.tagline;
-    button.append(icon, name, floors, tagline);
+    meta.className = "range-meta";
+    meta.textContent = getRangeCardMeta(floorRange);
+    button.append(icon, name, floors, tagline, meta);
     button.addEventListener("click", () => selectRange(floorRange.id));
     elements.rangeCards.appendChild(button);
   });
