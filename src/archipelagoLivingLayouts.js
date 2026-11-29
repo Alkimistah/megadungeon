@@ -197,7 +197,7 @@ export const livingLayouts = {
       [
         ["wall", 0, 0, 20, 3],
         ["wall", 0, 11, 20, 3],
-        ["current", 6, 3, 9, 8, undefined, { terrainType: "water" }]
+        ["current", 6, 3, 9, 8, "Correnteza da guelra", { terrainType: "water" }]
       ]
     ),
     "Desobstruir a guelra": livingLayout(
@@ -208,7 +208,7 @@ export const livingLayouts = {
         ["wall", 0, 0, 20, 3],
         ["wall", 0, 11, 15, 3],
         ["obstacle", 9, 3, 2, 3],
-        ["obstacle", 12, 3, 1, 8],
+        ["obstacle", 12, 3, 1, 7],
         ["deep-water", 6, 7, 3, 4]
       ]
     ),

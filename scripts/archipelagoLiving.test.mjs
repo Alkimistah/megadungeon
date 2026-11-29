@@ -287,6 +287,16 @@ test("os 16 combates têm planta própria com acesso, área inimiga e marcos alc
 
     const reached = reachableSquares(map, party[0].y * map.width + party[0].x);
     assert.ok(markers.every(position => reached.has(position)), label);
+    let enemyReached = false;
+    for (let y = minY; y <= maxY && !enemyReached; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (reached.has(y * map.width + x)) {
+          enemyReached = true;
+          break;
+        }
+      }
+    }
+    assert.ok(enemyReached, `${label}: enemyArea inacessível`);
     terrains.add(map.scene.terrain.join(","));
   }
   assert.equal(terrains.size, 16);
@@ -327,6 +337,8 @@ test("Barbatana tem paredão com rampa, Guelra tem correnteza entre paredes e Fe
   const gillStart = gillParty.y * gillMap.width + gillParty.x;
   const currentFeature = gillMap.scene.features.find(feature => feature.type === "current");
   assert.ok(currentFeature);
+  assert.equal(typeof currentFeature.label, "string");
+  assert.ok(currentFeature.label.trim().length > 0 && currentFeature.label !== "current");
   assert.ok(reachableSquares(gillMap, gillStart).has(gillMap.landmark.index));
   const currentBlocked = new Set(currentFeature.indices);
   const reachedWithoutCurrent = new Set([gillStart]);
