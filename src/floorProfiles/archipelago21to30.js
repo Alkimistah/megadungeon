@@ -176,7 +176,7 @@ export const archipelago21to30Profile = {
           objective: "Percorra os oito setores e recolha o fragmento que mantém o frio.",
           victoryNarrative: "Ao retirar o fragmento, o esquife perde o brilho. O iceberg estala de ponta a ponta e começa a se partir. O grupo volta ao barco enquanto a réplica das Uivantes afunda no mar."
         },
-        { id: "floating", name: "Ilha Flutuante", arenaName: "Cume das Nuvens", icon: "/assets/icons/islands/ilha-flutuante.webp", narrative: "Fica suspensa acima do mar, com cachoeiras caindo no vazio e pedras menores girando ao redor dela.", objective: "Alcançar plataformas suspensas e lidar com quedas, ventos e rotas quebradas." },
+        { id: "floating", name: "Ilha Flutuante", arenaName: "Cume das Nuvens", icon: "/assets/icons/islands/ilha-flutuante.webp", narrative: "Fica suspensa acima do mar, com cachoeiras caindo no vazio e pedras menores girando ao redor dela.", objective: "Alcançar plataformas suspensas e lidar com quedas, ventos e rotas quebradas.", victoryNarrative: "Ao retirar o fragmento, as pedras em órbita param de girar. A ilha desce devagar até tocar o mar, as cachoeiras voltam a cair na água e o grupo volta ao barco pela última ponte." },
         { id: "storm", name: "Ilha de Tempestades Eternas", arenaName: "Olho da Tormenta", icon: "/assets/icons/islands/ilha-de-tempestades-eternas.webp", narrative: "Mesmo com céu limpo ao redor, aquela ilha vive debaixo de nuvens negras, raios e vento de arrancar vela.", objective: "Avançar sob chuva, raios e ventos que alteram cada cena." },
         {
           id: "living", name: "Ilha Viva", arenaName: "Ventre do Peixe-Recife", icon: "/assets/icons/islands/ilha-viva.webp",
