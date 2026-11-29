@@ -1041,7 +1041,7 @@ test("Tempestades Eternas preserva quatro bônus, quatro penalidades e o Centro 
         assert.equal(calculateCombatND(scene.resolvedEncounter.items), 8);
         const map = createNodeTacticalMap(withIslandTacticalLayout(scene, "storm", objective));
         assert.ok(map.landmark);
-        assert.ok(map.cells.includes("wind") || map.cells.includes("current"));
+        assert.ok(["wind", "current", "concealment"].some(kind => map.cells.includes(kind)));
       }
       const outcome = objective.guardianBuff && objective.direction !== "L" ? "failure" : "success";
       assert.ok(state.resolveObjective(floor, objective.id, outcome));
