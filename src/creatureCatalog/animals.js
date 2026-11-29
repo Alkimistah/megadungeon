@@ -3888,6 +3888,24 @@ const lulaRainhaDoRecife = {
     actions: [{ name: "Corpo a Corpo", text: "Quatro tentáculos +26 (2d8+9)." }]
 };
 
+// Versão de guardião da Lagoa do Atol, elevada pela tabela solo do livro.
+const selakoTigreRainhaDaLagoa = {
+    ...selakoTigre,
+    id: "selako-tigre-rainha-da-lagoa",
+    name: "Rainha da Lagoa",
+    regionalVariantOf: selakoTigre.id,
+    challengeRating: 8,
+    role: "solo",
+    roleSource: "adaptacao-nd",
+    source: { book: "Masmorra de Práxis" },
+    description: [
+        "A selako-tigre mais velha do atol caça na lagoa há gerações e não divide o canal com ninguém.",
+        "Adaptação de Selako-Tigre, Ameaças de Arton p. 323: ND 8, PV 320, Defesa 33, Fortitude 21, Reflexos 15, Vontade 8 e mordida +26 (3d10+18)."
+    ],
+    stats: { ...selakoTigre.stats, hitPoints: 320, defense: 33, fortitude: 21, reflex: 15, will: 8 },
+    actions: [{ name: "Corpo a Corpo", text: "Mordida x2 +26 (3d10+18, 17/x3)." }]
+};
+
 export const animalCreatures = [
     ...divineAspects.filter(aspect => aspect.type === "animal"),
     carcaju, mamute, ursoDasNeves,
@@ -3907,5 +3925,5 @@ export const animalCreatures = [
     ursoDasCavernas, ursoPanda, ursoPardo, armentoDeBurafontes,
     bandoDeDeinonicos, burafonte, deinonico, enxameDeGaliGali,
     galiGali, grandeBattham, raagoran, reiTirano, reiTiranoArquipelago,
-    tuntram, lulaRainhaDoRecife
+    tuntram, lulaRainhaDoRecife, selakoTigreRainhaDaLagoa
 ];

@@ -3909,6 +3909,25 @@ const oSineiro = {
     abilities: fantasma.abilities.map(ability => ({ ...ability, text: ability.text.replaceAll("CD 24", "CD 26") }))
 };
 
+// Versão de guardião do Navio Fantasma, elevada pela tabela solo do livro.
+const fantasmaOCapitao = {
+    ...fantasma,
+    id: "fantasma-o-capitao",
+    name: "O Capitão",
+    regionalVariantOf: fantasma.id,
+    challengeRating: 9,
+    role: "solo",
+    roleSource: "adaptacao-nd",
+    source: { book: "Masmorra de Práxis" },
+    description: [
+        "O capitão do navio ainda assina as ordens de bordo. A última delas, sobre a mesa de cartas, o prende ao navio.",
+        "Adaptação de Fantasma, Ameaças de Arton p. 232: ND 9, PV 360, Defesa 34, Fortitude 9, Reflexos 15, Vontade 21, toque drenante +27 (6d8+47) e CD 28."
+    ],
+    stats: { ...fantasma.stats, hitPoints: 360, defense: 34, fortitude: 9, reflex: 15, will: 21 },
+    actions: [{ name: "Corpo a Corpo", text: "Toque drenante +27 (6d8+47 trevas)." }],
+    abilities: fantasma.abilities.map(ability => ({ ...ability, text: ability.text.replaceAll("CD 24", "CD 28") }))
+};
+
 const amalgamaEsqueleto = bestiaryCreatures.find(creature => creature.id === "amalgama-esqueleto");
 
 const capitaoDosOssos = {
@@ -3966,5 +3985,5 @@ export const undeadCreatures = [
     tarsoDragaoReiDosMortos, afogado, capitaoAfogado, capitaoPirata,
     imediato, alzeras, arquilichFerrenAsloth, cemiterioVivo, chacalZumbi,
     lich, lichDeAslothia, morgueRaz, wisphago, vampiroPassageiroDaUltimaViagem,
-    oSineiro, capitaoDosOssos, primeiroNaufrago
+    oSineiro, fantasmaOCapitao, capitaoDosOssos, primeiroNaufrago
 ];

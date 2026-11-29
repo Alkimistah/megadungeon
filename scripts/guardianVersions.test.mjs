@@ -13,7 +13,10 @@ const versions = [
   ["primeiro-naufrago", "afogado", 8],
   ["capitao-do-leilao", "capitao-do-conclave-pirata", 9],
   ["ogro-da-quilha", "ogro-das-sanguinarias", 9],
-  ["regente-das-brasas", "salamandra-nobre", 9]
+  ["regente-das-brasas", "salamandra-nobre", 9],
+  ["selako-tigre-rainha-da-lagoa", "selako-tigre", 8],
+  ["elfo-do-mar-senhor-do-arco", "elfo-do-mar-chefe", 8],
+  ["fantasma-o-capitao", "fantasma", 9]
 ];
 
 const counts = { duas: 2, dois: 2, três: 3, quatro: 4 };

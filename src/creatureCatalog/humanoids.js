@@ -10702,6 +10702,27 @@ const elfoDoMarDruida = {
     "roleSource": "pdf-review"
 };
 
+// Versão de guardião do Arco de Coral, elevada pela tabela solo do livro.
+const elfoDoMarSenhorDoArco = {
+    ...elfoDoMarChefe,
+    id: "elfo-do-mar-senhor-do-arco",
+    name: "Senhor do Arco",
+    regionalVariantOf: elfoDoMarChefe.id,
+    challengeRating: 8,
+    role: "solo",
+    roleSource: "adaptacao-nd",
+    source: { book: "Masmorra de Práxis" },
+    description: [
+        "O senhor dos elfos-do-mar guarda o arco de coral montado no seu selako, com o tridente apontado para quem chega.",
+        "Adaptação de Elfo-do-Mar Chefe, Ameaças de Arton p. 316: ND 8, PV 320, Defesa 33, Fortitude 15, Reflexos 21, Vontade 8 e tridente +26 (1d8+30)."
+    ],
+    stats: { ...elfoDoMarChefe.stats, hitPoints: 320, defense: 33, fortitude: 15, reflex: 21, will: 8 },
+    actions: [
+        { name: "Corpo a Corpo", text: "Tridente x2 +26 (1d8+30)." },
+        { name: "À Distância", text: "Rede +26 (agarrar)." }
+    ]
+};
+
 const irukanjin = {
     "id": "irukanjin",
     "name": "Irukanjin",
@@ -12621,7 +12642,7 @@ export const humanoidCreatures = [
     minotauroDaManada, minotauroChefeDaManada, ogroFurioso, keylor,
     protetorRefem,
     nagahMisticaAmeacasDeArton, nagahEncantadora, nagahDormente, hynneDormente, nagahDefensor, nagahRetalhador, nagahSacerdotisa, sszzaazitaCelebrante,
-    elfoDoMarPescador, elfoDoMarChefe, elfoDoMarDruida, irukanjin,
+    elfoDoMarPescador, elfoDoMarChefe, elfoDoMarDruida, elfoDoMarSenhorDoArco, irukanjin,
     raposaBucaneira, bufaloPaladinoDeBullton, corujaDruida,
     // Manuais, Livro Básico e Ameaças de Arton
     orcCombatant, orcEnfraquecido, orcChief, ogre, ogreBasic,
