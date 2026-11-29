@@ -7,6 +7,7 @@ import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
 import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
+import { createArchipelagoHuntEncounter } from "../src/missions/archipelagoMissionEncounter.js";
 import { hasIslandSectors } from "../src/archipelagoPilot.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
@@ -408,7 +409,9 @@ test("Sal e Ossos oferece a missão em destaque, a caçada e a recuperação da 
       } else if (mission.category === "specialHunt") {
         assert.equal(mission.title, "Carniceiro da Praia");
         assert.ok(mission.description.startsWith("Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."));
-        assert.ok(getIslandCreatureIds("salt-and-bones").includes(mission.objective.targetId) || mission.objective.outOfPlace);
+        assert.equal(mission.objective.outOfPlace, false, mission.objective.targetId);
+        assert.ok(getIslandCreatureIds("salt-and-bones").includes(mission.objective.targetId), mission.objective.targetId);
+        assert.ok(createArchipelagoHuntEncounter(mission, profile).items.length > 0, currentSeed);
         offered.add("specialHunt");
       } else if (mission.category === "recovery") {
         assert.equal(mission.title, "Dente do Colosso");

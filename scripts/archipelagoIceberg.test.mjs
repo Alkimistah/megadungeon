@@ -123,7 +123,7 @@ test("o mapa de O Sono da Dragoa-Rainha descreve o alvo em uma frase", () => {
   const context = createMissionGenerationContext({ currentSeed, profile: profileWithoutSaltAndBones, worldDraft });
   const mission = generateMissionOffers(context).find(offer => offer.title === "O Sono da Dragoa-Rainha");
   assert.ok(mission);
-  const map = createMissionTacticalMap(mission, { profile });
+  const map = createMissionTacticalMap(mission, { profile: profileWithoutSaltAndBones });
   const objective = map.terrain.features.find(feature => feature.name === mission.categoryLabel);
   assert.equal(objective?.effect, "Percorrer os oito setores, vencer o guardião e recolher o fragmento que mantém o frio.");
 });
