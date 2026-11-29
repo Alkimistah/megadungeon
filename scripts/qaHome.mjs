@@ -11,7 +11,7 @@ const VIEWPORTS = [
 const RANGES = [
   { id: "dungeon-1-10", name: "Masmorra", floors: "Andares 1–10", tagline: "Grande labirinto de corredores e salas", action: "rgb(91, 71, 50)", unknownPaths: false },
   { id: "forest-11-20", name: "Floresta", floors: "Andares 11–20", tagline: "Exploração em florestas, pântanos e colinas", action: "rgb(47, 107, 68)", unknownPaths: true },
-  { id: "archipelago-21-30", name: "Arquipélago", floors: "Andares 21–30", tagline: "Reúna os fragmentos e explore o arquipélago", action: "rgb(47, 111, 115)", unknownPaths: false }
+  { id: "archipelago-21-30", name: "Arquipélago", floors: "Andares 21–30", tagline: "Reúna nove fragmentos e abra a rota final", action: "rgb(47, 111, 115)", unknownPaths: true }
 ];
 const HOME_BG = "rgb(19, 16, 13)";
 const ABOUT_TITLES = ["Para que serve", "As faixas de andares", "O que cada opção faz", "Como usar na mesa", "Sobre o projeto"];
@@ -48,6 +48,7 @@ async function checkStructure(page) {
   assert((await text(page, "#initialUnknownPathsField")).includes("A rota de cada andar se revela conforme o grupo avança."), "explicacao do interruptor ausente");
   assert((await page.locator("#quickTreasure").isVisible()) && (await page.locator("#quickEncounter").isVisible()), "ferramentas rapidas deveriam estar visiveis");
   assert((await text(page, "#quickTreasure")) === "Rolar tesouros" && (await text(page, "#quickEncounter")) === "Encontro avulso", "rotulos das ferramentas rapidas");
+  assert((await page.locator("#quickCity").isVisible()) && (await text(page, "#quickCity")) === "Cidade de Práxis", "ferramenta rapida da cidade");
   assert((await text(page, "#importSessionFile")).includes("Importar arquivo de sessão"), "botao de importar ausente");
 }
 
