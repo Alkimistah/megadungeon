@@ -22,6 +22,15 @@ const genericFixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-s
 const island = { floor: 28, themeId: "salt-and-bones" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
 
+// As sementes fixas destes testes foram escolhidas antes da Ilha Elemental entrar no sorteio.
+const profileWithoutElemental = {
+  ...profile,
+  archipelago: {
+    ...profile.archipelago,
+    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "elemental")
+  }
+};
+
 // Espelho literal da prévia aprovada (tmp/previas/ilha-sal-e-ossos, fora do Git).
 // Quarto item: tipo preferido (undead, animal ou nenhum).
 const previewSectors = [
@@ -115,13 +124,13 @@ test("a Sal e Ossos genérica de d653882 restaura a arena gravada ou sua ausênc
 
 test("uma Sal e Ossos com setores restaura a arena Gaiola das Costelas", () => {
   const seed = "salt-and-bones-3";
-  const state = createArchipelagoState(profile, createRng(seed));
+  const state = createArchipelagoState(profileWithoutElemental, createRng(seed));
   const save = structuredClone(state.exportSessionState());
   const salt = Object.values(save.islands).find(entry => entry.themeId === "salt-and-bones");
   assert.ok(salt && hasIslandSectors(salt));
   assert.equal(salt.arenaName, "Gaiola das Costelas");
   delete salt.arenaName;
-  state.initialize(profile, createRng(seed), save);
+  state.initialize(profileWithoutElemental, createRng(seed), save);
   const restored = state.exportSessionState().islands[salt.floor];
   assert.equal(restored.arenaName, "Gaiola das Costelas");
   assert.deepEqual(restored.objectives, salt.objectives);
@@ -435,7 +444,7 @@ test("o sorteio das avançadas inclui Sal e Ossos com oito setores e três compo
       guardians.add(entry.guardianComposition);
     }
   }
-  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones"]));
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental"]));
   assert.deepEqual(floors, new Set([28, 29]));
   assert.deepEqual(guardians, new Set(["devorador-da-carcaca", "colosso-de-salmoura", "o-que-matou-o-colosso"]));
 });
@@ -478,8 +487,8 @@ test("Sal e Ossos oferece a missão em destaque, a caçada e a recuperação da 
 
 test("vencer o guardião de Sal e Ossos exibe a narrativa de vitória da prévia", () => {
   const rng = createRng("salt-and-bones-vitoria");
-  const state = createArchipelagoState(profile, rng);
-  state.initialize(profile, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  const state = createArchipelagoState(profileWithoutElemental, rng);
+  state.initialize(profileWithoutElemental, rng, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
   const entry = state.getSnapshot().islands.find(item => item.themeId === "salt-and-bones");
   assert.ok(entry, "a seed deve sortear Sal e Ossos");
   assert.ok(state.exploreIsland(entry.floor, { mapSeed: "salt-and-bones-vitoria" }));

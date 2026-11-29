@@ -23,12 +23,12 @@ const genericFixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-s
 const island = { floor: 28, themeId: "iceberg" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
 
-// As sementes fixas destes testes foram escolhidas antes de Sal e Ossos entrar no sorteio.
+// As sementes fixas destes testes foram escolhidas antes de Sal e Ossos e Elemental entrarem no sorteio.
 const profileWithoutSaltAndBones = {
   ...profile,
   archipelago: {
     ...profile.archipelago,
-    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "salt-and-bones")
+    enabledThemeIds: profile.archipelago.enabledThemeIds.filter(id => id !== "salt-and-bones" && id !== "elemental")
   }
 };
 
@@ -58,7 +58,7 @@ test("o sorteio das avançadas inclui o Iceberg com oito setores e três composi
     }
   }
 
-  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones"]));
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental"]));
   assert.deepEqual(floors, new Set([28, 29]));
   assert.deepEqual(guardians, new Set(["verme-do-gelo", "obra-prima-de-nor", "escolhidos-de-beluhga"]));
 });
@@ -129,7 +129,7 @@ test("o mapa de O Sono da Dragoa-Rainha descreve o alvo em uma frase", () => {
 });
 
 test("Tempestades Eternas ainda sorteia alvos de fora da ilha e a escolta da origem", () => {
-  const currentSeed = "iceberg-5";
+  const currentSeed = "iceberg-2413";
   const worldDraft = createArchipelagoState(profileWithoutSaltAndBones, createRng(currentSeed)).getSnapshot();
   const context = createMissionGenerationContext({ currentSeed, profile: profileWithoutSaltAndBones, worldDraft });
   const mission = generateMissionOffers(context).find(offer => offer.themeId === "storm" && offer.category === "specialHunt");
@@ -266,13 +266,13 @@ test("o Iceberg genérico de d653882 restaura a arena gravada ou sua ausência",
 
 test("um Iceberg com setores restaura a arena Esquife da Dragoa-Rainha", () => {
   const seed = "iceberg-67";
-  const state = createArchipelagoState(profile, createRng(seed));
+  const state = createArchipelagoState(profileWithoutSaltAndBones, createRng(seed));
   const save = structuredClone(state.exportSessionState());
   const iceberg = Object.values(save.islands).find(entry => entry.themeId === "iceberg");
   assert.ok(hasIslandSectors(iceberg));
   assert.equal(iceberg.arenaName, "Esquife da Dragoa-Rainha");
   delete iceberg.arenaName;
-  state.initialize(profile, createRng(seed), save);
+  state.initialize(profileWithoutSaltAndBones, createRng(seed), save);
   const restored = state.exportSessionState().islands[iceberg.floor];
   assert.equal(restored.arenaName, "Esquife da Dragoa-Rainha");
   assert.deepEqual(restored.objectives, iceberg.objectives);

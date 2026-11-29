@@ -133,7 +133,7 @@ export const archipelago21to30Profile = {
     enabledThemeIds: [
       "tropical", "mangrove", "atoll", "coral-coast", "shipwrecked", "giant-kelp", "mist", "ship-graveyard",
       "volcanic", "sea-caves", "pirate-held", "cyclopean-ruins", "sacred", "crystal", "abandoned-ship", "impossible-tide",
-      "iceberg", "salt-and-bones", "floating", "storm", "dinosaurs"
+      "iceberg", "salt-and-bones", "elemental", "floating", "storm", "dinosaurs"
     ],
     themePools: {
       initial: [
@@ -184,7 +184,12 @@ export const archipelago21to30Profile = {
           objective: "Percorra os oito setores e recolha o fragmento cravado no esterno.",
           victoryNarrative: "Ao retirar o fragmento, a ossada range de ponta a ponta. As costelas cedem uma a uma, a lagoa invade a salina e o grupo volta ao barco enquanto a ilha afunda devagar, deixando só o recife."
         },
-        { id: "elemental", name: "Ilha Elemental", icon: "/assets/icons/islands/ilha-elemental.webp", narrative: "Cada pedaço dela parece pertencer a um mundo diferente, com fogo, gelo, pedra e vento brigando pela mesma praia.", objective: "Estabilizar regiões dominadas por forças elementais incompatíveis." }
+        {
+          id: "elemental", name: "Ilha Elemental", arenaName: "Rosa dos Elementos", icon: "/assets/icons/islands/ilha-elemental.webp",
+          narrative: "Cada pedaço dela parece pertencer a um mundo diferente, com fogo, gelo, pedra e vento brigando pela mesma praia.",
+          objective: "Percorra os oito setores e recolha o fragmento que prende os quatro mundos.",
+          victoryNarrative: "Ao retirar o fragmento, os quatro mundos se soltam. A lava esfria, o gelo derrete, a pedra racha e o vento leva a cinza para o mar. O grupo volta ao barco enquanto a ilha se desfaz em vapor."
+        }
       ],
       boss: [
         { id: "dinosaurs", name: "Ilha dos Dinossauros", arenaName: "Vale da Ossada", icon: "/assets/icons/islands/ilha-dos-dinossauros.webp", narrative: "A selva ruge antes da âncora cair, e as árvores se abrem para pegadas maiores que um bote.", objective: "Enfrentar a versão ND 11 do Rei Tirano para concluir a etapa." }

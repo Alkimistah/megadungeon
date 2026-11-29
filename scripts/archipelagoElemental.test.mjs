@@ -6,14 +6,18 @@ import { archipelago21to30Profile as profile } from "../src/floorProfiles/archip
 import { createRng } from "../src/random.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { calculateCombatND } from "../src/challenge.js";
+import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
+import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
+import { createArchipelagoHuntEncounter } from "../src/missions/archipelagoMissionEncounter.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import {
-  createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat
+  createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat, hasIslandSectors
 } from "../src/archipelagoPilot.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-antes-elemental.json", import.meta.url), "utf8"));
+const genericFixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-elemental-generico.json", import.meta.url), "utf8"));
 const island = { floor: 28, themeId: "elemental" };
 const directions = ["NO", "N", "NL", "O", "L", "SO", "S", "SL"];
 
@@ -407,4 +411,164 @@ test("a arena Rosa dos Elementos segue o esboço #centro e posiciona cada guardi
     arenaTerrains.push(terrain.join(","));
   }
   assert.equal(new Set(arenaTerrains).size, 1);
+});
+
+test("a Elemental genérica de d653882 restaura a arena gravada ou sua ausência", () => {
+  const { seed, save } = genericFixture;
+  const { islands, ...historicalProgress } = save;
+  const { floor, resolvedObjectiveIds } = historicalProgress.activeExploration;
+  assert.ok(!Object.hasOwn(islands[floor], "arenaName"));
+
+  for (const arenaName of [undefined, "Praça elemental"]) {
+    const original = structuredClone(save);
+    const savedIsland = original.islands[floor];
+    if (arenaName) savedIsland.arenaName = arenaName;
+    const state = createArchipelagoState(profile, createRng(seed));
+    state.initialize(profile, createRng(seed), original);
+
+    const { islands: restoredIslands, boatAmbush, nightsAtBoat, ...progress } = state.exportSessionState();
+    assert.deepEqual(progress, historicalProgress);
+    assert.equal(boatAmbush, null);
+    assert.equal(nightsAtBoat, 0);
+    assert.equal(restoredIslands[floor].themeId, "elemental");
+    assert.equal(hasIslandSectors(restoredIslands[floor]), false);
+    assert.deepEqual(restoredIslands[floor], { ...savedIsland, icon: "/assets/icons/islands/ilha-elemental.webp" });
+    const activeIsland = state.getSnapshot().islands.find(entry => entry.floor === floor);
+    assert.deepEqual(activeIsland.objectives.filter(objective => objective.resolved).map(objective => objective.id), resolvedObjectiveIds);
+  }
+});
+
+test("uma Elemental com setores restaura a arena Rosa dos Elementos", () => {
+  let seed = null;
+  let state = null;
+  let save = null;
+  let elem = null;
+  for (let index = 0; index < 100; index++) {
+    const candidate = `elemental-${index}`;
+    const s = createArchipelagoState(profile, createRng(candidate));
+    const exp = structuredClone(s.exportSessionState());
+    const found = Object.values(exp.islands).find(entry => entry.themeId === "elemental");
+    if (found) {
+      seed = candidate;
+      state = s;
+      save = exp;
+      elem = found;
+      break;
+    }
+  }
+  assert.ok(elem && hasIslandSectors(elem));
+  assert.equal(elem.arenaName, "Rosa dos Elementos");
+  delete elem.arenaName;
+  state.initialize(profile, createRng(seed), save);
+  const restored = state.exportSessionState().islands[elem.floor];
+  assert.equal(restored.arenaName, "Rosa dos Elementos");
+  assert.deepEqual(restored.objectives, elem.objectives);
+});
+
+test("o sorteio das avançadas inclui a Ilha Elemental com oito setores e três composições", () => {
+  const floors = new Set();
+  const guardians = new Set();
+  const advancedThemes = new Set();
+  for (let index = 0; index < 200; index++) {
+    const seed = `elemental-${index}`;
+    const { islands } = createArchipelagoState(profile, createRng(seed)).getSnapshot();
+    for (const entry of islands) {
+      if (entry.floor === 28 || entry.floor === 29) advancedThemes.add(entry.themeId);
+      if (entry.themeId !== "elemental") continue;
+      assert.ok([28, 29].includes(entry.floor), seed);
+      assert.equal(hasIslandSectors(entry), true, seed);
+      assert.equal(entry.arenaName, "Rosa dos Elementos", seed);
+      assert.deepEqual(entry.objectives.map(objective => objective.direction), directions, seed);
+      const penalties = entry.objectives.slice(0, 4);
+      assert.ok(penalties.every(objective => objective.penaltyId && !objective.guardianBuffId), seed);
+      assert.equal(new Set(penalties.map(objective => objective.penaltyId)).size, 4, seed);
+      const buffs = entry.objectives.slice(4);
+      assert.ok(buffs.every(objective => objective.guardianBuffId && !objective.penaltyId), seed);
+      assert.equal(new Set(buffs.map(objective => objective.guardianBuffId)).size, 4, seed);
+      floors.add(entry.floor);
+      guardians.add(entry.guardianComposition);
+    }
+  }
+  assert.deepEqual(advancedThemes, new Set(["floating", "storm", "iceberg", "salt-and-bones", "elemental"]));
+  assert.deepEqual(floors, new Set([28, 29]));
+  assert.deepEqual(guardians, new Set(["fogo-contra-mare", "brasa-que-renasce", "pedra-contra-vento"]));
+});
+
+test("a Ilha Elemental oferece a missão em destaque, a caçada e a recuperação da prévia", () => {
+  const theme = getArchipelagoMissionTheme("elemental");
+  assert.ok(theme, "pacote de missões ausente");
+  for (const pool of ["locations", "materials", "objects", "mementos", "clues", "challenges", "phenomena"]) {
+    assert.ok(theme.pools[pool].length >= 4 && theme.pools[pool].length <= 5, pool);
+  }
+  assert.equal(theme.map.landmark.name, "Pedestal dos quatro mundos");
+
+  const offered = new Set();
+  for (let index = 0; index < 200; index++) {
+    const currentSeed = `elemental-${index}`;
+    const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+    const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+    for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "elemental")) {
+      if (mission.featured) {
+        assert.equal(mission.title, "Os Quatro Mundos");
+        assert.ok(mission.description.startsWith(`Um pedaço da Grande Savana de Ubani, do tempo em que ninguém fazia as pazes com os elementais, encalhou no arquipélago, e fogo, gelo, pedra e vento brigam pela mesma praia. Percorra os oito setores, vença o guardião e recolha o fragmento que prende os quatro mundos na Ilha ${mission.destination.floor}.`), mission.description);
+        offered.add("featured");
+      } else if (mission.category === "specialHunt") {
+        assert.equal(mission.title, "Fera da Savana Partida");
+        assert.ok(mission.description.startsWith("Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."));
+        assert.equal(mission.objective.outOfPlace, false, mission.objective.targetId);
+        assert.ok(getIslandCreatureIds("elemental").includes(mission.objective.targetId), mission.objective.targetId);
+        assert.ok(createArchipelagoHuntEncounter(mission, profile).items.length > 0, currentSeed);
+        offered.add("specialHunt");
+      } else if (mission.category === "recovery") {
+        assert.equal(mission.title, "Brasa que Não Apaga");
+        assert.ok(mission.description.startsWith("Recupere uma brasa que não apaga do Campo de Brasas antes de voltar ao barco."));
+        assert.equal(mission.objective.targetName, "uma brasa que não apaga");
+        offered.add("recovery");
+      }
+    }
+  }
+  assert.deepEqual(offered, new Set(["featured", "specialHunt", "recovery"]));
+});
+
+test("vencer o guardião da Ilha Elemental exibe a narrativa de vitória da prévia", () => {
+  const rng = createRng("elemental-0");
+  const state = createArchipelagoState(profile, rng);
+  let entry = state.getSnapshot().islands.find(item => item.themeId === "elemental");
+  let seedUsed = "elemental-0";
+  for (let i = 0; i < 100 && !entry; i++) {
+    seedUsed = `elemental-${i}`;
+    const r = createRng(seedUsed);
+    state.initialize(profile, r, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+    entry = state.getSnapshot().islands.find(item => item.themeId === "elemental");
+  }
+  assert.ok(entry, "alguma seed deve sortear a Ilha Elemental");
+  state.initialize(profile, createRng(seedUsed), { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  entry = state.getSnapshot().islands.find(item => item.themeId === "elemental");
+  assert.ok(state.exploreIsland(entry.floor, { mapSeed: seedUsed }));
+  for (const objective of entry.objectives) {
+    assert.ok(state.resolveObjective(entry.floor, objective.id, "success"), objective.id);
+  }
+  assert.ok(state.startGuardian(entry.floor));
+  assert.ok(state.completeIsland(entry.floor));
+  const ending = "Ao retirar o fragmento, os quatro mundos se soltam. A lava esfria, o gelo derrete, a pedra racha e o vento leva a cinza para o mar. O grupo volta ao barco enquanto a ilha se desfaz em vapor.";
+  const { islands, log } = state.getSnapshot();
+  assert.equal(islands.find(item => item.floor === entry.floor).victoryNarrative, ending);
+  assert.equal(log[0], `Ilha ${entry.floor} concluída. ${ending}`);
+});
+
+test("as escoltas das caçadas da Ilha Elemental saem do elenco da ilha em 200 sementes", () => {
+  const roster = new Set(getIslandCreatureIds("elemental"));
+  let checked = 0;
+  for (let index = 0; index < 200; index++) {
+    const currentSeed = `elemental-${index}`;
+    const worldDraft = createArchipelagoState(profile, createRng(currentSeed)).getSnapshot();
+    const context = createMissionGenerationContext({ currentSeed, profile, worldDraft });
+    for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "elemental" && offer.category === "specialHunt")) {
+      for (const item of createArchipelagoHuntEncounter(mission, profile).items) {
+        assert.ok(roster.has(item.creatureId), `${currentSeed}: ${item.creatureId}`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 0);
 });

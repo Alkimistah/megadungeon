@@ -1,0 +1,585 @@
+{
+  "commit": "d653882",
+  "seed": "elemental-generico-d653882-0",
+  "save": {
+    "islands": {
+      "21": {
+        "floor": 21,
+        "name": "Atol Circular",
+        "themeId": "atoll",
+        "themeName": "Atol Circular",
+        "icon": "/assets/icons/islands/atol-circular.svg",
+        "narrative": "É um anel de areia branca cercando uma lagoa azul demais, bonito de longe, mas traiçoeiro quando a maré começa a mudar.",
+        "difficulty": "initial",
+        "baseChallenge": 8,
+        "objectives": [
+          {
+            "id": "21-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "21-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "21-3",
+            "title": "Objetivo 3",
+            "type": "objetivo principal",
+            "challenge": 8,
+            "description": "Explorar o anel de areia e a lagoa central antes que a maré feche a rota."
+          }
+        ]
+      },
+      "22": {
+        "floor": 22,
+        "name": "Ilha-Cemitério de Navios",
+        "themeId": "ship-graveyard",
+        "themeName": "Ilha-Cemitério de Navios",
+        "icon": "/assets/icons/islands/ilha-cemiterio-de-navios.svg",
+        "narrative": "Não é bem uma ilha, é um monte de cascos mortos encalhados uns nos outros, rangendo como se ainda navegassem.",
+        "difficulty": "initial",
+        "baseChallenge": 8,
+        "objectives": [
+          {
+            "id": "22-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "22-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "22-3",
+            "title": "Objetivo 3",
+            "type": "objetivo principal",
+            "challenge": 8,
+            "description": "Investigar cascos encalhados que formam uma dungeon sobre o mar."
+          }
+        ]
+      },
+      "23": {
+        "floor": 23,
+        "name": "Ilha Manguezal",
+        "themeId": "mangrove",
+        "themeName": "Ilha Manguezal",
+        "icon": "/assets/icons/islands/ilha-manguezal.svg",
+        "narrative": "Parece mais um emaranhado de raízes saindo da água do que terra firme, com lama escura, canais tortos e silêncio pesado.",
+        "difficulty": "initial",
+        "baseChallenge": 8,
+        "objectives": [
+          {
+            "id": "23-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "23-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "23-3",
+            "title": "Objetivo 3",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "23-4",
+            "title": "Objetivo 4",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "23-5",
+            "title": "Objetivo 5",
+            "type": "objetivo principal",
+            "challenge": 8,
+            "description": "Atravessar canais rasos e raízes para alcançar um altar soterrado pela lama."
+          }
+        ]
+      },
+      "24": {
+        "floor": 24,
+        "name": "Costa do Coral",
+        "themeId": "coral-coast",
+        "themeName": "Costa do Coral",
+        "icon": "/assets/icons/islands/costa-do-coral.svg",
+        "narrative": "Quase não há praia ali, só recifes coloridos, água rasa brilhando ao sol e sombras se movendo por baixo do casco.",
+        "difficulty": "initial",
+        "baseChallenge": 8,
+        "objectives": [
+          {
+            "id": "24-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "24-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "24-3",
+            "title": "Objetivo 3",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "24-4",
+            "title": "Objetivo 4",
+            "type": "cena da ilha",
+            "challenge": 8,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "24-5",
+            "title": "Objetivo 5",
+            "type": "objetivo principal",
+            "challenge": 8,
+            "description": "Recuperar o fragmento em recifes vivos, trechos submersos e pouca terra firme."
+          }
+        ]
+      },
+      "25": {
+        "floor": 25,
+        "name": "Ilha Sagrada",
+        "themeId": "sacred",
+        "themeName": "Ilha Sagrada",
+        "icon": "/assets/icons/islands/ilha-sagrada.svg",
+        "narrative": "Ela parece calma demais, com pilares antigos, aves em círculo e uma sensação clara de que não fomos convidados.",
+        "difficulty": "intermediate",
+        "baseChallenge": 9,
+        "objectives": [
+          {
+            "id": "25-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "25-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "25-3",
+            "title": "Objetivo 3",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "25-4",
+            "title": "Objetivo 4",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "25-5",
+            "title": "Objetivo 5",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "25-6",
+            "title": "Objetivo 6",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "25-7",
+            "title": "Objetivo 7",
+            "type": "objetivo principal",
+            "challenge": 9,
+            "description": "Cumprir tabus, provações ou negociações com guardiões espirituais."
+          }
+        ]
+      },
+      "26": {
+        "floor": 26,
+        "name": "Ilha de Cristal",
+        "themeId": "crystal",
+        "themeName": "Ilha de Cristal",
+        "icon": "/assets/icons/islands/ilha-de-cristal.svg",
+        "narrative": "Brilha como uma joia quebrada no sol, cheia de torres translúcidas e reflexos que mostram coisas que não estão lá.",
+        "difficulty": "intermediate",
+        "baseChallenge": 9,
+        "objectives": [
+          {
+            "id": "26-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "26-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "26-3",
+            "title": "Objetivo 3",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "26-4",
+            "title": "Objetivo 4",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "26-5",
+            "title": "Objetivo 5",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "26-6",
+            "title": "Objetivo 6",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "26-7",
+            "title": "Objetivo 7",
+            "type": "objetivo principal",
+            "challenge": 9,
+            "description": "Atravessar cavernas brilhantes, ilusões naturais e formações cortantes."
+          }
+        ]
+      },
+      "27": {
+        "floor": 27,
+        "name": "Ilha-Labirinto de Cavernas Marinhas",
+        "themeId": "sea-caves",
+        "themeName": "Ilha-Labirinto de Cavernas Marinhas",
+        "icon": "/assets/icons/islands/ilha-labirinto-de-cavernas-marinhas.svg",
+        "narrative": "A costa é furada como queijo, cheia de bocas escuras onde a maré entra cantando baixo.",
+        "difficulty": "intermediate",
+        "baseChallenge": 9,
+        "objectives": [
+          {
+            "id": "27-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-3",
+            "title": "Objetivo 3",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-4",
+            "title": "Objetivo 4",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-5",
+            "title": "Objetivo 5",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-6",
+            "title": "Objetivo 6",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-7",
+            "title": "Objetivo 7",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-8",
+            "title": "Objetivo 8",
+            "type": "cena da ilha",
+            "challenge": 9,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "27-9",
+            "title": "Objetivo 9",
+            "type": "objetivo principal",
+            "challenge": 9,
+            "description": "Navegar túneis inundados, bolsões de ar e passagens que somem com a maré."
+          }
+        ]
+      },
+      "28": {
+        "floor": 28,
+        "name": "Ilha de Sal e Ossos",
+        "themeId": "salt-and-bones",
+        "themeName": "Ilha de Sal e Ossos",
+        "icon": "/assets/icons/islands/ilha-de-sal-e-ossos.svg",
+        "narrative": "É branca como osso velho, cercada de recifes afiados e carcaças grandes demais para serem de baleia.",
+        "difficulty": "advanced",
+        "baseChallenge": 10,
+        "objectives": [
+          {
+            "id": "28-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-3",
+            "title": "Objetivo 3",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-4",
+            "title": "Objetivo 4",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-5",
+            "title": "Objetivo 5",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-6",
+            "title": "Objetivo 6",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-7",
+            "title": "Objetivo 7",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-8",
+            "title": "Objetivo 8",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "28-9",
+            "title": "Objetivo 9",
+            "type": "objetivo principal",
+            "challenge": 10,
+            "description": "Sobreviver a recifes cortantes, carcaças gigantes e necrófagos."
+          }
+        ]
+      },
+      "29": {
+        "floor": 29,
+        "name": "Ilha Elemental",
+        "themeId": "elemental",
+        "themeName": "Ilha Elemental",
+        "icon": "/assets/icons/islands/ilha-elemental.svg",
+        "narrative": "Cada pedaço dela parece pertencer a um mundo diferente, com fogo, gelo, pedra e vento brigando pela mesma praia.",
+        "difficulty": "advanced",
+        "baseChallenge": 10,
+        "objectives": [
+          {
+            "id": "29-1",
+            "title": "Objetivo 1",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-2",
+            "title": "Objetivo 2",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-3",
+            "title": "Objetivo 3",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-4",
+            "title": "Objetivo 4",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-5",
+            "title": "Objetivo 5",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-6",
+            "title": "Objetivo 6",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-7",
+            "title": "Objetivo 7",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-8",
+            "title": "Objetivo 8",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-9",
+            "title": "Objetivo 9",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-10",
+            "title": "Objetivo 10",
+            "type": "cena da ilha",
+            "challenge": 10,
+            "description": "Cena placeholder a detalhar no perfil da ilha."
+          },
+          {
+            "id": "29-11",
+            "title": "Objetivo 11",
+            "type": "objetivo principal",
+            "challenge": 10,
+            "description": "Estabilizar regiões dominadas por forças elementais incompatíveis."
+          }
+        ]
+      },
+      "30": {
+        "floor": 30,
+        "name": "Ilha dos Dinossauros",
+        "themeId": "dinosaurs",
+        "themeName": "Ilha dos Dinossauros",
+        "icon": "/assets/icons/islands/ilha-dos-dinossauros.svg",
+        "narrative": "A selva ruge antes da âncora cair, e as árvores se abrem para pegadas maiores que um bote.",
+        "difficulty": "boss",
+        "baseChallenge": 11,
+        "objectives": [
+          {
+            "id": "30-boss",
+            "title": "Confronto final",
+            "type": "boss",
+            "challenge": 11,
+            "description": "Enfrentar a versão ND 11 do Rei Tirano para concluir a etapa."
+          }
+        ]
+      }
+    },
+    "visitedFloors": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      29
+    ],
+    "completedFloors": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+    ],
+    "activeExploration": {
+      "floor": 29,
+      "resolvedObjectiveIds": [
+        "29-1"
+      ]
+    },
+    "daySpent": true,
+    "elapsedMinutes": 480,
+    "log": [
+      "Objetivo resolvido na ilha 29.",
+      "Ilha 29 explorada. O esforço do dia foi gasto.",
+      "Descanso no barco. O grupo pode explorar outra ilha.",
+      "Ilha 27 concluída. Fragmento recuperado.",
+      "Objetivo resolvido na ilha 27.",
+      "Objetivo resolvido na ilha 27.",
+      "Objetivo resolvido na ilha 27.",
+      "Objetivo resolvido na ilha 27."
+    ]
+  }
+}

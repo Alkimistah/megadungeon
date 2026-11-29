@@ -461,6 +461,42 @@ export const ARCHIPELAGO_MISSION_THEMES = {
     }
   },
 
+  elemental: {
+    pools: {
+      locations: ["o Campo de Brasas", "a borda da Caldeira", "a Geleira de Pedra", "o Planalto dos Ventos", "a praia onde a neve encontra a lava"],
+      materials: ["vidro vulcânico ainda morno", "gelo que não derrete ao sol", "pedra que estala como trovão ao toque", "cinza fina carregada pelo vento"],
+      objects: ["uma lança de caçador ubaneri", "uma brasa que não apaga", "uma bússola que aponta para o elemento mais próximo", "um cântaro de água que nunca esquenta", "um tambor de couro de dracofera"],
+      mementos: ["um colar de contas de quatro cores", "uma pena de fogo apagada", "uma pedra pintada com o símbolo de um clã", "uma flauta de osso afinada pelo vento"],
+      clues: ["pegadas que congelam numa trilha e queimam na outra", "um círculo de pedras onde nenhum elemento entra", "marcas de garras derretidas no basalto", "neve caindo de lado contra o vento"],
+      challenges: ["atravessar a borda entre a neve e a lava sem parar", "cruzar o planalto antes da próxima rajada", "descer a geleira sem soltar a morena", "passar pela fumaça sem perder o grupo"],
+      phenomena: ["chuva que vira vapor antes de tocar o chão", "uma rajada que apaga e acende a mesma fogueira", "pedras que flutuam por um instante e caem", "gelo que cresce em volta de quem fica parado"]
+    },
+    featured: {
+      category: "investigation",
+      title: "Os Quatro Mundos",
+      targetName: "o fragmento que prende os quatro mundos",
+      lead: "Um pedaço da Grande Savana de Ubani, do tempo em que ninguém fazia as pazes com os elementais, encalhou no arquipélago, e fogo, gelo, pedra e vento brigam pela mesma praia. Percorra os oito setores, vença o guardião e recolha o fragmento que prende os quatro mundos",
+      condition: "Percorrer os oito setores, vencer o guardião e recolher o fragmento que prende os quatro mundos",
+      proofType: "Entregar o fragmento que prende os quatro mundos."
+    },
+    categoryOffers: {
+      specialHunt: {
+        title: "Fera da Savana Partida",
+        regionalHuntOnly: true,
+        briefing: "Rastreie e derrote uma ameaça regional sorteada, com a escolta compatível com o ND da missão."
+      },
+      recovery: {
+        title: "Brasa que Não Apaga",
+        briefing: "Recupere uma brasa que não apaga do Campo de Brasas antes de voltar ao barco.",
+        targetName: "uma brasa que não apaga"
+      }
+    },
+    map: {
+      markers: ["lava", "wind", "obstacle", "difficult"],
+      landmark: { name: "Pedestal dos quatro mundos", effect: "Uma praça redonda onde o vento, o gelo, a lava e a pedra se encontram. O fragmento flutua sobre o pedestal." }
+    }
+  },
+
   floating: {
     pools: {
       locations: ["uma ponte quebrada entre plataformas", "a borda de uma cachoeira que cai no vazio", "um mirante de ninhos", "uma ilhota de pedra girando devagar"],
