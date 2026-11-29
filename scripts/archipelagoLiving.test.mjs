@@ -508,7 +508,7 @@ test("a Ilha Viva oferece a missão em destaque, a caçada e a recuperação da 
   const theme = getArchipelagoMissionTheme("living");
   assert.ok(theme, "pacote de missões ausente");
   for (const pool of ["locations", "materials", "objects", "mementos", "clues", "challenges", "phenomena"]) {
-    assert.ok(theme.pools[pool].length >= 4 && theme.pools[pool].length <= 5, pool);
+    assert.ok(theme.pools[pool].length >= 4 && theme.pools[pool].length <= (pool === "objects" ? 6 : 5), pool);
   }
   assert.equal(theme.map.landmark.name, "Fragmento engolido");
 

@@ -501,7 +501,7 @@ export const ARCHIPELAGO_MISSION_THEMES = {
     pools: {
       locations: ["a Praia das Escamas", "a beira do respiradouro", "a Aldeia do Casco", "a Floresta de Coral", "a borda da Ferida Rubra"],
       materials: ["uma escama do tamanho de um escudo", "craca grossa da barbatana", "coral ainda vivo", "crosta de matéria vermelha"],
-      objects: ["um anzol de osso dos devotos", "um sino de concha do templo do Oceano", "uma lanterna de pesca apagada", "um remo entalhado com ondas", "um amuleto de pérola do Oceano"],
+      objects: ["um anzol de osso dos devotos", "um sino de concha do templo do Oceano", "uma lanterna de pesca apagada", "um remo entalhado com ondas", "um amuleto de pérola do Oceano", "a rede sagrada dos devotos do Oceano"],
       mementos: ["uma rede pequena de criança", "um colar de dentes de peixe", "uma concha com uma prece riscada", "um diário de pesca molhado"],
       clues: ["escamas arrancadas por dentro", "um rastro de muco ácido", "vermes saindo da areia em fila", "redes rasgadas por pinças"],
       challenges: ["atravessar a praia entre dois espasmos", "passar pelo respiradouro antes do próximo jato", "cruzar a carne viva sem afundar", "descer a barbatana com o peixe em febre"],
