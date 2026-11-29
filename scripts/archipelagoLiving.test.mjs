@@ -10,6 +10,8 @@ import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipela
 import {
   createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat
 } from "../src/archipelagoPilot.js";
+import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
+import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/archipelago-sessao-antes-viva.json", import.meta.url), "utf8"));
 const island = { floor: 28, themeId: "living" };
@@ -201,4 +203,198 @@ test("os três guardiões fecham ND 10, têm briefing, têm a regra Digestão e 
     }
     assert.equal(scene.rule, digestionRule, id);
   }
+});
+
+// Esboços literais da prévia (4ª posição de cada combate) e da arena do Centro (#centro).
+const previewMaps = [
+  "wwp..ee wwm.o.e ww..d.e wwo...e", "p..m.ee r.....e r..d..e rr.m.ee",
+  "p.rcr.e ..rcr.e ..rcr.m ..rcr.e", "p..r..e .rwwr.e .rwm.ee .rrr..e",
+  "p.o.oee ..o.m.e .o..oee ..o...e", "x.....x p..dmee ..ddd.e x.....x",
+  "po.o.oe ..d.o.e .o.o.dm o..d.oe", "p.o..oe ..ddm.e .odd.oe ..o...e",
+  "p..ddee ..dddme ..ddd.e ....dee", "p.d..ee .ddm..e ..dd.ee ...d..e",
+  ".eemee. xxxxxxs ..o.... p.....o", "xxxxxxx p.m..ee ..o..ee ...m..e",
+  "xxxxxxx p.cccee ..cccme xxxxxxx", "xxxxxxx p..oo.e ..wmo.e xxxxxee",
+  "p.m.dee ..ddd.e .ddd..e ...mdee", "p..a..e ..aam.e ..a..ee ..a...e"
+];
+const centerMap = "xdwwdox p.dmd.e p.w.wee xdowdox";
+const blockedTerrain = new Set(["abyss", "cliff", "escarpment", "obstacle", "pit", "wall", "deep-water"]);
+
+function sectorCombat(index) {
+  const objective = createIslandSector(island, Math.floor(index / 2), index % 2, 28);
+  return { scene: createIslandSectorCombat(island, objective, profile, "plantas-viva"), objective };
+}
+
+function sectorTacticalScene(index) {
+  const { scene, objective } = sectorCombat(index);
+  const tactical = withIslandTacticalLayout(scene, island.themeId, objective);
+  assert.ok(tactical.tacticalLayout, objective.title);
+  return tactical;
+}
+
+function previewSquare(x, y) {
+  const column = Math.min(6, Math.floor(x / 3));
+  const row = y < 3 ? 0 : y < 7 ? 1 : y < 11 ? 2 : 3;
+  return row * 7 + column;
+}
+
+function reachableSquares(map, start, excluded = [], blocked = blockedTerrain) {
+  const closed = new Set([...blocked, ...excluded]);
+  const reached = new Set([start]);
+  for (const index of reached) {
+    const x = index % map.width;
+    const y = Math.floor(index / map.width);
+    for (const [column, row] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (column < 0 || row < 0 || column >= map.width || row >= map.height) continue;
+      const neighbor = row * map.width + column;
+      if (!closed.has(map.scene.terrain[neighbor])) reached.add(neighbor);
+    }
+  }
+  return reached;
+}
+
+function withCreature(tactical, creatureId, quantity = 1) {
+  return createNodeTacticalMap({
+    ...tactical,
+    resolvedEncounter: { ...tactical.resolvedEncounter, items: [{ kind: "creature", creatureId, quantity }] }
+  });
+}
+
+test("os 16 combates têm planta própria com acesso, área inimiga e marcos alcançáveis", () => {
+  const terrains = new Set();
+  for (const [index, preview] of previewMaps.entries()) {
+    const label = previewSectors[Math.floor(index / 2)][3][index % 2][0];
+    const sketch = preview.replaceAll(" ", "");
+    const tactical = sectorTacticalScene(index);
+    const map = createNodeTacticalMap(tactical);
+    const party = map.scene.pieces.filter(piece => piece.kind === "party");
+    assert.deepEqual([map.width, map.height], [20, 14], label);
+    assert.equal(sketch[previewSquare(party[0].x, party[0].y)], "p", label);
+    assert.ok(party.every(piece => !blockedTerrain.has(map.scene.terrain[piece.y * map.width + piece.x])), label);
+
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    let enemySquares = 0;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (sketch[previewSquare(x, y)] === "e") enemySquares++;
+      }
+    }
+    assert.ok(enemySquares >= (maxX - minX + 1) * (maxY - minY + 1) / 4, label);
+
+    const markers = map.scene.markers.filter(({ type }) => type === "mechanism").flatMap(({ indices }) => indices);
+    assert.ok(markers.includes(map.landmark.index), label);
+    const positions = markers.map(position => previewSquare(position % map.width, Math.floor(position / map.width)));
+    assert.deepEqual(positions.sort((a, b) => a - b), Array.from(sketch.matchAll(/m/g), match => match.index), label);
+
+    const reached = reachableSquares(map, party[0].y * map.width + party[0].x);
+    assert.ok(markers.every(position => reached.has(position)), label);
+    terrains.add(map.scene.terrain.join(","));
+  }
+  assert.equal(terrains.size, 16);
+});
+
+test("peças de até 3×3 e grupos inimigos cabem inteiros na área inimiga de cada combate", () => {
+  for (const index of previewMaps.keys()) {
+    const tactical = sectorTacticalScene(index);
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    const inside = piece => piece.x >= minX && piece.x + piece.width - 1 <= maxX && piece.y >= minY && piece.y + piece.height - 1 <= maxY;
+    const title = tactical.tacticalLayout.landmark.name;
+
+    for (const creatureId of ["tatu-montanha", "ameba-gigante"]) {
+      const hugeMap = withCreature(tactical, creatureId);
+      const [huge] = hugeMap.scene.pieces.filter(piece => piece.side === "enemy");
+      assert.deepEqual([huge.width, huge.height], [3, 3], `${title}:${creatureId}`);
+      assert.ok(inside(huge), `${title}:${creatureId}`);
+    }
+
+    const groupMap = withCreature(tactical, "tatu-montanha", 4);
+    const group = groupMap.scene.pieces.filter(piece => piece.side === "enemy");
+    assert.equal(group.length, 4, title);
+    assert.ok(group.every(inside), title);
+  }
+});
+
+test("Barbatana tem paredão com rampa, Guelra tem correnteza entre paredes e Fenda tem fenda ao lado do marco", () => {
+  const finMap = createNodeTacticalMap(sectorTacticalScene(10));
+  const finParty = finMap.scene.pieces.find(piece => piece.kind === "party");
+  const finStart = finParty.y * finMap.width + finParty.x;
+  assert.ok(finMap.scene.terrain.includes("wall"));
+  assert.ok(finMap.scene.terrain.includes("slope"));
+  assert.ok(reachableSquares(finMap, finStart).has(finMap.landmark.index));
+  assert.ok(!reachableSquares(finMap, finStart, ["slope"]).has(finMap.landmark.index));
+
+  const gillMap = createNodeTacticalMap(sectorTacticalScene(12));
+  const gillParty = gillMap.scene.pieces.find(piece => piece.kind === "party");
+  const gillStart = gillParty.y * gillMap.width + gillParty.x;
+  const currentFeature = gillMap.scene.features.find(feature => feature.type === "current");
+  assert.ok(currentFeature);
+  assert.ok(reachableSquares(gillMap, gillStart).has(gillMap.landmark.index));
+  const currentBlocked = new Set(currentFeature.indices);
+  const reachedWithoutCurrent = new Set([gillStart]);
+  for (const index of reachedWithoutCurrent) {
+    const x = index % gillMap.width;
+    const y = Math.floor(index / gillMap.width);
+    for (const [column, row] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (column < 0 || row < 0 || column >= gillMap.width || row >= gillMap.height) continue;
+      const neighbor = row * gillMap.width + column;
+      if (!blockedTerrain.has(gillMap.scene.terrain[neighbor]) && !currentBlocked.has(neighbor)) {
+        reachedWithoutCurrent.add(neighbor);
+      }
+    }
+  }
+  assert.ok(!reachedWithoutCurrent.has(gillMap.landmark.index));
+  for (let x = 0; x < gillMap.width; x++) {
+    assert.equal(gillMap.scene.terrain[x], "wall");
+    assert.equal(gillMap.scene.terrain[(gillMap.height - 1) * gillMap.width + x], "wall");
+  }
+
+  const fissureMap = createNodeTacticalMap(sectorTacticalScene(15));
+  const lx = fissureMap.landmark.index % fissureMap.width;
+  const ly = Math.floor(fissureMap.landmark.index / fissureMap.width);
+  const adjacent = [[lx - 1, ly], [lx + 1, ly], [lx, ly - 1], [lx, ly + 1]]
+    .filter(([x, y]) => x >= 0 && y >= 0 && x < fissureMap.width && y < fissureMap.height)
+    .map(([x, y]) => fissureMap.scene.terrain[y * fissureMap.width + x]);
+  assert.ok(adjacent.includes("pit"));
+});
+
+test("a arena Ventre do Peixe-Recife segue o esboço #centro e posiciona cada guardião inteiro na área inimiga", () => {
+  const arenaTerrains = [];
+  const pilot = createIslandPilot(28, "living", 28, createRng("ventre-do-peixe"));
+  const sketch = centerMap.replaceAll(" ", "");
+  for (const guardian of livingExploration.guardians) {
+    const scene = createIslandGuardian({ ...island, ...pilot, baseChallenge: 10, outcomes: {} }, guardian.id, profile, "ventre-do-peixe");
+    const tactical = withIslandTacticalLayout(scene, island.themeId);
+    const map = createNodeTacticalMap(tactical);
+    assert.ok(map.landmark?.label, guardian.id);
+    const { terrain, pieces, markers } = map.scene;
+    const lx = map.landmark.index % map.width;
+    const ly = Math.floor(map.landmark.index / map.width);
+    assert.equal(sketch[previewSquare(lx, ly)], "m", guardian.id);
+
+    assert.equal(terrain[0], "wall", guardian.id);
+    assert.equal(terrain[map.width - 1], "wall", guardian.id);
+    assert.equal(terrain[(map.height - 1) * map.width], "wall", guardian.id);
+    assert.equal(terrain[map.height * map.width - 1], "wall", guardian.id);
+    assert.ok(terrain.filter(tile => tile === "deep-water").length >= 18, guardian.id);
+    assert.ok(terrain.filter(tile => tile === "difficult").length >= 18, guardian.id);
+    assert.ok(terrain.filter(tile => tile === "obstacle").length >= 9, guardian.id);
+
+    const acidPools = tactical.tacticalLayout.zones.filter(zone => zone.tile === "deep-water" && zone.label === "Poça de suco gástrico");
+    assert.equal(acidPools.length, 4, guardian.id);
+
+    const party = pieces.find(piece => piece.kind === "party");
+    assert.equal(sketch[previewSquare(party.x, party.y)], "p", guardian.id);
+    assert.ok(reachableSquares(map, party.y * map.width + party.x).has(map.landmark.index), guardian.id);
+
+    const { minX, minY, maxX, maxY } = tactical.tacticalLayout.enemyArea;
+    for (const piece of pieces.filter(item => item.side === "enemy")) {
+      assert.ok(piece.x >= minX && piece.x + piece.width - 1 <= maxX && piece.y >= minY && piece.y + piece.height - 1 <= maxY, guardian.id);
+      for (let row = piece.y; row < piece.y + piece.height; row++) {
+        for (let col = piece.x; col < piece.x + piece.width; col++) {
+          assert.ok(!blockedTerrain.has(terrain[row * map.width + col]), `${guardian.id}:(${col},${row})`);
+        }
+      }
+    }
+    arenaTerrains.push(terrain.join(","));
+  }
+  assert.equal(new Set(arenaTerrains).size, 1);
 });
