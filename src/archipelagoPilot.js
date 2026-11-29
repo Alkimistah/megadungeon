@@ -17,6 +17,7 @@ import { abandonedShipExploration } from "./archipelagoAbandonedShip.js";
 import { impossibleTideExploration } from "./archipelagoImpossibleTide.js";
 import { icebergExploration } from "./archipelagoIceberg.js";
 import { saltAndBonesExploration } from "./archipelagoSaltAndBones.js";
+import { elementalExploration } from "./archipelagoElemental.js";
 import { getEligibleGuardianPenalties, getGuardianPenalty } from "./archipelagoGuardianPenalties.js";
 import { getCreatureById } from "./creatureCatalog/index.js";
 import { getIslandCreatureRules } from "./archipelagoCreatureRules.js";
@@ -212,6 +213,7 @@ const SECTOR_ISLANDS = {
   "impossible-tide": impossibleTideExploration,
   iceberg: icebergExploration,
   "salt-and-bones": saltAndBonesExploration,
+  elemental: elementalExploration,
   mangrove: { pilot: "mangrove-sectors", sectors: MANGROVE_SECTORS, guardians: GUARDIAN_COMPOSITIONS },
   tropical: {
     pilot: "tropical-sectors",

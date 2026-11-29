@@ -107,6 +107,16 @@ const islandCreatures = {
     "fobossuco", "selako-tigre",
     "afogado", "amalgama-esqueleto", "golem-de-carne",
     "mamute-esqueleto", "falange"
+  ],
+  elemental: [
+    "pakk", "t-peel", "terrier", "lagarto-eletrico",
+    "aquinne",
+    "stagh", "baleote", "dragao-filhote", "dragao-filhote-dos-rios", "dragao-filhote-do-gelo",
+    "salamandra-plebeia",
+    "glacioll", "tempestade-de-lagartos",
+    "salamandra-guerreira", "kallyanach-barbaro",
+    "bulette", "dragao-jovem",
+    "salamandra-nobre", "golem-de-nor-grande", "uraghian-adulto"
   ]
 };
 
