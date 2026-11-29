@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "build:islands": "node scripts/buildIslands.mjs",
+    "test:praxis": "node --test scripts/praxisCity.test.mjs",
     "test:floors-1-10": "node scripts/validateFloors1to10.mjs",
     "test:missions": "node scripts/sampleMissionGeneration.mjs",
     "test:floors-11-20": "node scripts/validateForestMvp.test.mjs",
