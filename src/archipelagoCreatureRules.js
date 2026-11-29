@@ -98,6 +98,15 @@ const islandCreatures = {
     "urso-das-neves", "elfo-do-gelo-acolito-da-geada", "ogro-furioso", "glacioll",
     "minotauro-chefe-da-manada", "rinoceronte-lanoso", "dragao-jovem-do-gelo",
     "mamute", "golem-de-nor-grande", "mamute-esqueleto"
+  ],
+  "salt-and-bones": [
+    "carnical",
+    "esqueleto", "crocodilo-esqueleto",
+    "canceronte", "ogro-esqueleto", "garra-zumbi-enxame", "sarcodio", "manticora-zumbi",
+    "gigante-esqueleto", "garra-zumbi-gigante", "serpe-esqueleto", "mumia", "quimera-zumbi",
+    "fobossuco", "selako-tigre",
+    "afogado", "amalgama-esqueleto", "golem-de-carne",
+    "mamute-esqueleto", "falange"
   ]
 };
 
