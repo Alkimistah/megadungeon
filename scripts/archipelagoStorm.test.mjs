@@ -295,6 +295,27 @@ test("os 16 combates têm planta própria (20×14) com posições da prévia e m
 
     const reached = reachableSquares(map, party[0].y * map.width + party[0].x);
     assert.ok(markers.every(position => reached.has(position)), `${label}: marco inalcançável`);
+
+    const featureLetters = {
+      w: "wet", r: "water", c: "current", v: "wind", k: "concealment",
+      x: "wall", h: "advantage", s: "slope", b: "deck", o: "obstacle"
+    };
+    const featureByIndex = new Map();
+    for (const feature of map.scene.features) {
+      for (const idx of feature.indices) featureByIndex.set(idx, feature.type);
+    }
+    for (const [letter, expectedTile] of Object.entries(featureLetters)) {
+      const expectedSquares = Array.from(sketch.matchAll(new RegExp(letter, "g")), match => match.index);
+      const actualSquares = new Set();
+      for (let idx = 0; idx < map.scene.terrain.length; idx++) {
+        const tile = map.scene.terrain[idx];
+        const feat = featureByIndex.get(idx);
+        if (tile === expectedTile || feat === expectedTile) {
+          actualSquares.add(previewSquare(idx % map.width, Math.floor(idx / map.width)));
+        }
+      }
+      assert.deepEqual([...actualSquares].sort((a, b) => a - b), expectedSquares, `${label}: terreno ${expectedTile} (${letter})`);
+    }
     terrains.add(map.scene.terrain.join(","));
   }
   assert.equal(terrains.size, 16);
@@ -336,6 +357,13 @@ test("em Abrir a garganta e Cruzar pela parede as paredes ocupam a borda de cima
     assert.equal(topWallCols.length, map.width, `índice ${index} deve ter parede na borda de cima`);
     const windFeature = map.scene.features.find(feature => feature.type === "wind");
     assert.ok(windFeature && windFeature.indices.length > 0, `índice ${index} deve ter vento no corredor`);
+    assert.ok(
+      windFeature.indices.every(pos => {
+        const y = Math.floor(pos / map.width);
+        return y >= 3 && y <= 10;
+      }),
+      `índice ${index}: vento deve ficar dentro do corredor (y 3..10)`
+    );
   }
 });
 

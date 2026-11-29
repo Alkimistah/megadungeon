@@ -81,7 +81,6 @@ export const stormTaskLayouts = {
     [16, 5], [1, 1], [15, 0, 19, 13],
     [
       ["concealment", 6, 0, 6, 7],
-      ["wind", 12, 0, 3, 2],
       ["slope", 12, 3, 3, 4], ["slope", 9, 7, 3, 4],
       ["advantage", 12, 7, 6, 4],
       ["obstacle", 3, 11, 3, 3]
