@@ -511,7 +511,7 @@ export const ARCHIPELAGO_MISSION_THEMES = {
       category: "investigation",
       title: "O Peixe que Engoliu a Tormenta",
       targetName: "o fragmento engolido pelo peixe",
-      lead: "Um recife que respira atravessa o arquipélago, mais doente a cada maré. Percorra os oito setores, desça até onde o fragmento foi engolido e arranque-o antes que a Tormenta tome o resto do peixe, na Ilha Viva",
+      lead: "Um recife que respira atravessa o arquipélago, mais doente a cada maré. Percorra os oito setores, desça até onde o fragmento foi engolido e arranque-o antes que a Tormenta tome o resto do peixe",
       condition: "Percorrer os oito setores, vencer o guardião e arrancar o fragmento engolido pelo peixe",
       proofType: "Entregar o fragmento engolido pelo peixe."
     },

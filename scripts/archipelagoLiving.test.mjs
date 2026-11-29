@@ -520,7 +520,7 @@ test("a Ilha Viva oferece a missão em destaque, a caçada e a recuperação da 
     for (const mission of generateMissionOffers(context).filter(offer => offer.themeId === "living")) {
       if (mission.featured) {
         assert.equal(mission.title, "O Peixe que Engoliu a Tormenta");
-        assert.ok(mission.description.startsWith(`Um recife que respira atravessa o arquipélago, mais doente a cada maré. Percorra os oito setores, desça até onde o fragmento foi engolido e arranque-o antes que a Tormenta tome o resto do peixe, na Ilha Viva na Ilha ${mission.destination.floor}.`), mission.description);
+        assert.ok(mission.description.startsWith(`Um recife que respira atravessa o arquipélago, mais doente a cada maré. Percorra os oito setores, desça até onde o fragmento foi engolido e arranque-o antes que a Tormenta tome o resto do peixe na Ilha ${mission.destination.floor}.`), mission.description);
         offered.add("featured");
       } else if (mission.category === "specialHunt") {
         assert.equal(mission.title, "Parasita Solto");
