@@ -86,7 +86,7 @@ test("combates de setor das algas fecham ND 6 só com o elenco da ilha", () => {
 test("guardiões das algas somam ND 8 e a criatura principal tem penalidades suficientes", () => {
   const objectives = [0, 1, 2, 3].map(sector => createIslandSector(island, sector, 0, 22));
   const full = { ...island, baseChallenge: 8, objectives, outcomes: Object.fromEntries(objectives.map(({ id }) => [id, "failure"])) };
-  const mains = ["alghari", "enxame-de-aguas-vivas", "elfo-do-mar-chefe"];
+  const mains = ["khovantir", "mare-urticante", "elfo-do-mar-pastor-das-frondes"];
   for (const index of [0, 1, 2]) {
     const guardian = createIslandGuardian(full, index, profile, "centro");
     assert.equal(guardian.resolvedEncounter.budget.creatures, 8, `guardião ${index}`);

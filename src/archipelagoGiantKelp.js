@@ -41,8 +41,8 @@ export const giantKelpExploration = {
     }
   ],
   guardians: [
-    { id: "isca-do-coracao", name: "A Isca do Coração", briefing: "Uma luz suave pisca entre as frondes, como um náufrago pedindo ajuda. Quando o grupo se aproxima, a água se fecha em volta da pedra do fragmento, e vultos que pareciam algas abrem os olhos.", creatures: [{ id: "alghari", quantity: 2 }, { id: "irukanjin", quantity: 2 }] },
-    { id: "mare-urticante", name: "A Maré Urticante", briefing: "A água do centro brilha em azul. Um enxame de águas-vivas sobe das frondes, e um peixe-recife enorme se solta da pedra onde estava preso.", creatures: [{ id: "enxame-de-aguas-vivas", quantity: 1 }, { id: "peixe-recife", quantity: 1 }] },
-    { id: "pastor-das-frondes", name: "O Pastor das Frondes", briefing: "O chefe dos pastores de algas espera na pedra do fragmento, com a lança erguida. Atrás dele, a planta que a tribo alimenta há gerações abre a boca entre as frondes.", creatures: [{ id: "elfo-do-mar-chefe", quantity: 1 }, { id: "tendriculo", quantity: 1 }] }
+    { id: "isca-do-coracao", name: "A Isca do Coração", briefing: "Uma luz suave pisca entre as frondes, como um náufrago pedindo ajuda. Quando o grupo chega perto, o maciço de algas se ergue sobre as próprias raízes e estende os tentáculos.", creatures: [{ id: "khovantir", quantity: 1 }] },
+    { id: "mare-urticante", name: "A Maré Urticante", briefing: "A água do centro brilha em azul. A maré de águas-vivas sobe das frondes e cobre o canal de uma margem à outra.", creatures: [{ id: "mare-urticante", quantity: 1 }] },
+    { id: "pastor-das-frondes", name: "O Pastor das Frondes", briefing: "O velho pastor espera na pedra do fragmento, com o canceronte ao lado. Quando ergue o ramo verdejante, as frondes em volta se fecham como uma cerca viva.", creatures: [{ id: "elfo-do-mar-pastor-das-frondes", quantity: 1 }] }
   ]
 };

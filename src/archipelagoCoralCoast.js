@@ -41,7 +41,7 @@ export const coralCoastExploration = {
     }
   ],
   guardians: [
-    { briefing: "O chefe dos elfos-do-mar faz guarda sob o arco de coral. Ao assobio dele, um selako-tigre emerge de trás da parede do recife.", creatures: [{ id: "elfo-do-mar-chefe", quantity: 1 }, { id: "selako-tigre", quantity: 1 }] },
+    { name: "O Senhor do Arco", briefing: "O senhor dos elfos-do-mar espera sob o arco de coral, montado no seu selako, com o tridente apontado para o grupo.", creatures: [{ id: "elfo-do-mar-senhor-do-arco", quantity: 1 }] },
     { briefing: "A lula-rainha enrola os tentáculos nas colunas do recife e varre a água à procura do grupo.", creatures: [{ id: "lula-rainha-do-recife", quantity: 1 }] },
     { name: "Reishid do Recife", briefing: "O coral junto ao nicho tem manchas rubras. Um reishid se agarra ao arco acima da água e acompanha a aproximação do grupo.", creatures: [{ id: "reishid", quantity: 1 }] }
   ]

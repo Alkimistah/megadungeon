@@ -44,6 +44,6 @@ export const atollExploration = {
   guardians: [
     { briefing: "A sombra que atravessa a lagoa sobe à superfície. Tentáculos translúcidos se espalham pelo canal entre o banco de areia e o fragmento.", creatures: [{ id: "agua-viva-gigante", quantity: 1 }] },
     { briefing: "O capitão já está na pedra do fragmento. Com o bote amarrado na margem, ele desembainha a arma e toma o caminho estreito pela areia.", creatures: [{ id: "capitao-do-conclave-pirata", quantity: 1 }] },
-    { id: "predadores-da-lagoa", briefing: "Uma barbatana corta o canal. Do outro lado, um peixe-recife se desprende da pedra e fecha a passagem.", creatures: [{ id: "selako-tigre", quantity: 1 }, { id: "peixe-recife", quantity: 1 }] }
+    { id: "predadores-da-lagoa", name: "A Rainha da Lagoa", briefing: "Uma barbatana do tamanho de uma vela corta o canal. A selako-tigre que caça na lagoa há gerações sobe à superfície entre o grupo e o fragmento.", creatures: [{ id: "selako-tigre-rainha-da-lagoa", quantity: 1 }] }
   ]
 };

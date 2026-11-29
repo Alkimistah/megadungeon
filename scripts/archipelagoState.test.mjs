@@ -343,7 +343,7 @@ test("combates da Tropical respeitam o tipo da cena e mostram seus mecanismos no
 
 test("a Costa do Coral restaura as quatro cenas e tem três composições de combate ND 8", () => {
   const profile = archipelagoBaseInitialRow;
-  const guards = [[0, "elfo-do-mar-chefe"], [0.5, "lula-rainha-do-recife"], [0.99, "reishid"]];
+  const guards = [[0, "elfo-do-mar-senhor-do-arco"], [0.5, "lula-rainha-do-recife"], [0.99, "reishid"]];
   for (const [roll, creatureId] of guards) {
     const rng = () => roll;
     const state = createArchipelagoState(profile, rng);
@@ -368,7 +368,7 @@ test("a Costa do Coral restaura as quatro cenas e tem três composições de com
 
 test("o Atol conclui a expedição com os três guardiões ND 8 possíveis", () => {
   const profile = archipelagoBaseInitialRow;
-  const guards = [[0, "agua-viva-gigante"], [0.5, "capitao-do-conclave-pirata"], [0.99, "selako-tigre"]];
+  const guards = [[0, "agua-viva-gigante"], [0.5, "capitao-do-conclave-pirata"], [0.99, "selako-tigre-rainha-da-lagoa"]];
   for (const [roll, creatureId] of guards) {
     const rng = () => roll;
     const state = createArchipelagoState(profile, rng);
