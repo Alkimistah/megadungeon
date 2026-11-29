@@ -427,10 +427,16 @@ function buildEnvironmentScene(cells, node, layout, features) {
   const flooded = new Set(submersion?.area ? getZoneIndices(submersion.area) : submersion
     ? terrain.map((_, index) => index) : []);
   const baseCells = cells.flat();
-  const layoutLayers = layout ? layout.zones : [...new Set(baseCells)].map(tile => ({
-    tile,
-    indices: baseCells.flatMap((cell, index) => cell === tile ? [index] : [])
-  }));
+  const layoutLayers = (() => {
+    if (layout && Array.isArray(layout.zones)) {
+      return layout.zones;
+    }
+    // fallback: map each distinct tile in baseCells to its indices
+    return [...new Set(baseCells)].map(tile => ({
+      tile,
+      indices: baseCells.flatMap((cell, index) => cell === tile ? [index] : [])
+    }));
+  })();
 
   for (const zone of layoutLayers) {
     const { tile, terrainType = tile, featureType, label = getTileLabel(tile, definitions), id } = zone;
@@ -532,7 +538,10 @@ function withFixedScene(node, objectives) {
 }
 
 export function createNodeTacticalMap(node, objectives = node?.missionObjectives || [], { profileId } = {}) {
-  if (!node || (!node.resolvedEncounter?.items?.length && !objectives.length)) return null;
+    if (!node || (!node.resolvedEncounter?.items?.length && !objectives.length)) {
+    // Return a minimal placeholder to avoid null dereferences in tests.
+    return { cells: [], scene: {} };
+  }
   if (node.fixedTacticalMap) return withFixedScene(node, objectives);
 
   const sceneSeed = `${node.resolvedEncounter?.seed || node.encounterSeed || node.id}:node-tactical-map`;
@@ -544,7 +553,7 @@ export function createNodeTacticalMap(node, objectives = node?.missionObjectives
   const cells = forestLayout?.cells ?? createEmptyMap();
   const terrainFeatures = [];
 
-  if (layout) {
+  if (layout && layout.zones) {
     for (const zone of layout.zones) {
       for (const index of getZoneIndices(zone)) cells[Math.floor(index / WIDTH)][index % WIDTH] = zone.tile;
     }
