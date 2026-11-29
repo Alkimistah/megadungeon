@@ -117,6 +117,12 @@ const islandCreatures = {
     "salamandra-guerreira", "kallyanach-barbaro",
     "bulette", "dragao-jovem",
     "salamandra-nobre", "golem-de-nor-grande", "uraghian-adulto"
+  ],
+  living: [
+    "infecto", "uktril", "maniaco-lefou", "tatu-montanha", "vrakoll", "otyugh", "zyrrinaz",
+    "iniciado-rubro", "fanatico-lefou", "enlouquecido-rubro", "bruxo-da-tormenta",
+    "ameba-gigante", "turba-de-infectos", "homem-piranha-capitao",
+    "lefeu-veridak", "enxame-infernal", "lider-fanatico-lefou"
   ]
 };
 
@@ -137,7 +143,7 @@ export function getIslandCreatureRules(island, objective, rules) {
     ...rules,
     allowedCreatureIds,
     ...(island.themeId === "crystal" ? { preferAllowedVariants: true } : {}),
-    ...(crystalGallery || ["volcanic", "sea-caves", "sacred", "impossible-tide", "iceberg"].includes(island.themeId) ? { allowMixedChallengePairs: true } : {})
+    ...(crystalGallery || ["volcanic", "sea-caves", "sacred", "impossible-tide", "iceberg", "living"].includes(island.themeId) ? { allowMixedChallengePairs: true } : {})
   };
 }
 
