@@ -501,3 +501,29 @@ test("plantas antigas por setor (NO a SL) e Centro continuam iguais", () => {
     "center"
   );
 });
+
+test("vencer o guardião da Ilha de Tempestades Eternas exibe a narrativa de vitória da prévia", () => {
+  const rng = createRng("storm-victory-0");
+  const state = createArchipelagoState(profile, rng);
+  let entry = state.getSnapshot().islands.find(item => item.themeId === "storm");
+  let seedUsed = "storm-victory-0";
+  for (let i = 0; i < 100 && !entry; i++) {
+    seedUsed = `storm-victory-${i}`;
+    const r = createRng(seedUsed);
+    state.initialize(profile, r, { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+    entry = state.getSnapshot().islands.find(item => item.themeId === "storm");
+  }
+  assert.ok(entry, "alguma seed deve sortear a Ilha de Tempestades Eternas");
+  state.initialize(profile, createRng(seedUsed), { completedFloors: [21, 22, 23, 24, 25, 26, 27] });
+  entry = state.getSnapshot().islands.find(item => item.themeId === "storm");
+  assert.ok(state.exploreIsland(entry.floor, { mapSeed: seedUsed }));
+  for (const objective of entry.objectives) {
+    assert.ok(state.resolveObjective(entry.floor, objective.id, "success"), objective.id);
+  }
+  assert.ok(state.startGuardian(entry.floor));
+  assert.ok(state.completeIsland(entry.floor));
+  const ending = "Ao retirar o fragmento, as nuvens negras se abrem pela primeira vez. A chuva para, o vento cai e o sol bate no farol enquanto o grupo volta ao barco.";
+  const { islands, log } = state.getSnapshot();
+  assert.equal(islands.find(item => item.floor === entry.floor).victoryNarrative, ending);
+  assert.equal(log[0], `Ilha ${entry.floor} concluída. ${ending}`);
+});
