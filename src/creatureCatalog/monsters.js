@@ -4103,6 +4103,67 @@ export const lefeuMorgadrel = {
     skillsText: "Furtividade +10 (+20 submerso)"
 };
 
+// Versão de guardião da Ilha Viva, reduzida pela tabela solo do livro.
+export const lefeuMorgadrelJovem = {
+    ...lefeuMorgadrel,
+    id: "lefeu-morgadrel-jovem",
+    name: "Lefeu, Morgadrel Jovem",
+    size: "Grande",
+    challengeRating: 10,
+    role: "solo",
+    roleSource: "adaptacao-nd",
+    regionalVariantOf: "lefeu-morgadrel",
+    source: { book: "Masmorra de Práxis" },
+    sources: [{ book: "Masmorra de Práxis" }],
+    description: [
+        "Um morgadrel ainda em muda, criado no escuro de um estômago gigante, já com pinças capazes de partir um casco.",
+        "Adaptação de Lefeu, Morgadrel, Ameaças de Arton p. 26: ND 10, PV 420, Defesa 39, Fortitude 14, Reflexos 10, Vontade 22 e pinças +32."
+    ],
+    stats: {
+        ...lefeuMorgadrel.stats,
+        initiative: 9,
+        perception: 17,
+        defense: 39,
+        fortitude: 14,
+        reflex: 10,
+        will: 22,
+        hitPoints: 420
+    },
+    actions: [
+        {
+            name: "Corpo a Corpo",
+            text: "Duas pinças x2 +32 (2d10+10, 19)."
+        }
+    ],
+    abilities: lefeuMorgadrel.abilities
+        .filter(ability => ability.name !== "Investida Surpresa")
+        .map(ability => {
+            if (ability.name === "Disparar Espinhos") {
+                return {
+                    ...ability,
+                    text: ability.text.replace("12d8+24", "6d8+12").replace("Ref CD 35", "Ref CD 30")
+                };
+            }
+            if (ability.name === "Insanidade da Tormenta") {
+                return {
+                    ...ability,
+                    text: ability.text.replace("2d10 PM (Von CD 35 evita)", "2d8 PM (Von CD 30 evita)")
+                };
+            }
+            if (ability.name === "Jato de Ácido") {
+                return {
+                    ...ability,
+                    text: ability.text
+                        .replace("8d12", "4d12")
+                        .replace("3d12", "2d12")
+                        .replace("Ref CD 35", "Ref CD 30")
+                };
+            }
+            return ability;
+        }),
+    skillsText: "Furtividade +9 (+19 submerso)"
+};
+
 export const lefeuVeridak = {
     id: "lefeu-veridak",
     name: "Lefeu, Veridak",
@@ -10899,7 +10960,8 @@ export const monsterCreatures = [
     sapoAtroz, trogAnaoBruto, trogAnaoEremita, trogCacador,
     trogCombatente, trogReiDosTuneis, arquibruxoDaTormenta, enxameInfernal,
     gatzvalithLordeDaTormenta, lefeuBurodron, lefeuEzzayn, lefeuHurobakk,
-    lefeuMorgadrel, lefeuVeridak, carrascoDeLeena, ente,
+    lefeuMorgadrel, lefeuMorgadrelJovem,
+    lefeuVeridak, carrascoDeLeena, ente,
     estirge, enxameEstirge, nuvemDeEstirges, feraVassalo,
     feraLider, feraMae, enxameLarval, koboldPatrulheiro,
     koboldVeterano, patrulhaKobold, koboldExplosivo, koboldXama,
