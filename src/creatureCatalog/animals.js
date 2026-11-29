@@ -3906,6 +3906,24 @@ const selakoTigreRainhaDaLagoa = {
     actions: [{ name: "Corpo a Corpo", text: "Mordida x2 +26 (3d10+18, 17/x3)." }]
 };
 
+// Versão de guardião das Ilhas Antigas, elevada pela tabela solo do livro.
+const mareUrticante = {
+    ...enxameDeAguasVivas,
+    id: "mare-urticante",
+    name: "Maré Urticante",
+    regionalVariantOf: enxameDeAguasVivas.id,
+    challengeRating: 8,
+    role: "solo",
+    roleSource: "adaptacao-nd",
+    source: { book: "Masmorra de Práxis" },
+    description: [
+        "Uma maré inteira de águas-vivas sobe das frondes e cobre o canal de uma margem à outra.",
+        "Adaptação de Enxame de Águas-vivas, Ameaças de Arton p. 319: ND 8, PV 320, Defesa 33, Fortitude 15, Reflexos 21, Vontade 8 e enxame 4d6+19 perfuração mais 4d6+21 ácido."
+    ],
+    stats: { ...enxameDeAguasVivas.stats, hitPoints: 320, defense: 33, fortitude: 15, reflex: 21, will: 8 },
+    actions: [{ name: "Enxame", text: "4d6+19 perfuração mais 4d6+21 ácido." }]
+};
+
 export const animalCreatures = [
     ...divineAspects.filter(aspect => aspect.type === "animal"),
     carcaju, mamute, ursoDasNeves,
@@ -3925,5 +3943,5 @@ export const animalCreatures = [
     ursoDasCavernas, ursoPanda, ursoPardo, armentoDeBurafontes,
     bandoDeDeinonicos, burafonte, deinonico, enxameDeGaliGali,
     galiGali, grandeBattham, raagoran, reiTirano, reiTiranoArquipelago,
-    tuntram, lulaRainhaDoRecife, selakoTigreRainhaDaLagoa
+    tuntram, lulaRainhaDoRecife, selakoTigreRainhaDaLagoa, mareUrticante
 ];

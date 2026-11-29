@@ -10723,6 +10723,53 @@ const elfoDoMarSenhorDoArco = {
     ]
 };
 
+// Versão de guardião das Ilhas Antigas, reduzida de ND 10 para ND 8.
+const elfoDoMarPastorDasFrondes = {
+    ...elfoDoMarDruida,
+    id: "elfo-do-mar-pastor-das-frondes",
+    name: "Pastor das Frondes",
+    regionalVariantOf: elfoDoMarDruida.id,
+    challengeRating: 8,
+    role: "solo",
+    roleSource: "adaptacao-nd",
+    source: { book: "Masmorra de Práxis" },
+    description: [
+        "O velho pastor das algas conduz as frondes como um rebanho, sempre com o canceronte ao lado.",
+        "Adaptação de Elfo-do-Mar Druida, Ameaças de Arton p. 317: ND 8, PV 320, Defesa 33, Fortitude 12, Reflexos 19, Vontade 23, druida do Oceano de 8º nível e CD 28."
+    ],
+    stats: {
+        ...elfoDoMarDruida.stats,
+        initiative: 13,
+        perception: 14,
+        defense: 33,
+        fortitude: 12,
+        reflex: 19,
+        will: 23,
+        hitPoints: 320,
+        manaPoints: 43
+    },
+    actions: [
+        { name: "Corpo a Corpo", text: "Arpão +19 (1d10+1d12+16, x3)." },
+        { name: "À Distância", text: "Arpão +21 (1d10+23, x3)." }
+    ],
+    abilities: elfoDoMarDruida.abilities.map((ability) => {
+        if (ability.name === "Forma Animal") {
+            return { ...ability, text: ability.text.replaceAll("+26 (2d6+28)", "+23 (2d6+24)") };
+        }
+        if (ability.name === "Magias") {
+            return { ...ability, text: "Como um druida do Oceano de 8º nível (CD 28)." };
+        }
+        if (ability.name === "Curar Ferimentos") {
+            return { ...ability, text: ability.text.replace("10d8+10", "9d8+9"), cost: "8 PM" };
+        }
+        if (ability.name === "Despedaçar") {
+            return { ...ability, text: ability.text.replace("5d8+10", "4d8+8"), cost: "7 PM" };
+        }
+        return ability;
+    }),
+    skillsText: "Adestramento +14, Cura +14, Religião +14, Sobrevivência +14 (+16 embaixo d’água)."
+};
+
 const irukanjin = {
     "id": "irukanjin",
     "name": "Irukanjin",
@@ -12642,7 +12689,8 @@ export const humanoidCreatures = [
     minotauroDaManada, minotauroChefeDaManada, ogroFurioso, keylor,
     protetorRefem,
     nagahMisticaAmeacasDeArton, nagahEncantadora, nagahDormente, hynneDormente, nagahDefensor, nagahRetalhador, nagahSacerdotisa, sszzaazitaCelebrante,
-    elfoDoMarPescador, elfoDoMarChefe, elfoDoMarDruida, elfoDoMarSenhorDoArco, irukanjin,
+    elfoDoMarPescador, elfoDoMarChefe, elfoDoMarDruida, elfoDoMarSenhorDoArco,
+    elfoDoMarPastorDasFrondes, irukanjin,
     raposaBucaneira, bufaloPaladinoDeBullton, corujaDruida,
     // Manuais, Livro Básico e Ameaças de Arton
     orcCombatant, orcEnfraquecido, orcChief, ogre, ogreBasic,
