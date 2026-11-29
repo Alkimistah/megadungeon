@@ -138,7 +138,7 @@ test("o mapa de O Sono da Dragoa-Rainha descreve o alvo em uma frase", () => {
 });
 
 test("Tempestades Eternas ainda sorteia alvos de fora da ilha e a escolta da origem", () => {
-  const currentSeed = "iceberg-2413";
+  const currentSeed = "iceberg-5413";
   const worldDraft = createArchipelagoState(profileWithoutSaltAndBones, createRng(currentSeed)).getSnapshot();
   const context = createMissionGenerationContext({ currentSeed, profile: profileWithoutSaltAndBones, worldDraft });
   const mission = generateMissionOffers(context).find(offer => offer.themeId === "storm" && offer.category === "specialHunt");

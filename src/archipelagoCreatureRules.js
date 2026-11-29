@@ -12,9 +12,9 @@ const islandCreatures = {
   storm: ["lagarto-eletrico", "tempestade-de-lagartos", "hipogrifo-abissal", "lacedon",
     "serpe-ancia", "anciao-das-rochas", "grifo-celestial", "agua-viva-gigante", "harpia-saqueadora",
     "coruja-gigante"],
-  floating: ["grifo", "grifo-celestial", "serpe-ancia", "gargula", "gargula-livro-basico",
-    "gargula-assassina", "harpia-saqueadora", "abelha-grifo", "manticora", "manticora-ameacas-de-arton",
-    "anciao-das-rochas", "defensor-rochoso"],
+  floating: ["grifo", "pteros-ceifador", "pteros-do-ceu-infinito", "serpe", "hipogrifo", "grifilho", "quimera",
+    "gargula", "gargula-livro-basico", "gargula-assassina", "harpia-saqueadora", "abelha-grifo", "manticora",
+    "manticora-ameacas-de-arton", "anciao-das-rochas", "defensor-rochoso"],
   "pirate-held": ["pirata", "bando-pirata", "capitao-pirata", "imediato", "galokk-capanga",
     "ogro-cacador", "capitao-baluarte", "chefe-bandido", "gnoll-filibusteiro", "capanga-minotauro",
     "harpia-saqueadora", "tengu-bandoleiro"],
@@ -175,7 +175,10 @@ const existingOriginByCreatureId = new Map([
   ["gnoll-filibusteiro", "ship-graveyard"],
   // Saíram do elenco quando os guardiões ganharam versões próprias.
   ["fantasma", "mist"],
-  ["amalgama-esqueleto", "ship-graveyard"]
+  ["amalgama-esqueleto", "ship-graveyard"],
+  // Já tinham origem antes de entrar no elenco da Flutuante
+  ["serpe", "cyclopean-ruins"],
+  ["hipogrifo", "sacred"]
 ]);
 
 function findCreatureOriginThemeId(creatureId) {
