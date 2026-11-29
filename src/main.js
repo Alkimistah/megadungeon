@@ -1323,16 +1323,20 @@ function bindEvents() {
     }
   });
 
-  const showTreasureLoadError = () => {
-    document.getElementById("treasureLoadError")?.remove();
+  const showLoadError = (id, message) => {
+    document.getElementById(id)?.remove();
     const notice = document.createElement("p");
-    notice.id = "treasureLoadError";
+    notice.id = id;
     notice.setAttribute("role", "alert");
-    notice.textContent = "Não foi possível carregar os tesouros. Verifique a conexão e tente de novo.";
+    notice.textContent = message;
     notice.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1000;margin:0;padding:10px 14px;max-width:90vw;border-radius:8px;background:var(--surface-alt,#222);color:var(--text,#fff);border:1px solid currentColor;";
     document.body.append(notice);
     setTimeout(() => notice.remove(), 6000);
   };
+  const showTreasureLoadError = () =>
+    showLoadError("treasureLoadError", "Não foi possível carregar os tesouros. Verifique a conexão e tente de novo.");
+  const showCityLoadError = () =>
+    showLoadError("cityLoadError", "Não foi possível carregar o guia da cidade. Verifique a conexão e tente de novo.");
 
   elements.treasureButton.addEventListener("click", async () => {
     try {
@@ -1405,6 +1409,7 @@ function bindEvents() {
         openPraxisDialog(elements.praxisDialog);
       } catch (error) {
         console.error("Falha ao carregar o guia da cidade de Práxis", error);
+        showCityLoadError();
       }
     });
   });

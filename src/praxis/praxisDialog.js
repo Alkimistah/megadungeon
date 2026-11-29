@@ -126,7 +126,6 @@ export function openPraxisDialog(dialog) {
   const list = el("div", "praxis-area-list");
   const detail = el("section", "praxis-area-detail");
   detail.setAttribute("aria-live", "polite");
-  const buttons = [];
   let selected = null;
 
   const selectArea = (areaId) => {
@@ -148,7 +147,6 @@ export function openPraxisDialog(dialog) {
     button.dataset.area = area.id;
     button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => selectArea(area.id));
-    buttons.push(button);
     list.append(button);
     for (const spot of area.hotspots) {
       const hotspot = el("button", "praxis-hotspot");
