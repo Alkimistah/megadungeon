@@ -494,7 +494,7 @@ function renderMissionCard(mission, {
   return card;
 }
 
-function renderMissionRunContent(mission, onComplete, context = null, profile = null, onAdjustProgress = null, rewardExpanded = false, onToggleReward = null, unknownPaths = false) {
+function renderMissionRunContent(mission, { onComplete, context = null, profile = null, onAdjustProgress = null, rewardExpanded = false, onToggleReward = null, unknownPaths = false } = {}) {
   if (context?.kind === "node") {
     tacticalEncounterSession.activate(`node:${context.node.id}`);
     return renderIntegratedMission(mission, context.node, onComplete, onAdjustProgress);
@@ -675,13 +675,21 @@ export function createMissionDialogController({
       return;
     }
 
-    contentElement.appendChild(renderMissionRunContent(mission, (completedMissionId) => {
-      onMarkCompleted(completedMissionId);
-      renderMissionRun(completedMissionId);
-    }, runContext || getMissionContext(mission), getProfile(), (missionId, delta, eventKey) => {
-      onAdjustProgress?.(missionId, delta, eventKey);
-      renderMissionRun(missionId);
-    }, expandedRewardIds.has(mission.id), (missionId) => toggleReward(missionId, () => renderMissionRun(missionId)), Boolean(getUnknownPaths())));
+    contentElement.appendChild(renderMissionRunContent(mission, {
+      onComplete: (completedMissionId) => {
+        onMarkCompleted(completedMissionId);
+        renderMissionRun(completedMissionId);
+      },
+      context: runContext || getMissionContext(mission),
+      profile: getProfile(),
+      onAdjustProgress: (missionId, delta, eventKey) => {
+        onAdjustProgress?.(missionId, delta, eventKey);
+        renderMissionRun(missionId);
+      },
+      rewardExpanded: expandedRewardIds.has(mission.id),
+      onToggleReward: (missionId) => toggleReward(missionId, () => renderMissionRun(missionId)),
+      unknownPaths: Boolean(getUnknownPaths())
+    }));
   }
 
   function openSelection() {
