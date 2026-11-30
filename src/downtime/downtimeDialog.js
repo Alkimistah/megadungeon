@@ -90,7 +90,12 @@ function formatTs(value) {
 
 function remainingWeeksText(weeks) {
   const left = 4 - weeks;
-  return `Restam ${left} semana${left > 1 ? "s" : ""}`;
+  return left === 1 ? "Resta 1 semana" : `Restam ${left} semanas`;
+}
+
+function remainingWeeksHint(weeks) {
+  const pronoun = 4 - weeks === 1 ? "usá-la" : "usá-las";
+  return `${remainingWeeksText(weeks)}: volte ao início para ${pronoun} em outro trabalho.`;
 }
 
 function buildSeg(name, options, value, onSelect) {
@@ -807,7 +812,7 @@ export function openDowntimeDialog(dialog) {
       body.append(card);
       if (w.weeks < 4) {
         body.append(
-          el("p", "downtime-sug", `${remainingWeeksText(w.weeks)}: volte ao início para usá-las em outro trabalho.`),
+          el("p", "downtime-sug", remainingWeeksHint(w.weeks)),
         );
       }
       const summaryText = summarizeWork({ mode: "sustenance", weeks: w.weeks, skill: w.skill.trim(), total });
@@ -841,7 +846,7 @@ export function openDowntimeDialog(dialog) {
     body.append(card);
     if (w.kind !== "superior" && w.weeks < 4) {
       body.append(
-        el("p", "downtime-sug", `${remainingWeeksText(w.weeks)}: volte ao início para usá-las em outro trabalho.`),
+        el("p", "downtime-sug", remainingWeeksHint(w.weeks)),
       );
     }
     const { box } = buildSummaryBlock(() => summaryText);

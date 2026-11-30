@@ -136,6 +136,10 @@ try {
 
     const workResultText = squash(await dialog.locator(".downtime-result").innerText());
     assert(workResultText.includes("T$ 11"), `esperado total de T$ 11, veio: ${workResultText}`);
+    const remainingText = squash(await dialog.innerText());
+    assert(remainingText.includes("Resta 1 semana: volte ao início para usá-la em outro trabalho."),
+      `esperado "Resta 1 semana ... usá-la" no singular, veio: ${remainingText}`);
+    assert(!remainingText.includes("Restam 1 semana"), 'não deveria aparecer "Restam 1 semana"');
     await checkNoSecrets("sustento-resultado");
     await shot("sustento-resultado");
 
