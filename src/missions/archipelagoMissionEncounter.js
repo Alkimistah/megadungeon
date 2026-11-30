@@ -1,7 +1,8 @@
-import { calculateCombatND, roundToQuarter } from "../challenge.js";
+import { calculateCombatND } from "../challenge.js";
 import { getCreatureOriginIds, getCreatureOriginThemeId, getIslandCreatureIds } from "../archipelagoCreatureRules.js";
 import { getAutomaticCreatureCatalog, getCreatureById } from "../creatureCatalog/index.js";
 import { resolveNodeEncounter } from "../encounterResolver.js";
+import { getHuntChallengeLimit } from "./huntChallenge.js";
 import { archipelagoEcologyContexts } from "../floorProfiles/archipelago21to30.js";
 
 function isIslandHunt(mission) {
@@ -91,7 +92,7 @@ function buildHuntEncounter(mission, profile) {
     : Number(objective.challenge) || 0;
   const target = { id: objective.targetId, challengeRating: targetChallenge };
   const floorChallenge = profile?.missionRules?.rewardChallengeByFloor?.[mission.destination.floor];
-  const limit = roundToQuarter((Number(floorChallenge) || targetChallenge) + 1);
+  const limit = getHuntChallengeLimit(Number(floorChallenge) || targetChallenge);
 
   const localIds = new Set(getIslandCreatureIds(mission.themeId));
   // Alvo fora do lugar nunca vem escoltado pela fauna local.

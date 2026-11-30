@@ -3,6 +3,7 @@ import { getAutomaticCreatureCatalog, getCreatureById, isAutomaticCreature } fro
 import { getIslandCreatureIds, getOutOfPlaceCreatureIds } from "../archipelagoCreatureRules.js";
 import { createRng, pick, pickWeighted, randomInt } from "../random.js";
 import { getArchipelagoMissionTheme } from "./archipelagoMissionThemes.js";
+import { getHuntChallengeWindow } from "./huntChallenge.js";
 import { DEFAULT_CATEGORY_WEIGHTS, DEFAULT_ISSUER_WEIGHTS, DIFFICULTY_MULTIPLIERS, MISSION_CATEGORIES } from "./missionTables.js";
 import { calculateMissionReward } from "./missionRewards.js";
 import { getMissionFloors, validateMission } from "./missionValidator.js";
@@ -94,8 +95,9 @@ function getPreferredCreatureCandidates(candidates, profile, floor, categoryId) 
   if (!candidates.length) return candidates;
 
   const targetChallenge = getRewardChallengeByFloor(profile, floor);
-  const minimumChallenge = Math.max(0.25, targetChallenge - (categoryId === "specialHunt" ? 0.5 : 1));
-  const maximumChallenge = Math.max(targetChallenge, targetChallenge + (categoryId === "specialHunt" ? 1 : 0.5));
+  const huntWindow = categoryId === "specialHunt" ? getHuntChallengeWindow(targetChallenge) : null;
+  const minimumChallenge = huntWindow ? huntWindow.minimum : Math.max(0.25, targetChallenge - 1);
+  const maximumChallenge = huntWindow ? huntWindow.maximum : Math.max(targetChallenge, targetChallenge + 0.5);
   const preferred = candidates.filter((creature) =>
     creature.challengeRating >= minimumChallenge
     && creature.challengeRating <= maximumChallenge
@@ -134,7 +136,9 @@ function getCreatureTarget(profile, floor, rng, categoryId) {
     || [];
   const allowedIds = creatureRuleIds.length ? creatureRuleIds : missionTargetIds;
   const maximumChallenge = missionTargetIds.length && !creatureRuleIds.length
-    ? Math.max(1, getRewardChallengeByFloor(profile, floor) + (categoryId === "specialHunt" ? 1 : 0))
+    ? Math.max(1, categoryId === "specialHunt"
+      ? getHuntChallengeWindow(getRewardChallengeByFloor(profile, floor)).maximum
+      : getRewardChallengeByFloor(profile, floor))
     : 10;
   let candidates = allowedIds
     .map((id) => getCreatureById(id))
@@ -184,8 +188,7 @@ function getHuntCandidates(ids, profile, floor) {
     .filter((creature) => creature && isAutomaticCreature(creature, profile) &&
       typeof creature.challengeRating === "number");
   const targetChallenge = getRewardChallengeByFloor(profile, floor);
-  const minimumChallenge = Math.max(0.25, targetChallenge - 0.5);
-  const maximumChallenge = targetChallenge + 1;
+  const { minimum: minimumChallenge, maximum: maximumChallenge } = getHuntChallengeWindow(targetChallenge);
   const preferred = candidates.filter((creature) =>
     creature.challengeRating >= minimumChallenge && creature.challengeRating <= maximumChallenge);
 
