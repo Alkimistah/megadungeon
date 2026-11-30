@@ -143,14 +143,49 @@ export async function packPlayerScene(playerScene) {
   return encodeBase64Url(bytes);
 }
 
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
 function isGridSide(value) {
   return Number.isInteger(value) && value >= 1 && value <= MAX_GRID_SIDE;
 }
 
+function isValidIndices(indices, cellCount) {
+  return Array.isArray(indices)
+    && indices.every((index) => Number.isInteger(index) && index >= 0 && index < cellCount);
+}
+
+function isValidFeature(feature, cellCount) {
+  return isPlainObject(feature)
+    && typeof feature.type === "string" && feature.type.length > 0
+    && isValidIndices(feature.indices, cellCount);
+}
+
+function isValidMarker(marker, cellCount) {
+  return isPlainObject(marker)
+    && typeof marker.type === "string" && marker.type.length > 0
+    && (marker.label === undefined || typeof marker.label === "string")
+    && (marker.pieceId !== undefined
+      ? typeof marker.pieceId === "string" && marker.pieceId.length > 0
+      : isValidIndices(marker.indices, cellCount));
+}
+
+function isValidNamedEffect(entry) {
+  return isPlainObject(entry)
+    && typeof entry.name === "string"
+    && (entry.effect === undefined || typeof entry.effect === "string");
+}
+
+function isValidInfo(info) {
+  if (info === null || info === undefined) return true;
+  return isValidNamedEffect(info)
+    && (info.features === undefined
+      || (Array.isArray(info.features) && info.features.every(isValidNamedEffect)));
+}
+
 function isValidPiece(piece, width, height) {
-  return Boolean(piece)
-    && typeof piece === "object"
-    && !Array.isArray(piece)
+  return isPlainObject(piece)
     && typeof piece.id === "string"
     && typeof piece.name === "string"
     && typeof piece.glyph === "string"
@@ -163,15 +198,20 @@ function isValidPiece(piece, width, height) {
 }
 
 function isValidPlayerScene(data) {
-  return isGridSide(data.width)
-    && isGridSide(data.height)
-    && Array.isArray(data.terrain)
-    && data.terrain.length === data.width * data.height
+  if (!isGridSide(data.width) || !isGridSide(data.height)) return false;
+  const cellCount = data.width * data.height;
+  return Array.isArray(data.terrain)
+    && data.terrain.length === cellCount
     && data.terrain.every((cell) => typeof cell === "string" && cell.length > 0)
-    && (data.terrainBase === undefined || (Array.isArray(data.terrainBase) && data.terrainBase.length === data.width * data.height))
-    && Array.isArray(data.features)
-    && Array.isArray(data.markers)
-    && Array.isArray(data.climate)
+    && (data.terrainBase === undefined || (
+      Array.isArray(data.terrainBase)
+      && data.terrainBase.length === cellCount
+      && data.terrainBase.every((cell) => cell === null || typeof cell === "string")
+    ))
+    && Array.isArray(data.features) && data.features.every((feature) => isValidFeature(feature, cellCount))
+    && Array.isArray(data.markers) && data.markers.every((marker) => isValidMarker(marker, cellCount))
+    && Array.isArray(data.climate) && data.climate.every(isValidNamedEffect)
+    && isValidInfo(data.info)
     && Array.isArray(data.pieces)
     && data.pieces.every((piece) => isValidPiece(piece, data.width, data.height));
 }

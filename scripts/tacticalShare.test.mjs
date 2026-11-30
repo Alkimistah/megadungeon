@@ -232,6 +232,43 @@ test("unpackPlayerScene rejeita código inválido, versão desconhecida e terrai
   );
 });
 
+test("unpackPlayerScene rejeita payloads adulterados em subestruturas e bordas da grade", async () => {
+  const base = {
+    v: 1,
+    width: 4,
+    height: 4,
+    terrain: Array(16).fill("floor"),
+    features: [],
+    markers: [],
+    climate: [],
+    info: { name: "Floresta", effect: "Mata.", features: [] },
+    pieces: []
+  };
+
+  const invalidPayloads = [
+    { ...base, width: 65, terrain: Array(65 * 4).fill("floor") },
+    { ...base, terrainBase: ["advantage"] },
+    { ...base, terrainBase: Array(16).fill(123) },
+    { ...base, features: [null] },
+    { ...base, features: [{ type: "tree", indices: [99] }] },
+    { ...base, markers: [null] },
+    { ...base, markers: [{ type: "objective" }] },
+    { ...base, climate: [123] },
+    { ...base, info: "x" },
+    { ...base, info: { name: "Floresta", features: [null] } },
+    { ...base, pieces: [{ id: "enemy-1", name: "Inimigo 1", glyph: "I1", side: "enemy", kind: "enemy", x: 3, y: 0, width: 2, height: 1 }] },
+    { ...base, pieces: [{ id: "enemy-1", name: "Inimigo 1", glyph: "I1", side: "enemy", kind: "enemy", x: 1.5, y: 0, width: 1, height: 1 }] }
+  ];
+
+  for (const payload of invalidPayloads) {
+    const code = await packPlayerScene(payload);
+    await assert.rejects(
+      () => unpackPlayerScene(code),
+      { message: "Não foi possível ler este mapa. Confira se o código foi copiado inteiro." }
+    );
+  }
+});
+
 test("buildPlayerLink e readPlayerCode tratam código e link com #mapa=", () => {
   const link = buildPlayerLink("ABC_123", { origin: "https://x", pathname: "/megadungeon/" });
   assert.equal(link, "https://x/megadungeon/#mapa=ABC_123");
