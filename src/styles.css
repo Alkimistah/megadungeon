@@ -4499,6 +4499,15 @@ details.mission-run-guidance p {
   color: #ecdfc4;
 }
 
+/* A ficha da criatura usa --border/--header-border como cor de texto; na paleta bronze elas são
+   escuras demais para o fundo, então o título, o ND e os rótulos usam o destaque bronze. */
+#manualEncounterDialog.is-home-tool .creature-sheet-header h3,
+#manualEncounterDialog.is-home-tool .creature-sheet-header span,
+#manualEncounterDialog.is-home-tool .sheet-line strong,
+#manualEncounterDialog.is-home-tool .sheet-ability-line strong {
+  color: #b48a4e;
+}
+
 #treasureDialog.is-home-tool .hidden-environment-notice,
 #manualEncounterDialog.is-home-tool .hidden-environment-notice {
   background: rgba(33, 27, 21, 0.6);

@@ -115,6 +115,12 @@ async function checkQuickTools(page, viewport) {
   await page.locator("#manualEncounterForm button[type=submit]").first().click();
   await page.waitForTimeout(500);
   assert((await page.locator("#manualEncounterResult").innerText()).trim().length > 40, "encontro avulso nao gerou resultado");
+  // A ficha usa --border/--header-border como cor de texto; na paleta bronze elas sao escuras demais.
+  const sheetAccent = "rgb(180, 138, 78)";
+  for (const selector of ["#manualEncounterResult .creature-sheet-header h3", "#manualEncounterResult .sheet-line strong"]) {
+    const color = await page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
+    assert(color === sheetAccent, `cor de ${selector} na tela inicial: ${color}`);
+  }
   await shot(page, viewport, "ferramentas-encontro");
   await page.locator("#manualEncounterClose").click();
   assert(await page.locator("#rangeDialog").evaluate((el) => el.open), "fechar o encontro nao deve fechar a tela inicial");
