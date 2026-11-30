@@ -91,6 +91,14 @@ try {
 
     const rewardCards = dialog.locator(".downtime-result-card");
     assert((await rewardCards.count()) === 3, `esperados 3 cartoes de recompensa, vieram ${await rewardCards.count()}`);
+    const rollHereBtns = dialog.getByRole("button", { name: "Rolar aqui" });
+    const rollHereCount = await rollHereBtns.count();
+    if (rollHereCount > 0) {
+      await rollHereBtns.last().click();
+      await dialog.locator(".downtime-treasure-summary").last().waitFor();
+      const updatedSummary = squash(await dialog.locator("#downtimeSummaryText").innerText());
+      assert(!updatedSummary.includes("(T$ 0)"), `resumo nao deveria mostrar (T$ 0): ${updatedSummary}`);
+    }
     const summaryText = squash(await dialog.locator("#downtimeSummaryText").innerText());
     assert(summaryText.length > 0, "resumo da busca nao deveria estar vazio");
     await checkNoSecrets("busca-resultado");
@@ -136,6 +144,27 @@ try {
     await dialog.getByRole("button", { name: "Trabalho" }).click();
     await dialog.getByRole("button", { name: "Continuar" }).click();
     await dialog.getByRole("button", { name: "Fabricar" }).click();
+
+    // Testa "Outro (digitar nome e preço)" habilitando "Continuar" durante a digitação e limpeza de passed ao mudar semanas.
+    const itemSelect = dialog.locator("select").first();
+    await itemSelect.selectOption("-1");
+    const continueCraftBtn = dialog.getByRole("button", { name: "Continuar" });
+    assert(await continueCraftBtn.isDisabled(), '"Continuar" deveria estar desabilitado sem preco customizado');
+    await dialog.getByRole("textbox", { name: "Nome" }).fill("Alabarda de teste");
+    await dialog.getByLabel("Preço (T$)").fill("50");
+    assert(!(await continueCraftBtn.isDisabled()), '"Continuar" deveria habilitar ao digitar preco valido');
+    await dialog.locator('[data-seg="ww"] button[data-v="4"]').click();
+    await continueCraftBtn.click();
+    await dialog.locator('[data-seg="wp"] button[data-v="4"]').click();
+    await dialog.getByRole("button", { name: "Voltar" }).click();
+    await dialog.locator('[data-seg="ww"] button[data-v="2"]').click();
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    assert(
+      await dialog.getByRole("button", { name: "Ver resultado" }).isDisabled(),
+      '"Ver resultado" deveria estar desabilitado apos mudar semanas',
+    );
+    await dialog.getByRole("button", { name: "Voltar" }).click();
+
     await dialog.locator('[data-seg="wk"] button[data-v="superior"]').click();
     await dialog.getByLabel(/Melhorar um item que o personagem já tem/i).check();
     await shot("superior-config");

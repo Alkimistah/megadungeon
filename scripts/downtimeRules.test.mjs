@@ -205,6 +205,9 @@ test("craftPlan e craftOutcome: casos do LB e regras de TC", () => {
     materialUsedTc: 94,
     itemRuined: false,
   });
+  assert.throws(() => craftOutcome(cons, { passed: -1 }), RangeError);
+  assert.throws(() => craftOutcome(cons, { passed: 3 }), RangeError);
+  assert.throws(() => craftOutcome(cons, { passed: 1.5 }), RangeError);
 
   // Sucesso parcial sem arredondamento duplo (T$ 1 em 4 semanas, 3 sucessos -> 10 TC)
   const comum4Sem = craftPlan({

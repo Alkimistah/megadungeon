@@ -2,7 +2,7 @@ import { assetUrl } from "../assetUrl.js";
 import { createRandomSeed, createRng } from "../random.js";
 import { rollBatch } from "../treasure/treasureBatch.js";
 import { CRAFT_ITEMS } from "./craftCatalog.js";
-import { entryText, rollQuestConsequences, summarizeQuest, treasureRequest } from "./downtimeQuest.js";
+import { entryText, rollQuestConsequences, treasureRequest } from "./downtimeQuest.js";
 import {
   ATTRIBUTES,
   T20_SKILLS,
@@ -466,6 +466,7 @@ export function openDowntimeDialog(dialog) {
         w.mode,
         (val) => {
           w.mode = val;
+          w.passed = null;
           render();
         },
       ),
@@ -493,6 +494,7 @@ export function openDowntimeDialog(dialog) {
           w.weeks,
           (val) => {
             w.weeks = Number(val);
+            w.passed = null;
             render();
           },
         ),
@@ -518,6 +520,7 @@ export function openDowntimeDialog(dialog) {
         w.kind,
         (val) => {
           w.kind = val;
+          w.passed = null;
           if (val !== "superior") w.existing = false;
           const want = val === "consumable" ? "consumable" : "common";
           if (w.itemIndex !== -1 && CRAFT_ITEMS[w.itemIndex]?.kind !== want) {
@@ -553,6 +556,45 @@ export function openDowntimeDialog(dialog) {
     });
     body.append(buildField("Item", itemSelect));
 
+    const calc = el("div", "downtime-calc");
+    const continueBtn = makeBtn("Continuar", "is-primary", () => go("w2"));
+
+    const updateCraftPreview = () => {
+      const info = computeCraftDetails(w);
+      calc.replaceChildren();
+      if (info.valid) {
+        const { plan } = info;
+        calc.append(
+          "CD ",
+          el("strong", "", String(plan.dc)),
+          ` · ${plan.tests} teste${plan.tests > 1 ? "s" : ""} (${w.kind === "superior" ? "um para o mês" : "um por semana"})`,
+          document.createElement("br"),
+        );
+        if (w.kind === "superior") {
+          calc.append("Preço do item: ", el("strong", "", formatTs(plan.itemPrice)), " · ");
+        }
+        const diffNote = w.existing && w.kind === "superior" ? " da diferença" : " do preço";
+        calc.append(
+          `Matéria-prima ${w.kind === "superior" ? "" : "por unidade "}(1/3${diffNote}): `,
+          el("strong", "", formatMoney(plan.unitMaterialTc)),
+        );
+        if (w.kind !== "superior") {
+          const totalUnits = plan.perTest * plan.tests;
+          calc.append(
+            document.createElement("br"),
+            "Se todas as semanas passarem: ",
+            el("strong", "", `${totalUnits} unidade${totalUnits > 1 ? "s" : ""}`),
+            ", material total ",
+            el("strong", "", formatMoney(plan.blockMaterialTc)),
+          );
+        }
+      } else {
+        calc.textContent = "Informe um preço válido maior que zero para calcular CD e matéria-prima.";
+      }
+      continueBtn.disabled = !info.valid;
+      renderStrip();
+    };
+
     if (w.itemIndex === -1) {
       const row = el("div", "downtime-row2");
       const nameInput = document.createElement("input");
@@ -567,9 +609,9 @@ export function openDowntimeDialog(dialog) {
       priceInput.min = "0.1";
       priceInput.step = "any";
       priceInput.value = w.custom.price;
-      priceInput.addEventListener("change", () => {
+      priceInput.addEventListener("input", () => {
         w.custom.price = priceInput.value;
-        render();
+        updateCraftPreview();
       });
       row.append(buildField("Nome", nameInput), buildField("Preço (T$)", priceInput));
       body.append(row);
@@ -599,6 +641,7 @@ export function openDowntimeDialog(dialog) {
           w.existing,
           (checked) => {
             w.existing = checked;
+            w.passed = null;
             if (w.existing && w.improvements <= w.existingImprovements) {
               w.improvements = w.existingImprovements + 1;
             }
@@ -655,6 +698,7 @@ export function openDowntimeDialog(dialog) {
           w.weeks,
           (val) => {
             w.weeks = Number(val);
+            w.passed = null;
             render();
           },
         ),
@@ -675,45 +719,12 @@ export function openDowntimeDialog(dialog) {
       );
     }
 
-    const info = computeCraftDetails(w);
-    const calc = el("div", "downtime-calc");
-    if (info.valid) {
-      const { plan } = info;
-      calc.append(
-        "CD ",
-        el("strong", "", String(plan.dc)),
-        ` · ${plan.tests} teste${plan.tests > 1 ? "s" : ""} (${w.kind === "superior" ? "um para o mês" : "um por semana"})`,
-        document.createElement("br"),
-      );
-      if (w.kind === "superior") {
-        calc.append("Preço do item: ", el("strong", "", formatTs(plan.itemPrice)), " · ");
-      }
-      const diffNote = w.existing && w.kind === "superior" ? " da diferença" : " do preço";
-      calc.append(
-        `Matéria-prima ${w.kind === "superior" ? "" : "por unidade "}(1/3${diffNote}): `,
-        el("strong", "", formatMoney(plan.unitMaterialTc)),
-      );
-      if (w.kind !== "superior") {
-        const totalUnits = plan.perTest * plan.tests;
-        calc.append(
-          document.createElement("br"),
-          "Se todas as semanas passarem: ",
-          el("strong", "", `${totalUnits} unidade${totalUnits > 1 ? "s" : ""}`),
-          ", material total ",
-          el("strong", "", formatMoney(plan.blockMaterialTc)),
-        );
-      }
-    } else {
-      calc.textContent = "Informe um preço válido maior que zero para calcular CD e matéria-prima.";
-    }
+    updateCraftPreview();
     body.append(calc);
     body.append(el("p", "downtime-note", "Itens mágicos ficam fora desta ferramenta: a regra fica com o mestre."));
 
     const actions = el("div", "downtime-actions");
-    actions.append(
-      makeBtn("Voltar", "", () => go("start")),
-      makeBtn("Continuar", "is-primary", () => go("w2"), !info.valid),
-    );
+    actions.append(makeBtn("Voltar", "", () => go("start")), continueBtn);
     body.append(actions);
   }
 
@@ -964,20 +975,22 @@ export function openDowntimeDialog(dialog) {
 
   function buildQuestSummaryText() {
     const q = S.quest;
-    let text = summarizeQuest({
-      level: S.level,
-      bold: q.bold,
-      description: q.desc.trim(),
-      skills: [q.p1, q.p2, q.third],
-      successes: q.ok,
-      entries: q.rolls,
-    });
-    for (const [idx, totalLabel] of q.treasureTotals.entries()) {
-      const entry = q.rolls[idx];
-      if (!entry) continue;
-      text = text.replace(`${entry.title}.`, `${entry.title} (${totalLabel}).`);
-    }
-    return text;
+    const third = q.third;
+    const thirdText = typeof third === "string" ? third : `${third.roll} ${third.skill}`;
+    const dc = questDc(S.level, q.bold);
+    const desc = q.desc.trim();
+    const descPart = desc ? ` (${desc})` : "";
+    const plural = q.ok === 1 ? "" : "s";
+    const shorts =
+      q.rolls
+        .map((entry, idx) => {
+          if (entry.type === "treasure" && q.treasureTotals.has(idx)) {
+            return `${entry.title} (${q.treasureTotals.get(idx)}).`;
+          }
+          return entryText(entry).short;
+        })
+        .join(" ") || "Nada acontece.";
+    return `${q.bold ? "Busca ousada" : "Busca"}${descPart} — ${q.p1}, ${q.p2}, ${thirdText}; CD ${dc}: ${q.ok} sucesso${plural}. ${shorts}`;
   }
 
   function renderQuestResult() {
@@ -1010,13 +1023,21 @@ export function openDowntimeDialog(dialog) {
         const rollBtn = makeBtn("Rolar aqui", "is-small", async () => {
           rollBtn.disabled = true;
           try {
-            const { renderSummary } = await import("../treasure/treasureDialog.js");
+            const [{ renderSummary }, { summarizeGains }] = await Promise.all([
+              import("../treasure/treasureDialog.js"),
+              import("../treasure/treasureSummary.js"),
+            ]);
             const batch = rollBatch([treasureRequest(entry.level, entry.columns)], createRng(createRandomSeed()));
             const gains = batch.flatMap((g) => g.treasures.flatMap((t) => t.states.flatMap((s) => s.gains)));
             const containerBox = el("div", "downtime-treasure-summary");
             renderSummary(containerBox, gains);
-            const grandTotal = Number(containerBox.dataset.grandTotal ?? 0);
-            q.treasureTotals.set(idx, formatTs(grandTotal));
+            const summary = summarizeGains(gains);
+            const parts = [];
+            if (summary.grandTotal > 0) parts.push(formatTs(summary.grandTotal));
+            if (summary.items.length > 0) {
+              parts.push(summary.items.map((it) => (it.quantity > 1 ? `${it.quantity}× ${it.name}` : it.name)).join(", "));
+            }
+            q.treasureTotals.set(idx, parts.length > 0 ? parts.join("; ") : "nenhum");
             treasureBox.replaceChildren(containerBox);
             summarySpan.textContent = buildQuestSummaryText();
           } catch (error) {

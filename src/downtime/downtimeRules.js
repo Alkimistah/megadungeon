@@ -261,6 +261,9 @@ export function craftPlan({
 /** Resultado da fabricação após os testes. */
 export function craftOutcome(plan, { passed, existing = false, failedBy5 = false }) {
   const passedCount = typeof passed === "boolean" ? (passed ? plan.tests : 0) : Number(passed);
+  if (!Number.isInteger(passedCount) || passedCount < 0 || passedCount > plan.tests) {
+    throw new RangeError(`Número de testes aprovados inválido: ${passed}`);
+  }
   const made = passedCount * plan.perTest;
   const failedWeeks = plan.tests - passedCount;
   let materialUsedTc = 0;
