@@ -1,5 +1,7 @@
+import { assetUrl } from "./assetUrl.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { cellName, columnName } from "./tacticalShare.js";
+import { openExportDialog } from "./tacticalShareDialog.js";
 import {
   TACTICAL_FEATURE_LABELS,
   TACTICAL_MARKER_GLYPHS,
@@ -450,6 +452,28 @@ function createTacticalEnvironmentPanel(tacticalMap, addControl) {
   return panel;
 }
 
+function createExportButton(tacticalMap, state) {
+  const button = createElement("button", "icon-button tactical-share-export");
+  button.type = "button";
+  button.setAttribute("aria-label", "Exportar para os jogadores");
+  button.title = "Exportar para os jogadores";
+
+  const icon = document.createElement("img");
+  icon.src = assetUrl("/assets/icons/lucide--upload.svg");
+  icon.alt = "";
+  button.appendChild(icon);
+
+  button.addEventListener("click", () => {
+    openExportDialog({
+      tacticalMap,
+      pieces: state?.pieces ?? readScene(tacticalMap).pieces,
+      trigger: button
+    });
+  });
+
+  return button;
+}
+
 export function openTacticalMapFullscreen(tacticalMap, { state } = {}) {
   if (!tacticalMap) return;
   const overlay = createElement("dialog", "tactical-fullscreen tactical-map-fullscreen");
@@ -483,9 +507,12 @@ export function openTacticalMapFullscreen(tacticalMap, { state } = {}) {
     overlay.remove();
   });
 
+  const headerActions = createElement("div", "tactical-map-actions");
+  headerActions.appendChild(createExportButton(tacticalMap, state));
+  headerActions.appendChild(createButton("Fechar", "extended-action is-compact", close));
+
   header.appendChild(title);
-  appendClimate(header, tacticalMap);
-  header.appendChild(createButton("Fechar", "extended-action is-compact", close));
+  header.appendChild(headerActions);
   panel.appendChild(header);
   if (environmentPanel) content.appendChild(environmentPanel);
   mapColumn.append(board.grid, board.legend);

@@ -31,6 +31,17 @@ Para conferir o autor de cada ícone, consulte a página do ícone em game-icons
 - `streamline-cyber--treasure-chest-open.svg`: © Streamline, <https://www.streamlinehq.com>
 - Licença: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
+### Lucide
+
+Ícones de [Lucide](https://lucide.dev).
+
+- Licença: [ISC](https://lucide.dev/license)
+- Site: <https://lucide.dev>
+
+Arquivos:
+
+- `lucide--upload.svg`
+
 ### Origem a confirmar
 
 O PO vai confirmar a origem e a licença destes ícones de `public/assets/icons/`, que o app já usava antes dos créditos acima:
@@ -53,3 +64,12 @@ O PO vai confirmar a origem e a licença destes ícones de `public/assets/icons/
 ## Origem da atribuição
 
 A atribuição segue os conjuntos de ícones como são distribuídos pelo Iconify (<https://icon-sets.iconify.design>).
+
+## Bibliotecas embutidas
+
+### qrcode-generator (Kazuhiko Arase, MIT)
+
+- Arquivo: `src/vendor/qrcode.js` (versão 1.4.4, adaptado apenas no invólucro UMD para ESM)
+- Autor: Kazuhiko Arase
+- Licença: MIT (<http://www.opensource.org/licenses/mit-license.php>)
+- Site: <http://www.d-project.com/>

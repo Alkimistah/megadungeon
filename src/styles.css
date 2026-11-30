@@ -1529,7 +1529,6 @@ button.tactical-piece.is-dragging {
 }
 
 .tactical-selection,
-.tactical-climate,
 .tactical-piece-form-status {
   color: #e8d7be;
   font-size: 12px;
@@ -5575,4 +5574,78 @@ details.mission-run-guidance p {
   font-weight: 700;
   line-height: 1;
   color: #b7ad9a;
+}
+
+.tactical-share-dialog {
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 24px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--header-border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: #fff7e8;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+.tactical-share-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.tactical-share-panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.tactical-share-panel h2 {
+  margin: 0;
+  font-size: 17px;
+  color: #fff7e8;
+}
+
+.tactical-share-qr {
+  justify-self: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.tactical-share-qr img {
+  display: block;
+  width: min(300px, 70vw);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.tactical-share-meta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d6c5ad;
+  text-align: center;
+}
+
+.tactical-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tactical-share-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 13px;
+  color: #d7e5c8;
+  text-align: center;
+}
+
+.tactical-share-status:empty {
+  display: none;
+}
+
+.tactical-share-footer {
+  display: flex;
+  justify-content: flex-end;
 }
