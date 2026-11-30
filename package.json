@@ -9,7 +9,7 @@
     "build:islands": "node scripts/buildIslands.mjs",
     "build:praxis-map": "node scripts/buildPraxisMap.mjs",
     "test:praxis": "node --test scripts/praxisCity.test.mjs",
-    "test:downtime": "node --test scripts/downtimeRules.test.mjs scripts/downtimeCraftCatalog.test.mjs",
+    "test:downtime": "node --test scripts/downtimeRules.test.mjs scripts/downtimeCraftCatalog.test.mjs scripts/downtimeQuest.test.mjs",
     "test:floors-1-10": "node scripts/validateFloors1to10.mjs",
     "test:missions": "node scripts/sampleMissionGeneration.mjs",
     "test:floors-11-20": "node scripts/validateForestMvp.test.mjs",
