@@ -296,14 +296,18 @@
         </div>
 
         <div class="manual-encounter-controls">
-          <label class="manual-encounter-search">
-            Buscar criatura
-            <input id="manualEncounterSearchInput" type="search" autocomplete="off">
-          </label>
-          <label class="manual-encounter-creature">
-            Ficha da criatura
-            <select id="manualEncounterCreatureInput"></select>
-          </label>
+          <div class="manual-encounter-creature-field creature-combobox">
+            <label id="manualEncounterCreatureLabel" for="manualEncounterCreatureInput">Criatura</label>
+            <div class="creature-combobox-box">
+              <span id="manualEncounterCreatureChosen" class="creature-combobox-chosen" tabindex="0" hidden></span>
+              <input id="manualEncounterCreatureInput" type="text" role="combobox" aria-autocomplete="list"
+                aria-expanded="false" aria-controls="manualEncounterCreatureList" autocomplete="off"
+                placeholder="Digite para buscar, ou deixe vazio para sortear pelo orçamento">
+              <button id="manualEncounterCreatureClear" class="creature-combobox-clear" type="button" aria-label="Limpar criatura" hidden>✕</button>
+            </div>
+            <ul id="manualEncounterCreatureList" class="creature-combobox-list" role="listbox" aria-label="Criaturas" hidden></ul>
+            <p id="manualEncounterCreatureHint" class="creature-combobox-hint" role="status"></p>
+          </div>
 
           <details id="manualEncounterFilters" class="manual-encounter-filters">
             <summary>Filtros do catálogo</summary>
@@ -317,7 +321,6 @@
               <label>Livro <select id="manualEncounterBookInput"></select></label>
             </div>
           </details>
-          <p id="manualEncounterCatalogStatus" class="manual-encounter-status" role="status" hidden></p>
 
           <label>
             Orçamento de combate

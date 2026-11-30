@@ -1,5 +1,7 @@
 import { calculateCombatND, formatChallengeRating, isSpecialChallengeRating } from "./challenge.js";
-import { creatureCatalog, formatCreatureCatalogName, getAutomaticCreatureCatalog, getCreatureById } from "./creatureCatalog/index.js";
+import { createCreatureCombobox } from "./creatureCombobox.js";
+import { describeCatalogHint, sortOptions, toOption } from "./creatureComboboxModel.js";
+import { creatureCatalog, getAutomaticCreatureCatalog, getCreatureById } from "./creatureCatalog/index.js";
 import { CONDITIONS, PLACES, TERRAINS } from "./creatureCatalog/ecologyVocabulary.js";
 import { filterManualEncounterCreatures } from "./manualEncounterCatalog.js";
 import { createEncounterCombatPage, getDefaultEncounterItemKey } from "./nodeDialog.js";
@@ -164,12 +166,16 @@ function createManualNode({
   return node;
 }
 
+function matchesComposition(creature, composition) {
+  if (composition === "grupo" && !Number.isFinite(creature.challengeRating)) return false;
+  return !["grupo", "solitaria"].includes(composition) || creature.ecology?.group !== "enxame";
+}
+
 export function createManualEncounterDialogController({
-  catalogStatus,
   challengeInput,
   closeButton,
   compositionInput,
-  creatureInput,
+  creatureCombobox,
   dialogElement,
   filters,
   formElement,
@@ -189,6 +195,10 @@ export function createManualEncounterDialogController({
   // Perfil avulso (ferramentas rápidas da tela inicial): sem sessão ativa.
   let standaloneProfile = null;
   const currentProfile = () => standaloneProfile || getProfile();
+  const combobox = createCreatureCombobox({
+    ...creatureCombobox,
+    onChange: () => syncCatalog()
+  });
 
   function renderResult() {
     resultElement.innerHTML = "";
@@ -215,7 +225,7 @@ export function createManualEncounterDialogController({
     const profile = currentProfile();
     const seed = createRandomSeed();
     const rng = createRng(`manual-${seed}`);
-    const fixedCreature = getCreatureById(creatureInput.value);
+    const fixedCreature = getCreatureById(combobox.value);
     const composition = compositionInput.value;
     const trapMode = fixedCreature ? "none" : trapModeInput.value;
     if (composition && !fixedCreature) {
@@ -259,7 +269,7 @@ export function createManualEncounterDialogController({
 
   function syncSelection() {
     const composition = compositionInput.value;
-    const usesExactCreature = Boolean(creatureInput.value || composition);
+    const usesExactCreature = Boolean(combobox.value || composition);
     for (const control of [challengeInput, trapModeInput]) {
       control.disabled = usesExactCreature;
     }
@@ -268,32 +278,36 @@ export function createManualEncounterDialogController({
   }
 
   function syncCatalog() {
-    const selection = creatureInput.value;
     const activeFilters = Object.fromEntries(Object.entries(filters).map(([key, input]) => [key, input.value]));
+    activeFilters.query = combobox.query;
     const composition = compositionInput.value;
     if (composition === "enxame") activeFilters.group = "enxame";
     matchingCreatures = filterManualEncounterCreatures(activeFilters)
-      .filter(creature => {
-        if (composition === "grupo" && !Number.isFinite(creature.challengeRating)) return false;
-        return !["grupo", "solitaria"].includes(composition) || creature.ecology?.group !== "enxame";
-      });
-    const options = matchingCreatures
-      .map(creature => createOption(creature.id, formatCreatureCatalogName(creature)))
-      .sort((first, second) => first.textContent.localeCompare(second.textContent, "pt-BR"));
-    creatureInput.replaceChildren(createOption("", composition ? "Escolher uma ficha" : "Gerar pelo orçamento"), ...options);
-    if (matchingCreatures.some(creature => creature.id === selection)) creatureInput.value = selection;
-    catalogStatus.hidden = matchingCreatures.length > 0;
-    catalogStatus.textContent = catalogStatus.hidden ? "" : "Nenhuma ficha corresponde aos filtros.";
+      .filter(creature => matchesComposition(creature, composition));
+    const options = sortOptions(matchingCreatures.map(toOption));
+    combobox.setOptions(options);
+    const baseFilters = composition === "enxame" ? { group: "enxame" } : {};
+    const total = filterManualEncounterCreatures(baseFilters)
+      .filter(creature => matchesComposition(creature, composition))
+      .length;
+    const filtersActive = Object.values(filters).some(input => Boolean(input.value));
+    const chosen = combobox.value ? options.find(option => option.id === combobox.value) || null : null;
+    combobox.setHint(describeCatalogHint({
+      chosen,
+      query: combobox.query,
+      count: matchingCreatures.length,
+      total,
+      filtersActive
+    }));
     syncSelection();
   }
 
   populateChallengeOptions(challengeInput);
   populateCatalogFilters(filters);
-  for (const [key, input] of Object.entries(filters)) {
-    input.addEventListener(key === "query" ? "input" : "change", syncCatalog);
+  for (const input of Object.values(filters)) {
+    input.addEventListener("change", syncCatalog);
   }
   compositionInput.addEventListener("change", syncCatalog);
-  creatureInput.addEventListener("change", syncSelection);
   syncCatalog();
   renderResult();
 
@@ -302,6 +316,7 @@ export function createManualEncounterDialogController({
     currentNode = null;
     selectedItemKey = null;
     generationNotice = "";
+    combobox.clear();
     renderResult();
     syncCatalog();
     if (!dialogElement.open) dialogElement.showModal();
@@ -313,6 +328,7 @@ export function createManualEncounterDialogController({
     currentNode = null;
     selectedItemKey = null;
     generationNotice = "";
+    combobox.clear();
     renderResult();
     syncCatalog();
   });

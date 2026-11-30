@@ -28,6 +28,7 @@
     "qa:layout": "node scripts/qaLayout.mjs",
     "qa:range-end": "node scripts/qaRangeEnd.mjs",
     "qa:home": "node scripts/qaHome.mjs",
+    "qa:encounter-search": "node scripts/qaEncounterSearch.mjs",
     "qa:praxis": "node scripts/qaPraxis.mjs",
     "qa:downtime": "node scripts/qaDowntime.mjs",
     "qa:treasure": "node scripts/qaTreasure.mjs",

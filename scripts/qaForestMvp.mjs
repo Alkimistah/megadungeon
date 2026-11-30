@@ -10,6 +10,7 @@ import { formatElapsedTime } from "../src/format.js";
 import { calculateCombatND, getForestChallengeParts } from "../src/challenge.js";
 import { getCreatureUnits } from "../src/encounterCreatureHealth.js";
 import { canRerollNodeCreatures, canRerollNodeEscort, canRerollNodeTrap, resolveNodeEncounter } from "../src/encounterResolver.js";
+import { formatCreatureCatalogName, getCreatureById } from "../src/creatureCatalog/index.js";
 
 const production = process.argv.includes("--production");
 const url = process.env.QA_APP_URL || (production ? "http://localhost:4173/megadungeon/" : "http://localhost:5173/megadungeon/");
@@ -798,7 +799,14 @@ async function creatureHealthFlow() {
   await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
   await manual.locator(".encounter-list-item.is-creature").first().click();
   assert.equal(await manual.getByRole("button", { name: "Adicionar criatura" }).isEnabled(), true);
-  const creature = manual.getByLabel("Ficha da criatura");
+  const creature = manual.getByLabel("Criatura", { exact: true });
+  const clearCreature = manual.getByRole("button", { name: "Limpar criatura" });
+  const pickCreature = async (query, label) => {
+    if (await clearCreature.isVisible()) await clearCreature.click();
+    await creature.focus();
+    await creature.fill(query);
+    await manual.getByRole("option", { name: label }).first().click();
+  };
   const budget = manual.getByLabel("Orçamento de combate");
   const list = manual.locator(".encounter-list-item");
   const detail = manual.locator(".creature-detail-card");
@@ -807,8 +815,8 @@ async function creatureHealthFlow() {
     ["gnoll-filibusteiro", "Ameaças de Arton", 7, 20, 118],
     ["gnoll-filibusteiro-livro-basico", "Livro Básico", 11, 10, 297]
   ]) {
-    await creature.selectOption({ label: `Gnoll Filibusteiro · ${book}` });
-    assert.equal(await creature.inputValue(), id);
+    await pickCreature("Gnoll Filibusteiro", `Gnoll Filibusteiro · ${book}`);
+    assert.equal(await creature.getAttribute("data-creature-id"), id);
     assert.equal(await budget.isEnabled(), false);
     await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
     assert.equal(await list.count(), 1);
@@ -825,7 +833,8 @@ async function creatureHealthFlow() {
     ["orc-mutante-livro-basico", "Livro Básico", 11, 292]
   ]) {
     const label = `Orc Mutante · ${book}`;
-    await creature.selectOption(id);
+    await pickCreature("Orc Mutante", label);
+    assert.equal(await creature.getAttribute("data-creature-id"), id);
     await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
     assert.deepEqual(await list.locator("strong").allTextContents(), [`1 x ${label}`]);
     const text = await detail.innerText();
@@ -851,8 +860,8 @@ async function creatureHealthFlow() {
     ["chefe-bandido-livro-basico", "Chefe Bandido", "Livro Básico", 1, 295]
   ]) {
     const label = `${name} · ${book}`;
-    await creature.selectOption({ label });
-    assert.equal(await creature.inputValue(), id);
+    await pickCreature(name, label);
+    assert.equal(await creature.getAttribute("data-creature-id"), id);
     await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
     assert.deepEqual(await list.locator("strong").allTextContents(), [`1 x ${label}`]);
     const text = await detail.innerText();
@@ -869,7 +878,7 @@ async function creatureHealthFlow() {
     ["Avatar de Kallyadranoch", "Deuses de Arton", 20, "173", /Mordida \+52/]
   ]) {
     const label = `${name} · ${book}`;
-    await creature.selectOption({ label });
+    await pickCreature(name, label);
     await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
     assert.deepEqual(await list.locator("strong").allTextContents(), [`1 x ${label}`]);
     assert.equal(await manual.locator(".encounter-budget").innerText(), `ND do combate: ${nd}`);
@@ -897,12 +906,14 @@ async function creatureHealthFlow() {
     ["gigante-dos-mares", [/Coquetel Praiano/i, /Aguardente:.*Sidra:.*Vinho:/s, /PDF p\. 314/]],
     ["gigante-maximo", [/ND S\+/, /PONTOS DE VIDA\s+Especial \(veja Grande Demais\)/i, /3\.000 PV/, /PDF p\. 316–317/]]
   ]) {
-    await creature.selectOption(id);
+    const entry = getCreatureById(id);
+    await pickCreature(entry.name, formatCreatureCatalogName(entry));
+    assert.equal(await creature.getAttribute("data-creature-id"), id);
     await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
     const text = await detail.innerText();
     for (const pattern of patterns) assert.match(text, pattern, id);
   }
-  await creature.selectOption("");
+  await clearCreature.click();
   assert.equal(await budget.isEnabled(), true);
   await page.close();
 

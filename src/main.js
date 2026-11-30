@@ -61,7 +61,6 @@ const elements = {
   manualEncounterChallengeInput: document.getElementById("manualEncounterChallengeInput"),
   manualEncounterClose: document.getElementById("manualEncounterClose"),
   manualEncounterCreatureTypeInput: document.getElementById("manualEncounterCreatureTypeInput"),
-  manualEncounterCreatureInput: document.getElementById("manualEncounterCreatureInput"),
   manualEncounterDialog: document.getElementById("manualEncounterDialog"),
   manualEncounterForm: document.getElementById("manualEncounterForm"),
   manualEncounterResult: document.getElementById("manualEncounterResult"),
@@ -408,9 +407,14 @@ const mapRenderer = createMapRenderer({
 const manualEncounterDialogController = createManualEncounterDialogController({
   challengeInput: elements.manualEncounterChallengeInput,
   closeButton: elements.manualEncounterClose,
-  creatureInput: elements.manualEncounterCreatureInput,
+  creatureCombobox: {
+    input: document.getElementById("manualEncounterCreatureInput"),
+    list: document.getElementById("manualEncounterCreatureList"),
+    chosen: document.getElementById("manualEncounterCreatureChosen"),
+    clear: document.getElementById("manualEncounterCreatureClear"),
+    hint: document.getElementById("manualEncounterCreatureHint")
+  },
   filters: {
-    query: document.getElementById("manualEncounterSearchInput"),
     terrain: elements.manualEncounterTerrainInput,
     place: document.getElementById("manualEncounterPlaceInput"),
     condition: document.getElementById("manualEncounterConditionInput"),
@@ -419,7 +423,6 @@ const manualEncounterDialogController = createManualEncounterDialogController({
     role: document.getElementById("manualEncounterRoleInput"),
     book: document.getElementById("manualEncounterBookInput")
   },
-  catalogStatus: document.getElementById("manualEncounterCatalogStatus"),
   compositionInput: document.getElementById("manualEncounterCompositionInput"),
   quantityField: document.getElementById("manualEncounterQuantityField"),
   quantityInput: document.getElementById("manualEncounterQuantityInput"),
