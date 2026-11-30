@@ -107,6 +107,11 @@ test("describeCatalogHint gera os textos e kinds exatos da spec", () => {
     describeCatalogHint({ chosen: null, query: "", count: 12, total: 787, filtersActive: true }),
     { text: "Sorteio pelo orçamento entre 12 fichas (com os filtros do catálogo).", kind: "info" }
   );
+
+  assert.deepEqual(
+    describeCatalogHint({ chosen: null, query: "", count: 1, total: 787, filtersActive: true }),
+    { text: "Sorteio pelo orçamento entre 1 ficha (com os filtros do catálogo).", kind: "info" }
+  );
 });
 
 test("variantes preservam o rótulo com nome do livro e livros sem sigla usam o próprio nome", () => {

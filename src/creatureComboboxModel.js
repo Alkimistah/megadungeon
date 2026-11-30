@@ -112,7 +112,7 @@ export function describeCatalogHint({ chosen, query, count, total, filtersActive
   const displayedCount = count === total ? total : count;
   const filterSuffix = filtersActive ? " (com os filtros do catálogo)" : "";
   return {
-    text: `Sorteio pelo orçamento entre ${displayedCount} fichas${filterSuffix}.`,
+    text: `Sorteio pelo orçamento entre ${displayedCount} ficha${displayedCount === 1 ? "" : "s"}${filterSuffix}.`,
     kind: "info"
   };
 }
