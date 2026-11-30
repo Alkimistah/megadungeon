@@ -578,3 +578,15 @@ test("coleta agregada preenche os pontos mesmo com terreno bloqueando a primeira
   assert.equal(map.objectiveCount, 3);
   assert.equal(map.scene.markers.filter(marker => marker.type === "objective").length, 3);
 });
+
+test("encontro da caçada guardado é somente leitura", () => {
+  const profile = archipelago21to30Profile;
+  const mission = sampleHunts(300).find(m => createArchipelagoHuntEncounter(m, profile).items.length > 1);
+  assert.ok(mission);
+  const enc = createArchipelagoHuntEncounter(mission, profile);
+  assert.ok(Object.isFrozen(enc));
+  assert.ok(Object.isFrozen(enc.items));
+  assert.ok(Object.isFrozen(enc.items[0]));
+  assert.throws(() => { enc.items[0].quantity = 9; }, TypeError);
+  assert.deepEqual(createArchipelagoHuntEncounter(mission, profile), enc);
+});

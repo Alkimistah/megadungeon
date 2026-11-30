@@ -108,8 +108,10 @@ function buildHuntEncounter(mission, profile) {
     toItem(target.id, objective.targetName || creature?.name || "Alvo marcado", 1, targetChallenge, true),
     ...companions.map(item => toItem(item.creatureId, item.name, item.quantity, item.challengeRating, false))
   ];
-  return {
+  // Somente leitura: o cache devolve sempre este mesmo objeto.
+  items.forEach(item => Object.freeze(item));
+  return Object.freeze({
     challenge: calculateCombatND(items.map(item => ({ challengeRating: item.challenge, quantity: item.quantity }))),
-    items
-  };
+    items: Object.freeze(items)
+  });
 }
