@@ -411,7 +411,7 @@ function addLayer(layers, type, indices, label, id) {
   layers.push({ type, indices, ...(label ? { label } : {}), ...(id ? { id } : {}) });
 }
 
-function buildEnvironmentScene(cells, node, layout, features) {
+function buildEnvironmentScene(cells, node, layout, features, forestLayout) {
   const terrain = cells.flat().map(() => "floor");
   const terrainBase = terrain.map(() => null);
   const paint = (index, type) => {
@@ -424,8 +424,9 @@ function buildEnvironmentScene(cells, node, layout, features) {
   const definitions = node.environment?.terrain?.features || [];
   const submersion = definitions.find(feature =>
     feature.id === "submersion" || hasAnyName([feature.name], ["Personagens submersos"]));
-  const flooded = new Set(submersion?.area ? getZoneIndices(submersion.area) : submersion
-    ? terrain.map((_, index) => index) : []);
+  const flooded = new Set(submersion?.area ? getZoneIndices(submersion.area)
+    : forestLayout?.submergedIndices?.length ? forestLayout.submergedIndices
+      : submersion ? terrain.map((_, index) => index) : []);
   const baseCells = cells.flat();
   const layoutLayers = layout ? layout.zones : [...new Set(baseCells)].map(tile => ({
     tile,
@@ -551,7 +552,7 @@ export function createNodeTacticalMap(node, objectives = node?.missionObjectives
   } else {
     applyTerrain(cells, node, rng, terrainFeatures, forestLayout);
   }
-  const { terrain: sceneTerrain, terrainBase, features, markers } = buildEnvironmentScene(cells, node, layout, terrainFeatures);
+  const { terrain: sceneTerrain, terrainBase, features, markers } = buildEnvironmentScene(cells, node, layout, terrainFeatures, forestLayout);
   if (layout?.landmark) cells[layout.landmark.y][layout.landmark.x] = "mechanism";
   applyLegacyClimate(cells, node, rng);
   const fallback = getFreePositions(cells);

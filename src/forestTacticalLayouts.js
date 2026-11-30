@@ -108,6 +108,14 @@ export function createForestTacticalLayout(node, objectives, { width, height }) 
     }
   }
 
+  const submergedIndices = [];
+  if (terrain.name === "Floresta" && submerged) {
+    paint(4, 10, 8, 13, "deep-water");
+    for (let y = 10; y <= 13; y += 1) {
+      for (let x = 4; x <= 8; x += 1) submergedIndices.push(y * width + x);
+    }
+  }
+
   if (["marsh-bank", "continuous-marsh", "marsh-islets", "mission-flooded-crossing"].includes(id)) {
     paint(0, 0, right, height - 1, "water");
     if (has("Lodaçal")) {
@@ -227,10 +235,15 @@ export function createForestTacticalLayout(node, objectives, { width, height }) 
     : terrain.name === "Pântano" || terrain.name === "Aquático" ? height - 4 : center;
   const partyPositions = [[2, partyY], [3, partyY], [2, partyY + 1], [3, partyY + 1]];
   for (const [x, y] of partyPositions) {
-    // Um alagado sem terra firme começa com o grupo na água.
-    if (!["floor", "water", "deep-water", "swamp", "foliage", "difficult"].includes(cells[y][x])) {
+    if (terrain.name === "Floresta") {
+      cells[y][x] = "floor";
+    } else if (!["floor", "water", "deep-water", "swamp", "foliage", "difficult"].includes(cells[y][x])) {
+      // Um alagado sem terra firme começa com o grupo na água.
       cells[y][x] = submerged ? "deep-water" : "floor";
     }
   }
-  return { id, cells, partyPositions, objectivePositions, trapPositions };
+  return {
+    id, cells, partyPositions, objectivePositions, trapPositions,
+    ...(submergedIndices.length ? { submergedIndices } : {})
+  };
 }

@@ -106,3 +106,49 @@ test("global submersion puts deep water beneath the party", () => {
     assert.equal(map.scene.terrain[piece.y * map.width + piece.x], "deep-water");
   }
 });
+
+function assertLocalSubmersionPool(map) {
+  const deepWater = [];
+  for (let index = 0; index < map.scene.terrain.length; index += 1) {
+    if (map.scene.terrain[index] !== "deep-water") continue;
+    const x = index % map.width;
+    const y = Math.floor(index / map.width);
+    deepWater.push([x, y]);
+    assert.ok(x >= 4 && x <= 8 && y >= 10 && y <= 13, `deep-water fora do poço em (${x}, ${y})`);
+  }
+  assert.ok(deepWater.length >= 1, "poço alagado deve ter pelo menos uma casa deep-water");
+}
+
+test("Floresta com submersão e missão das cinzas mantém a clareira seca e cria poço local", () => {
+  const objectives = [{ missionId: "mission", targetType: "clue", targetName: "cinzas frias em uma clareira" }];
+  for (let i = 0; i < 32; i += 1) {
+    const map = createNodeTacticalMap(node("Floresta", ["Personagens submersos"], null, `forest-mission-${i}`), objectives, options);
+    assert.equal(map.template, "mission-clearing");
+    const marker = map.scene.markers.find(entry => entry.type === "objective");
+    assert.ok(marker, "marcador de objetivo ausente");
+    assert.equal(map.scene.terrain[marker.indices[0]], "clearing");
+    assertLocalSubmersionPool(map);
+  }
+});
+
+test("Floresta com submersão sem missão cria poço local e mantém o grupo em terra firme", () => {
+  for (let i = 0; i < 32; i += 1) {
+    const map = createNodeTacticalMap(node("Floresta", ["Personagens submersos"], null, `forest-pool-${i}`), [], options);
+    assertLocalSubmersionPool(map);
+    const party = map.scene.pieces.filter(piece => piece.kind === "party");
+    assert.equal(party.length, 4);
+    for (const piece of party) {
+      assert.notEqual(map.scene.terrain[piece.y * map.width + piece.x], "deep-water");
+    }
+  }
+});
+
+test("regressão: Aquático submerso inunda todas as 280 casas e Floresta sem submersão não tem deep-water", () => {
+  const aquatic = createNodeTacticalMap(node("Aquático", ["Personagens submersos"], null, "aquatic-full"), [], options);
+  assert.equal(aquatic.scene.terrain.filter(tile => tile === "deep-water").length, 280);
+
+  for (let i = 0; i < 16; i += 1) {
+    const dryForest = createNodeTacticalMap(node("Floresta", [], null, `dry-forest-${i}`), [], options);
+    assert.equal(dryForest.scene.terrain.filter(tile => tile === "deep-water").length, 0);
+  }
+});
