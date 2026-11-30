@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
+import { createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
+import {
+  buildPlayerLink,
+  cellName,
+  columnName,
+  packPlayerScene,
+  readPlayerCode,
+  toPlayerScene,
+  unpackPlayerScene
+} from "../src/tacticalShare.js";
+
+test("columnName e cellName seguem coordenadas de planilha", () => {
+  assert.equal(columnName(0), "A");
+  assert.equal(columnName(19), "T");
+  assert.equal(columnName(25), "Z");
+  assert.equal(columnName(26), "AA");
+  assert.equal(cellName(0, 0), "A1");
+  assert.equal(cellName(19, 13), "T14");
+});
+
+test("toPlayerScene filtra segredos em cena real da Floresta (previa-7)", () => {
+  const node = {
+    id: "previa-7",
+    encounterSeed: "previa-7",
+    environment: {
+      terrain: {
+        name: "Aquático",
+        effect: "Rios e lagos.",
+        features: [{ name: "Água corrente", effect: "Correnteza arrasta 1d6 x 3 m por rodada." }]
+      },
+      climate: [{ name: "Chuva", effect: "Camuflagem leve além de alcance curto e -5 em Percepção para ouvir." }]
+    },
+    resolvedEncounter: {
+      seed: "previa-7",
+      items: [
+        { kind: "creature", creatureId: "lobo-das-cavernas", name: "Lobo-das-Cavernas", quantity: 1, size: "grande" },
+        { kind: "creature", creatureId: "lobo", name: "Lobo", quantity: 2, size: "médio" },
+        { kind: "trap", trapId: "virote", name: "Dardo da margem", count: 1 }
+      ]
+    }
+  };
+
+  const map = createNodeTacticalMap(node, [], { profileId: "forest-11-20" });
+  const { pieces } = createTacticalEncounterSession().openMap("t", map);
+  const largeBefore = pieces.find((piece) => piece.width === 2 && piece.height === 2);
+  assert.ok(largeBefore, "esperava peça 2x2 do Lobo-das-Cavernas na cena real");
+
+  const result = toPlayerScene(map, pieces);
+
+  assert.equal(result.v, 1);
+  assert.equal(result.markers.some((marker) => marker.type === "trap"), false);
+
+  const enemies = result.pieces.filter((piece) => piece.side === "enemy");
+  assert.equal(enemies.length, 3);
+  assert.deepEqual(enemies.map((piece) => piece.name), ["Inimigo 1", "Inimigo 2", "Inimigo 3"]);
+  assert.deepEqual(enemies.map((piece) => piece.glyph), ["I1", "I2", "I3"]);
+
+  const largeAfter = result.pieces.find((piece) => piece.width === 2 && piece.height === 2);
+  assert.ok(largeAfter);
+  assert.equal(largeAfter.x, largeBefore.x);
+  assert.equal(largeAfter.y, largeBefore.y);
+
+  const allies = result.pieces.filter((piece) => piece.side === "ally");
+  assert.equal(allies.length, 4);
+  assert.deepEqual(allies.map((piece) => piece.name), ["Jogador 1", "Jogador 2", "Jogador 3", "Jogador 4"]);
+
+  const serialized = JSON.stringify(result);
+  assert.equal(/Lobo/i.test(serialized), false);
+  assert.equal(/Dardo/i.test(serialized), false);
+});
+
+test("toPlayerScene remove peça ligada a marcador hidden e o próprio marcador", () => {
+  const tacticalMap = {
+    width: 4,
+    height: 4,
+    terrain: { name: "Masmorra", effect: "Pedra úmida.", features: [] },
+    climate: [],
+    scene: {
+      width: 4,
+      height: 4,
+      terrain: Array(16).fill("floor"),
+      features: [],
+      markers: [
+        { type: "hidden", pieceId: "enemy-hidden", label: "Assassino oculto" },
+        { type: "trap", indices: [5], label: "Armadilha de lâmina" }
+      ],
+      pieces: [
+        { id: "party:0", name: "Jogador 1", glyph: "1", side: "ally", kind: "party", x: 0, y: 0, width: 1, height: 1 },
+        { id: "enemy-hidden", name: "Assassino", glyph: "A", side: "enemy", kind: "enemy", x: 2, y: 2, width: 1, height: 1 },
+        { id: "enemy-visible", name: "Goblin", glyph: "G", side: "enemy", kind: "enemy", x: 3, y: 3, width: 1, height: 1 }
+      ],
+      climate: []
+    }
+  };
+
+  const result = toPlayerScene(tacticalMap, tacticalMap.scene.pieces);
+  assert.equal(result.markers.length, 0);
+  assert.equal(result.pieces.length, 2);
+  assert.deepEqual(result.pieces.map((piece) => piece.name), ["Jogador 1", "Inimigo 1"]);
+});
+
+test("toPlayerScene transforma marcador de objetivo com pieceId em 'Alvo da missão'", () => {
+  const tacticalMap = {
+    width: 4,
+    height: 4,
+    terrain: { name: "Floresta", effect: "Mata fechada.", features: [] },
+    climate: [],
+    scene: {
+      width: 4,
+      height: 4,
+      terrain: Array(16).fill("floor"),
+      features: [{ type: "tree", label: "Árvore armadilhada", indices: [1] }],
+      markers: [
+        { type: "objective", pieceId: "boss-1", label: "Dragão Jovem" },
+        { type: "objective", indices: [6], label: "cinzas frias em uma clareira" }
+      ],
+      pieces: [
+        { id: "party:0", name: "Jogador 1", glyph: "1", side: "ally", kind: "party", x: 0, y: 0, width: 1, height: 1 },
+        { id: "boss-1", name: "Dragão Jovem", glyph: "DJ", side: "enemy", kind: "boss", x: 2, y: 2, width: 2, height: 2 }
+      ],
+      climate: []
+    }
+  };
+
+  const result = toPlayerScene(tacticalMap, tacticalMap.scene.pieces);
+  const boss = result.pieces.find((piece) => piece.kind === "boss");
+  assert.equal(boss.name, "Chefe 1");
+  assert.equal(boss.glyph, "C1");
+  assert.deepEqual(result.markers, [
+    { type: "objective", pieceId: boss.id, label: "Alvo da missão" },
+    { type: "objective", indices: [6], label: "cinzas frias em uma clareira" }
+  ]);
+  assert.equal(JSON.stringify(result).includes("Árvore armadilhada"), false);
+  assert.equal(JSON.stringify(result).includes("Dragão"), false);
+});
+
+test("toPlayerScene omite effect e 'Riscos' em mapas de missão", () => {
+  const tacticalMap = {
+    width: 4,
+    height: 4,
+    missionDc: 28,
+    terrain: {
+      name: "Ruínas submersas",
+      effect: "Objetivo: Dragão. Teste central: Percepção CD 28.",
+      features: [
+        { name: "Caçada", effect: "Abater o alvo." },
+        { name: "Riscos", effect: "Fosso oculto; Dardo venenoso" },
+        { name: "Objetivo", effect: "Troféu." }
+      ]
+    },
+    climate: [],
+    scene: {
+      width: 4,
+      height: 4,
+      terrain: Array(16).fill("floor"),
+      features: [],
+      markers: [],
+      pieces: [],
+      climate: []
+    }
+  };
+
+  const result = toPlayerScene(tacticalMap, []);
+  assert.equal(Object.hasOwn(result.info, "effect"), false);
+  assert.equal(result.info.features.some((feature) => feature.name === "Riscos"), false);
+  assert.deepEqual(result.info.features.map((feature) => feature.name), ["Caçada", "Objetivo"]);
+});
+
+test("packPlayerScene e unpackPlayerScene fazem ida e volta com deepEqual", async () => {
+  const playerScene = {
+    v: 1,
+    width: 4,
+    height: 4,
+    terrain: Array(16).fill("floor"),
+    features: [{ type: "tree", indices: [2, 3] }],
+    markers: [{ type: "objective", indices: [10], label: "cinzas frias em uma clareira" }],
+    climate: [{ name: "Chuva", effect: "Camuflagem leve." }],
+    info: { name: "Floresta", effect: "Mata densa.", features: [] },
+    pieces: [
+      { id: "ally-1", name: "Jogador 1", glyph: "1", side: "ally", kind: "party", x: 0, y: 0, width: 1, height: 1 },
+      { id: "enemy-1", name: "Inimigo 1", glyph: "I1", side: "enemy", kind: "enemy", x: 2, y: 2, width: 1, height: 1 }
+    ]
+  };
+
+  const code = await packPlayerScene(playerScene);
+  assert.equal(code.includes("="), false);
+  assert.equal(/[+/]/.test(code), false);
+
+  const unpacked = await unpackPlayerScene(code);
+  assert.deepEqual(unpacked, playerScene);
+});
+
+test("unpackPlayerScene rejeita código inválido, versão desconhecida e terrain curto", async () => {
+  await assert.rejects(
+    () => unpackPlayerScene("abc"),
+    { message: "Não foi possível ler este mapa. Confira se o código foi copiado inteiro." }
+  );
+
+  const futureCode = await packPlayerScene({
+    v: 2,
+    width: 2,
+    height: 2,
+    terrain: ["floor", "floor", "floor", "floor"],
+    features: [],
+    markers: [],
+    climate: [],
+    info: null,
+    pieces: []
+  });
+  await assert.rejects(
+    () => unpackPlayerScene(futureCode),
+    { message: "Este mapa foi criado por uma versão mais nova do app. Atualize a página." }
+  );
+
+  const shortTerrainCode = await packPlayerScene({
+    v: 1,
+    width: 4,
+    height: 4,
+    terrain: ["floor", "floor"],
+    features: [],
+    markers: [],
+    climate: [],
+    info: null,
+    pieces: []
+  });
+  await assert.rejects(
+    () => unpackPlayerScene(shortTerrainCode),
+    { message: "Não foi possível ler este mapa. Confira se o código foi copiado inteiro." }
+  );
+});
+
+test("buildPlayerLink e readPlayerCode tratam código e link com #mapa=", () => {
+  const link = buildPlayerLink("ABC_123", { origin: "https://x", pathname: "/megadungeon/" });
+  assert.equal(link, "https://x/megadungeon/#mapa=ABC_123");
+  assert.equal(readPlayerCode("https://x/megadungeon/#mapa=ABC"), "ABC");
+  assert.equal(readPlayerCode("ABC"), "ABC");
+  assert.equal(readPlayerCode(""), null);
+});
