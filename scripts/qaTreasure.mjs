@@ -191,7 +191,7 @@ try {
   const first = rowsLoc.nth(0);
   await first.locator(".treasure-f-kind").selectOption("crystals");
   assert.equal(await first.locator(".treasure-f-color").inputValue(), "azul", "Cor padrão Azul");
-  assert.deepEqual(await first.locator(".treasure-f-color option").allInnerTexts(), ["Azul", "Verde", "Irregular"]);
+  assert.deepEqual(await first.locator(".treasure-f-color option").allInnerTexts(), ["Azul", "Verde 2×", "Verde 5×", "Irregular"]);
   assert.equal(await first.locator(".treasure-f-color").isVisible(), true);
   assert.equal(await first.locator(".treasure-f-nd").isVisible(), true);
   assert.equal(await first.locator(".treasure-f-qty").isVisible(), true);
