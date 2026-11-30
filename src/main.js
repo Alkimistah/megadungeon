@@ -27,6 +27,7 @@ import { createNodeDialogController } from "./nodeDialog.js";
 import { decodeSessionCode, encodeSessionCode } from "./sessionCode.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
 import { clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js";
+import { readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 
 const elements = {
   svg: document.getElementById("map"),
@@ -91,6 +92,7 @@ const elements = {
   quickTreasure: document.getElementById("quickTreasure"),
   quickCity: document.getElementById("quickCity"),
   quickDowntime: document.getElementById("quickDowntime"),
+  quickImportMap: document.getElementById("quickImportMap"),
   rangeConfirm: document.getElementById("rangeConfirm"),
   resumeExpedition: document.getElementById("resumeExpedition"),
   sessionStatus: document.getElementById("sessionStatus"),
@@ -1261,6 +1263,17 @@ function registerServiceWorker() {
   });
 }
 
+function showLoadError(id, message) {
+  document.getElementById(id)?.remove();
+  const notice = document.createElement("p");
+  notice.id = id;
+  notice.setAttribute("role", "alert");
+  notice.textContent = message;
+  notice.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1000;margin:0;padding:10px 14px;max-width:90vw;border-radius:8px;background:var(--surface-alt,#222);color:var(--text,#fff);border:1px solid currentColor;";
+  document.body.append(notice);
+  setTimeout(() => notice.remove(), 6000);
+}
+
 function bindEvents() {
   bindEncounterBookOptions();
 
@@ -1328,22 +1341,14 @@ function bindEvents() {
     }
   });
 
-  const showLoadError = (id, message) => {
-    document.getElementById(id)?.remove();
-    const notice = document.createElement("p");
-    notice.id = id;
-    notice.setAttribute("role", "alert");
-    notice.textContent = message;
-    notice.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1000;margin:0;padding:10px 14px;max-width:90vw;border-radius:8px;background:var(--surface-alt,#222);color:var(--text,#fff);border:1px solid currentColor;";
-    document.body.append(notice);
-    setTimeout(() => notice.remove(), 6000);
-  };
   const showTreasureLoadError = () =>
     showLoadError("treasureLoadError", "Não foi possível carregar os tesouros. Verifique a conexão e tente de novo.");
   const showCityLoadError = () =>
     showLoadError("cityLoadError", "Não foi possível carregar o guia da cidade. Verifique a conexão e tente de novo.");
   const showDowntimeLoadError = () =>
     showLoadError("downtimeLoadError", "Não foi possível carregar o tempo entre aventuras. Verifique a conexão e tente de novo.");
+  const showImportMapLoadError = () =>
+    showLoadError("importMapLoadError", "Não foi possível carregar a importação do mapa. Verifique a conexão e tente de novo.");
 
   elements.treasureButton.addEventListener("click", async () => {
     try {
@@ -1433,6 +1438,18 @@ function bindEvents() {
     });
   });
 
+  elements.quickImportMap.addEventListener("click", () => {
+    void openQuickTool(elements.quickImportMap, async () => {
+      try {
+        const { openImportDialog } = await import("./tacticalShareDialog.js");
+        openImportDialog({ trigger: elements.quickImportMap });
+      } catch (error) {
+        console.error("Falha ao carregar a importação do mapa", error);
+        showImportMapLoadError();
+      }
+    });
+  });
+
   elements.quickEncounter.addEventListener("click", () => {
     void openQuickTool(elements.quickEncounter, async () => {
       manualEncounterDialogController.openStandalone(getFloorRange(getSelectedRangeId()));
@@ -1505,10 +1522,24 @@ function boot() {
   applyFloorRange(activeFloorRange.id);
   generateMap({ startSession: false });
 
-  window.addEventListener("load", () => {
+  window.addEventListener("load", async () => {
     elements.rangeDialog.showModal();
     document.activeElement?.blur();
-    void offerSavedExpedition();
+    const playerCode = readPlayerCode(window.location.hash);
+    if (playerCode) {
+      try {
+        const { openPlayerMap } = await import("./tacticalShareDialog.js");
+        const playerScene = await unpackPlayerScene(playerCode);
+        openPlayerMap(playerScene);
+      } catch (error) {
+        showLoadError(
+          "playerMapLoadError",
+          error?.message || "Não foi possível ler este mapa. Confira se o código foi copiado inteiro."
+        );
+      }
+    } else {
+      void offerSavedExpedition();
+    }
     prefetchTreasureModule();
   });
 }

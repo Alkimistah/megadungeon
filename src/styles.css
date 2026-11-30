@@ -5648,4 +5648,34 @@ details.mission-run-guidance p {
 .tactical-share-footer {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.tactical-share-label {
+  font-size: 13px;
+  color: #d6c5ad;
+}
+
+.tactical-share-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 110px;
+  padding: 8px 10px;
+  border: 1px solid var(--header-border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff7e8;
+  font-family: monospace;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.tactical-share-error {
+  margin: 0;
+  font-size: 13px;
+  color: #ff9b87;
+}
+
+.tactical-share-error:empty {
+  display: none;
 }

@@ -581,11 +581,9 @@ Os mapas existentes dos andares 1 a 30 usam o renderizador compartilhado, inclui
 2. **Corrigido (30/11/2026):** em `placeTacticalEncounterUnits` (`src/tacticalScenePieces.js`), peças maiores que 1×1 passam a testar âncoras `(x − dx, y − dy)` que ainda cobrem a casa marcada antes de recuar para outros candidatos; nos andares 1 a 9 com **Cristais falsos**, o `lobo-das-cavernas` (2×2) voltou a ficar colado ao grupo em 300 de 300 sementes (antes 117 de 300).
 3. Registrar os casos observados em uso real e ajustar as plantas e suas condições de seleção. Depois, avaliar variações para os andares 21 a 30. O mapa tático avulso continua como prioridade baixa.
 
-#### Mapa tático avulso na tela inicial
+#### Mapa para os jogadores
 
-**Prioridade baixa.** Adicionar **Gerar mapa tático** às Ferramentas rápidas. A ferramenta permitiria escolher a faixa de andares, o terreno, o clima, a formação de jogadores e as criaturas por tipo e quantidade. O mestre poderia montar a composição ou usar o gerador de encontros da faixa. A opção **Importar encontro** abriria a grade a partir de um código copiado, com a mesma apresentação e os mesmos controles dos mapas táticos atuais.
-
-Adicionar **Exportar hash** às grades táticas de todos os contextos do app. O código reuniria os dados necessários para reconstruir a cena, incluindo o mapa gerado, o clima e a formação dos tokens com as criaturas e quantidades escolhidas. As fichas completas das criaturas ficariam fora do código. A ferramenta funcionaria a partir da tela inicial sem precisar iniciar uma expedição.
+Implementado em `src/tacticalShare.js`, `src/tacticalShareDialog.js`, `src/vendor/qrcode.js`, `src/tacticalMapRenderer.js` e `src/main.js`. O mestre exporta a cena atual de qualquer grade tática (com nomes genéricos de inimigos e sem armadilhas, criaturas escondidas ou efeitos/riscos de missão) para um QR code, link `#mapa=` ou código comprimido (`deflate-raw` + base64url). O aparelho dos jogadores abre a grade em modo somente-leitura de expedição (sem gravar sessão nem tocar no `localStorage`), por `#mapa=` ou pelo botão **Importar mapa** na tela inicial, permitindo mover, adicionar e remover peças em memória. Todas as grades contam com réguas de coordenadas de tabuleiro (`A1`, `B3`…).
 
 Continuam abertos:
 

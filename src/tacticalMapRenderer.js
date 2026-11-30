@@ -474,8 +474,9 @@ function createExportButton(tacticalMap, state) {
   return button;
 }
 
-export function openTacticalMapFullscreen(tacticalMap, { state } = {}) {
+export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" } = {}) {
   if (!tacticalMap) return;
+  const isPlayers = mode === "players";
   const overlay = createElement("dialog", "tactical-fullscreen tactical-map-fullscreen");
   const panel = createElement("div", "tactical-fullscreen-panel tactical-map-fullscreen-panel");
   const header = createElement("div", "tactical-map-header");
@@ -484,13 +485,15 @@ export function openTacticalMapFullscreen(tacticalMap, { state } = {}) {
   const board = createBoardContents(tacticalMap, state);
   const environmentPanel = createTacticalEnvironmentPanel(tacticalMap, board.addControl);
   content.classList.toggle("has-environment", Boolean(environmentPanel));
-  const title = createElement(
-    "strong",
-    null,
-    `Mapa ${tacticalMap.width}x${tacticalMap.height} | ${tacticalMap.enemyCount} inimigo(s) | ${tacticalMap.trapCount} zona(s) de risco`
-  );
+  const titleText = isPlayers
+    ? `Mapa dos jogadores · A1–${cellName(tacticalMap.width - 1, tacticalMap.height - 1)}`
+    : `Mapa ${tacticalMap.width}x${tacticalMap.height} | ${tacticalMap.enemyCount} inimigo(s) | ${tacticalMap.trapCount} zona(s) de risco`;
+  const title = createElement("strong", null, titleText);
 
   function close() {
+    if (isPlayers && window.location.hash.startsWith("#mapa=")) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
     if (overlay.open) overlay.close();
   }
 
@@ -505,10 +508,13 @@ export function openTacticalMapFullscreen(tacticalMap, { state } = {}) {
   overlay.addEventListener("close", () => {
     board.unsubscribe?.();
     overlay.remove();
+    if (isPlayers && window.location.hash.startsWith("#mapa=")) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
   });
 
   const headerActions = createElement("div", "tactical-map-actions");
-  headerActions.appendChild(createExportButton(tacticalMap, state));
+  if (!isPlayers) headerActions.appendChild(createExportButton(tacticalMap, state));
   headerActions.appendChild(createButton("Fechar", "extended-action is-compact", close));
 
   header.appendChild(title);

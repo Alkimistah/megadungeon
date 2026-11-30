@@ -250,3 +250,7 @@ export function createTacticalEncounterSession() {
 }
 
 export const tacticalEncounterSession = createTacticalEncounterSession();
+
+export function createStandaloneTacticalState(scene, partySize) {
+  return createState(scene, partySize);
+}

@@ -1,5 +1,13 @@
 import qrcode from "./vendor/qrcode.js";
-import { buildPlayerLink, packPlayerScene, toPlayerScene } from "./tacticalShare.js";
+import { createStandaloneTacticalState } from "./tacticalEncounterSession.js";
+import { openTacticalMapFullscreen } from "./tacticalMapRenderer.js";
+import {
+  buildPlayerLink,
+  packPlayerScene,
+  readPlayerCode,
+  toPlayerScene,
+  unpackPlayerScene
+} from "./tacticalShare.js";
 
 const MAX_QR_LINK_LENGTH = 2000;
 const QR_LEVEL_L_THRESHOLD = 1200;
@@ -127,4 +135,88 @@ export async function openExportDialog({ tacticalMap, pieces, trigger } = {}) {
 
   document.body.appendChild(dialog);
   dialog.showModal();
+}
+
+export function openPlayerMap(playerScene) {
+  const tacticalMap = {
+    scene: {
+      width: playerScene.width,
+      height: playerScene.height,
+      terrain: playerScene.terrain,
+      terrainBase: playerScene.terrainBase,
+      features: playerScene.features,
+      markers: playerScene.markers,
+      pieces: playerScene.pieces,
+      climate: playerScene.climate
+    },
+    width: playerScene.width,
+    height: playerScene.height,
+    terrain: playerScene.info,
+    climate: playerScene.climate
+  };
+  const partyCount = playerScene.pieces.filter((piece) => piece.kind === "party").length;
+  const state = createStandaloneTacticalState(tacticalMap.scene, partyCount);
+  openTacticalMapFullscreen(tacticalMap, { state, mode: "players" });
+}
+
+export function openImportDialog({ trigger } = {}) {
+  const dialog = createElement("dialog", "tactical-share-dialog");
+  const panel = createElement("div", "tactical-share-panel");
+  const title = createElement("h2", null, "Importar mapa");
+
+  const label = createElement("label", "tactical-share-label", "Cole o código ou o link recebido:");
+  label.htmlFor = "tacticalImportInput";
+
+  const textarea = createElement("textarea", "tactical-share-textarea");
+  textarea.id = "tacticalImportInput";
+  textarea.rows = 5;
+
+  const errorNode = createElement("p", "tactical-share-error");
+  errorNode.setAttribute("role", "alert");
+
+  function close() {
+    if (dialog.open) dialog.close();
+  }
+
+  let opened = false;
+  const openButton = createActionButton("Abrir mapa", "extended-action is-compact", async () => {
+    const code = readPlayerCode(textarea.value);
+    if (!code) {
+      errorNode.textContent = "Não foi possível ler este mapa. Confira se o código foi copiado inteiro.";
+      return;
+    }
+    try {
+      const playerScene = await unpackPlayerScene(code);
+      opened = true;
+      close();
+      openPlayerMap(playerScene);
+    } catch (error) {
+      errorNode.textContent = error?.message || "Não foi possível ler este mapa. Confira se o código foi copiado inteiro.";
+    }
+  });
+
+  const footer = createElement("div", "tactical-share-footer");
+  footer.append(
+    createActionButton("Cancelar", "extended-action is-compact", close),
+    openButton
+  );
+
+  panel.append(title, label, textarea, errorNode, footer);
+  dialog.appendChild(panel);
+
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) close();
+  });
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (!opened && trigger && typeof trigger.focus === "function") trigger.focus();
+  });
+
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  textarea.focus();
 }

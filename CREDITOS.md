@@ -41,6 +41,7 @@ Para conferir o autor de cada ícone, consulte a página do ícone em game-icons
 Arquivos:
 
 - `lucide--upload.svg`
+- `lucide--download.svg`
 
 ### Origem a confirmar
 
