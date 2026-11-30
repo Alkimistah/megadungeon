@@ -267,7 +267,7 @@ export function craftOutcome(plan, { passed, existing = false, failedBy5 = false
   if (passedCount === plan.tests) {
     materialUsedTc = plan.blockMaterialTc;
   } else if (passedCount > 0) {
-    materialUsedTc = Math.ceil((plan.blockMaterialTc * passedCount) / plan.tests - 1e-9);
+    materialUsedTc = toTc((plan.itemPrice / 3) * plan.perTest * passedCount);
   }
   const itemRuined = Boolean(existing && passedCount === 0 && failedBy5);
   return { made, failedWeeks, materialUsedTc, itemRuined };

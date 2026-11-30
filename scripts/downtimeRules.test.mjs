@@ -205,6 +205,20 @@ test("craftPlan e craftOutcome: casos do LB e regras de TC", () => {
     materialUsedTc: 94,
     itemRuined: false,
   });
+
+  // Sucesso parcial sem arredondamento duplo (T$ 1 em 4 semanas, 3 sucessos -> 10 TC)
+  const comum4Sem = craftPlan({
+    price: 1,
+    kind: "common",
+    complex: false,
+    weeks: 4,
+  });
+  assert.deepEqual(craftOutcome(comum4Sem, { passed: 3, existing: false, failedBy5: false }), {
+    made: 3,
+    failedWeeks: 1,
+    materialUsedTc: 10,
+    itemRuined: false,
+  });
 });
 
 test("ruinLoss calcula perdas e trata nível 1 com 4d6", () => {
