@@ -9,6 +9,7 @@ test('a janela da caçada vai de ND -0,5 até +1', () => {
 
 test('o limite da caçada arredonda para o quarto mais próximo', () => {
   assert.equal(getHuntChallengeLimit(0.25), 1.25);
+  assert.equal(getHuntChallengeLimit(0.5), 1.5);
   assert.equal(getHuntChallengeLimit(2), 3);
   assert.equal(getHuntChallengeLimit(8), 9);
 });

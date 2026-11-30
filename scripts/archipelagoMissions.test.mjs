@@ -588,5 +588,5 @@ test("encontro da caçada guardado é somente leitura", () => {
   assert.ok(Object.isFrozen(enc.items));
   assert.ok(Object.isFrozen(enc.items[0]));
   assert.throws(() => { enc.items[0].quantity = 9; }, TypeError);
-  assert.deepEqual(createArchipelagoHuntEncounter(mission, profile), enc);
+  assert.strictEqual(createArchipelagoHuntEncounter(mission, profile), enc);
 });
