@@ -17,6 +17,7 @@ Arquivos:
 - `game-icons--forest.svg`
 - `game-icons--island.svg`
 - `game-icons--papers.svg`
+- `game-icons--sands-of-time.svg`
 - `game-icons--tied-scroll.svg`
 - `game-icons--treasure-map.svg`
 - `sword-spin.svg` (nome local; ícone do game-icons.net)

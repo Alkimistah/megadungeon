@@ -53,6 +53,7 @@ const elements = {
   treasureButton: document.getElementById("treasureButton"),
   treasureDialog: document.getElementById("treasureDialog"),
   praxisDialog: document.getElementById("praxisDialog"),
+  downtimeDialog: document.getElementById("downtimeDialog"),
   missionClose: document.getElementById("missionClose"),
   missionDialog: document.getElementById("missionDialog"),
   missionDialogContent: document.getElementById("missionDialogContent"),
@@ -90,6 +91,7 @@ const elements = {
   quickEncounter: document.getElementById("quickEncounter"),
   quickTreasure: document.getElementById("quickTreasure"),
   quickCity: document.getElementById("quickCity"),
+  quickDowntime: document.getElementById("quickDowntime"),
   rangeConfirm: document.getElementById("rangeConfirm"),
   resumeExpedition: document.getElementById("resumeExpedition"),
   sessionStatus: document.getElementById("sessionStatus"),
@@ -1337,6 +1339,8 @@ function bindEvents() {
     showLoadError("treasureLoadError", "Não foi possível carregar os tesouros. Verifique a conexão e tente de novo.");
   const showCityLoadError = () =>
     showLoadError("cityLoadError", "Não foi possível carregar o guia da cidade. Verifique a conexão e tente de novo.");
+  const showDowntimeLoadError = () =>
+    showLoadError("downtimeLoadError", "Não foi possível carregar o tempo entre aventuras. Verifique a conexão e tente de novo.");
 
   elements.treasureButton.addEventListener("click", async () => {
     try {
@@ -1378,7 +1382,7 @@ function bindEvents() {
 
   const openQuickTool = (button, open) => {
     return open().finally(() => {
-      const dialogs = [elements.treasureDialog, elements.manualEncounterDialog, elements.praxisDialog];
+      const dialogs = [elements.treasureDialog, elements.manualEncounterDialog, elements.praxisDialog, elements.downtimeDialog];
       const dialog = dialogs.find((item) => item.open);
       if (!dialog) return;
       // Aberta da tela inicial, a ferramenta usa a paleta bronze dela e não o tema da faixa ativa.
@@ -1410,6 +1414,18 @@ function bindEvents() {
       } catch (error) {
         console.error("Falha ao carregar o guia da cidade de Práxis", error);
         showCityLoadError();
+      }
+    });
+  });
+
+  elements.quickDowntime.addEventListener("click", () => {
+    void openQuickTool(elements.quickDowntime, async () => {
+      try {
+        const { openDowntimeDialog } = await import("./downtime/downtimeDialog.js");
+        openDowntimeDialog(elements.downtimeDialog);
+      } catch (error) {
+        console.error("Falha ao carregar o tempo entre aventuras", error);
+        showDowntimeLoadError();
       }
     });
   });

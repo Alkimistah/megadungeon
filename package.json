@@ -29,6 +29,7 @@
     "qa:range-end": "node scripts/qaRangeEnd.mjs",
     "qa:home": "node scripts/qaHome.mjs",
     "qa:praxis": "node scripts/qaPraxis.mjs",
+    "qa:downtime": "node scripts/qaDowntime.mjs",
     "qa:treasure": "node scripts/qaTreasure.mjs",
     "qa:treasure-offline": "node scripts/qaTreasureOffline.mjs",
     "preview": "vite preview --host 0.0.0.0"

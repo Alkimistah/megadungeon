@@ -743,3 +743,17 @@ Se esses sinais aparecerem, a avaliação deve começar com uma prova pequena em
 - manter compatibilidade dos códigos de sessão existentes;
 - não misturar refatoração estrutural com alterações de regras ou balanceamento;
 - executar testes automatizados, build e QA dos fluxos principais a cada extração relevante.
+
+---
+
+## Tempo entre aventuras
+
+Ferramenta rápida da tela inicial (`#quickDowntime` / `#downtimeDialog`), carregada por import dinâmico a partir de `src/downtime/downtimeDialog.js`.
+
+- **Módulos em `src/downtime/`:**
+  - `downtimeRules.js`: regras puras de Treinamento (LB p. 277–278), Busca (CD, Tabela 6-6 e Tabela 6-7, LB p. 278–279), Trabalho/Sustento (LB p. 122), Fabricação (consumíveis, itens comuns e superiores, LB p. 122 e 167), Ruína (Tabela 3-1, LB p. 140), formatação em T$/TC e resumos.
+  - `craftCatalog.js`: catálogo de itens fabricáveis derivados de `BASE_PRICES` e `weapons.json`.
+  - `downtimeQuest.js`: rolagem de recompensas e castigos da busca com ganchos de NPCs e rumores de `PRAXIS_AREAS` (sem segredos) e integração com `treasureBatch`.
+  - `downtimeDialog.js`: modal em etapas com faixa fixa (`.downtime-strip`), rolagem sob demanda de tesouros via `renderSummary` (`treasureDialog.js`) e cópia do resumo.
+- **Sem memória:** nenhum estado do Tempo entre aventuras vai para `localStorage` ou código de sessão. O botão "Voltar ao início" mantém apenas nível, ação e opções da ação em memória, limpando 3ª perícia, sucessos, rolagens e resultado.
+- **Testes e QA:** `npm run test:downtime` e `npm run qa:downtime`.

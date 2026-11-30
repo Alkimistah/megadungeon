@@ -14,6 +14,7 @@ Gerador procedural de exploração e encontros para Tormenta20. Os andares 1 a 1
 - Os mapas táticos das três faixas têm terreno e efeitos em camadas, tokens móveis e contador de deslocamento. É possível ajustar a formação dos jogadores, adicionar invocações aliadas ou inimigas e remover peças durante o encontro.
 - O estado da exploração é exportado como um código de sessão que pode ser copiado e restaurado a qualquer momento, sem conta e sem backend.
 - A tela inicial traz a ferramenta rápida **Cidade de Práxis**, um guia de mesa com mapa, áreas, serviços e rumores da cidade.
+- A tela inicial também traz a ferramenta rápida **Tempo entre aventuras**, para conduzir treinamento, trabalho (sustento e fabricação) e busca entre aventuras.
 - Funciona offline e pode ser instalado como PWA.
 
 ## Desenvolvimento local
