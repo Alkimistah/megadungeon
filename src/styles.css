@@ -5505,3 +5505,74 @@ details.mission-run-guidance p {
     grid-template-columns: 1fr;
   }
 }
+
+.tactical-board-frame {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-rows: 20px auto;
+  align-items: start;
+  width: min(100%, calc(var(--tactical-max-width, 560px) + 22px));
+  justify-self: center;
+}
+
+.tactical-board-frame .tactical-grid {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+}
+
+.tactical-fullscreen-panel .tactical-board-frame {
+  width: min(100%, calc((100vh - 200px) * var(--tactical-fit-ratio, 1.4) + 22px), 942px);
+  justify-self: center;
+}
+
+.tactical-fullscreen-panel .tactical-board-frame .tactical-grid {
+  width: 100%;
+}
+
+.tactical-map-fullscreen-panel .tactical-board-frame {
+  width: min(100%, calc((100vh - 138px) * var(--tactical-fit-ratio, 1.4) + 22px));
+  align-self: center;
+}
+
+.tactical-map-fullscreen-panel .tactical-board-frame .tactical-grid {
+  width: 100%;
+  max-height: calc(100vh - 138px);
+}
+
+.tactical-ruler {
+  display: grid;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tactical-ruler-cols {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 20px;
+  padding-inline: 2px;
+  grid-template-columns: repeat(var(--tactical-width), minmax(0, 1fr));
+}
+
+.tactical-ruler-rows {
+  grid-column: 1;
+  grid-row: 2;
+  width: 22px;
+  height: 100%;
+  padding-block: 2px;
+  grid-template-rows: repeat(var(--tactical-height), minmax(0, 1fr));
+}
+
+.tactical-ruler span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  font-family: Consolas, monospace;
+  font-size: clamp(9px, 1.1vw, 12px);
+  font-weight: 700;
+  line-height: 1;
+  color: #b7ad9a;
+}

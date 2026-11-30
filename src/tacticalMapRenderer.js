@@ -1,4 +1,5 @@
 import { readLegacyTacticalScene } from "./tacticalScene.js";
+import { cellName, columnName } from "./tacticalShare.js";
 import {
   TACTICAL_FEATURE_LABELS,
   TACTICAL_MARKER_GLYPHS,
@@ -136,6 +137,25 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
 }
 
 function renderTacticalGrid(scene, state, updateLegend, updateControls) {
+  const frame = createElement("div", "tactical-board-frame");
+  frame.style.setProperty("--tactical-width", String(scene.width));
+  frame.style.setProperty("--tactical-height", String(scene.height));
+  frame.style.setProperty("--tactical-aspect", `${scene.width} / ${scene.height}`);
+  frame.style.setProperty("--tactical-fit-ratio", String(scene.width / scene.height));
+  frame.style.setProperty("--tactical-max-width", `${scene.width * 40}px`);
+
+  const colsRuler = createElement("div", "tactical-ruler tactical-ruler-cols");
+  colsRuler.setAttribute("aria-hidden", "true");
+  for (let x = 0; x < scene.width; x++) {
+    colsRuler.appendChild(createElement("span", null, columnName(x)));
+  }
+
+  const rowsRuler = createElement("div", "tactical-ruler tactical-ruler-rows");
+  rowsRuler.setAttribute("aria-hidden", "true");
+  for (let y = 0; y < scene.height; y++) {
+    rowsRuler.appendChild(createElement("span", null, String(y + 1)));
+  }
+
   const grid = createElement("div", "tactical-grid");
   grid.setAttribute("role", "group");
   grid.setAttribute("aria-label", "Grade tática");
@@ -149,7 +169,9 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls) {
     const base = scene.terrainBase?.[index] ?? null;
     const tile = createElement("span", `tactical-cell tactical-sprite is-${base ?? type}`);
     if (base) tile.classList.add("has-item", `item-${type}`);
-    tile.title = TACTICAL_TERRAIN_LABELS[type] || type;
+    const x = index % scene.width;
+    const y = Math.floor(index / scene.width);
+    tile.title = `${cellName(x, y)} · ${TACTICAL_TERRAIN_LABELS[type] || type}`;
     tile.classList.add(...getTerrainTileClasses(scene.terrain, scene.width, index, scene.terrainBase));
     if (WATER_TILES.has(type)) {
       const x = index % scene.width;
@@ -254,7 +276,8 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls) {
     if (grid.isConnected) update();
     else unsubscribe();
   });
-  return { grid, unsubscribe };
+  frame.append(colsRuler, rowsRuler, grid);
+  return { grid: frame, unsubscribe };
 }
 
 export function createTacticalGrid(tacticalMap, { state } = {}) {
