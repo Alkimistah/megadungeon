@@ -8,9 +8,9 @@ import { createIslandSector, createIslandSectorCombat } from "../src/archipelago
 const DEFAULT_AREA = { minX: 10, maxX: 19, minY: 0, maxY: 9 };
 const SEEDS = 50;
 
-// Regra: o canto superior esquerdo (x, y) de toda peça inimiga fica a no máximo 1 quadrado
-// de distância da área inicial dos inimigos (o canto de uma peça grande pode ficar um pouco
-// antes da área quando o ponto sorteado fica na borda direita/inferior do mapa).
+// Regra: toda peça inimiga fica na área inicial dos inimigos (o canto superior esquerdo (x, y)
+// pode ficar até max(1, lado - 1) quadrados antes da área quando a casa marcada está na borda
+// esquerda/superior ou +1 após a área).
 // Exceção honesta: se a soma das áreas das peças inimigas passa do total de quadrados da área,
 // nem todas cabem lá dentro e o excedente vai para fora (problema de dados do layout, não do motor); idem se não cabem na grade da área.
 function areaCannotHold(enemies, area) {
@@ -24,7 +24,9 @@ function areaCannotHold(enemies, area) {
 }
 
 function outOfArea(piece, area) {
-  return piece.x < area.minX - 1 || piece.x > area.maxX + 1 || piece.y < area.minY - 1 || piece.y > area.maxY + 1;
+  const minX = area.minX - Math.max(1, piece.width - 1);
+  const minY = area.minY - Math.max(1, piece.height - 1);
+  return piece.x < minX || piece.x > area.maxX + 1 || piece.y < minY || piece.y > area.maxY + 1;
 }
 
 for (const themeId of ["sacred", "cyclopean-ruins"]) {

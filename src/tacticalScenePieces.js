@@ -28,6 +28,18 @@ export function getTacticalPartyPieces(positions) {
   }));
 }
 
+function coveringAnchors(start, unit) {
+  if (!start) return [];
+  const [sx, sy] = start;
+  const anchors = [];
+  for (let dy = 0; dy < unit.height; dy += 1) {
+    for (let dx = 0; dx < unit.width; dx += 1) {
+      anchors.push([sx - dx, sy - dy]);
+    }
+  }
+  return anchors;
+}
+
 export function placeTacticalEncounterUnits(
   units, preferredPositions, fallbackPositions, size, occupiedPieces = [],
   { canOccupy = () => true, canPrefer = canOccupy, strict = false } = {}
@@ -56,7 +68,7 @@ export function placeTacticalEncounterUnits(
       Math.min(start[1], size.height - unit.height)
     ];
     const inBounds = ([x, y]) => x >= 0 && y >= 0 && x + unit.width <= size.width && y + unit.height <= size.height;
-    const valid = [clampedStart, ...candidates].filter(position => position && inBounds(position));
+    const valid = [...coveringAnchors(start, unit), clampedStart, ...candidates].filter(position => position && inBounds(position));
     const findPosition = (accepts, avoidPieces) => valid.find(([x, y]) =>
       fits(x, y, unit.width, unit.height, tile => accepts(tile, unit), avoidPieces));
     const preferred = findPosition(canPrefer, true);

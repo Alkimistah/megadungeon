@@ -557,7 +557,7 @@ function placeThreatFeature(cells, { threat, openPassages, trapCount, rng, hasAd
   return placeTrapZone(cells, center, trapCount, rng);
 }
 
-function createTacticalMap({ encounterNode, floor, rng, sceneEffects = [] }) {
+export function createTacticalMap({ encounterNode, floor, rng, sceneEffects = [] }) {
   if (floor < 1 || floor > 9 || !encounterNode?.resolvedEncounter?.items?.length) return null;
 
   const enemyCount = getEncounterEnemyCount(encounterNode);
