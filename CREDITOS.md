@@ -23,6 +23,14 @@ Arquivos:
 - `sword-spin.svg` (nome local; ícone do game-icons.net)
 - `winged-sword.svg` (nome local; ícone do game-icons.net)
 - `return-arrow.svg` (nome local; ícone do game-icons.net)
+- `boss.svg` (nome local; game-icons `bleeding-eye`)
+- `camp.svg` (nome local; game-icons `camping-tent`)
+- `elite.svg` (nome local; game-icons `sharped-teeth-skull`)
+- `hidden-forest.svg` (nome local; game-icons `circle-forest`)
+- `normal.svg` (nome local; game-icons `death-skull`)
+- `trap.svg` (nome local; game-icons `wolf-trap`)
+- `treasure.svg` (nome local; game-icons `locked-chest`)
+- `unknown.svg` (nome local; game-icons `perspective-dice-six-faces-random`)
 
 Para conferir o autor de cada ícone, consulte a página do ícone em game-icons.net.
 
@@ -50,24 +58,27 @@ Arquivos:
 - `lucide--upload.svg`
 - `lucide--download.svg`
 
-### Origem a confirmar
+### Heroicons
 
-O PO vai confirmar a origem e a licença destes ícones de `public/assets/icons/`, que o app já usava antes dos créditos acima:
+- `close-modal.svg` (nome local; `arrow-top-right-on-square-20-solid`)
+- Autor: Refactoring UI Inc. Licença: [MIT](https://github.com/tailwindlabs/heroicons/blob/master/LICENSE)
 
-- `archipelago-boat.svg`
-- `boss.svg`
-- `camp.svg`
-- `close-modal.svg`
-- `earth-arrow-left.svg`
-- `elite.svg`
-- `expand-down.svg`
-- `expand-up.svg`
-- `hidden-forest.svg`
-- `info.svg`
-- `normal.svg`
-- `trap.svg`
-- `treasure.svg`
-- `unknown.svg`
+### Material Design Icons
+
+- `earth-arrow-left.svg` (nome local; `mdi:earth-arrow-left`)
+- Autor: Pictogrammers. Licença: [Apache 2.0](https://github.com/Templarian/MaterialDesign/blob/master/LICENSE)
+
+### Sargam Icons
+
+- `info.svg` (nome local; `si:info-duotone`)
+- Autor: Abhimanyu Rana. Licença: [MIT](https://github.com/planetabhi/sargam-icons/blob/main/LICENSE.txt)
+
+### Sem fonte externa ou origem não encontrada
+
+- `archipelago-boat.svg`: gerado por IA (Codex) e vetorizado a partir de uma imagem. Não tem fonte externa.
+- `expand-down.svg` e `expand-up.svg`: baixados do Iconify, segundo o PO, mas o desenho não foi encontrado em cerca de 60 conjuntos em 30/11/2026. Podem ter sido editados depois do download.
+
+A origem de cada ícone acima foi confirmada em 30/11/2026, comparando o desenho (caminho `d` do SVG) com os ícones do Iconify.
 
 ## Origem da atribuição
 

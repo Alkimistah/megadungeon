@@ -592,7 +592,7 @@ Continuam abertos:
        - as etiquetas ainda não foram revisadas linha a linha (`reviewed: false` em todas). O PO preferiu "ir como está e ver depois", e uma revisão futura deve ser visual, em cartões;
        - a fase 4 limitou a janela de negação à frase, exigiu evidência forte para confiança alta e retirou o indício fraco de água da análise de conflitos. A regra de dragões usa o subtipo `dragão`;
        - a planilha conferida e as citações ficavam só em `tmp/ecologia/` e foram perdidas na limpeza de 23/11/2026. As etiquetas aplicadas continuam em `ecology.js`. Uma nova rodada deve gravar a planilha em `recursos/ecologia/`. O `review` recusa sobrescrevê-la sem `--force`.
-2. **Origem de ícones a confirmar com o PO.** O `CREDITOS.md` lista numa seção própria os ícones sem origem confirmada: `boss`, `camp`, `elite`, `trap`, `treasure`, `normal`, `unknown`, `hidden-forest`, `archipelago-boat`, `close-modal`, `earth-arrow-left`, `info` e `expand-*`. Se vierem do game-icons.net, passam para a seção Game Icons.
+2. **Origem dos ícones (resolvida em 30/11/2026).** Foram confirmados pelo desenho no Iconify: 8 ícones do game-icons, `close-modal` (Heroicons), `earth-arrow-left` (Material Design Icons) e `info` (Sargam Icons). O `archipelago-boat` foi gerado por IA e não tem fonte. Os `expand-*` não foram encontrados. Tudo está registrado no `CREDITOS.md`.
 3. **Pontos menores, sem urgência:**
    - o `qaLayout.mjs` fixa os rótulos curtos do contador;
    - o `blur()` ao abrir a tela inicial enfraquece o foco inicial para leitores de tela;
