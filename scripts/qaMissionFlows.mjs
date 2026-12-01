@@ -14,6 +14,10 @@ const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const OUTPUT_DIR = resolve("tmp/mission-qa");
 const CDP_ORIGIN = `http://127.0.0.1:${CDP_PORT}`;
 
+// Unica pergunta do navegador esperada nos fluxos: a confirmacao de substituir a expedicao salva (main.js).
+const EXPECTED_NATIVE_DIALOGS = [/^A expedição em andamento \(.+, Andar \d+\) será substituída\. Continuar\?$/];
+const nativeDialogMessages = [];
+
 class CdpClient {
   constructor(webSocketUrl) {
     this.id = 0;
@@ -37,8 +41,9 @@ class CdpClient {
         else resolveCommand(message.result || {});
         return;
       }
-      // A confirmacao de substituicao (Tarefa 4) bloqueia a pagina: aceita.
+      // Perguntas do navegador (confirm/alert) bloqueiam a pagina: aceita, mas registra o texto para conferir no fim.
       if (message.method === "Page.javascriptDialogOpening") {
+        nativeDialogMessages.push(message.params?.message ?? "");
         void this.send("Page.handleJavaScriptDialog", { accept: true });
         return;
       }
@@ -593,5 +598,9 @@ await runSelectedMissionFlow(results, 3);
 await runNodeMissionAndAdvanceFlow(results);
 await runSaveLoadFlow(results);
 await runMobileSelectionSmoke(results);
+
+const unexpectedDialogs = nativeDialogMessages.filter((text) => !EXPECTED_NATIVE_DIALOGS.some((pattern) => pattern.test(text)));
+if (unexpectedDialogs.length) throw new Error(`Perguntas do navegador inesperadas: ${JSON.stringify(unexpectedDialogs)}`);
+results.push(`perguntas do navegador conferidas: ${nativeDialogMessages.length}`);
 
 console.log(`Mission flow QA passed.\n${results.map((result) => `- ${result}`).join("\n")}\nScreenshots: ${OUTPUT_DIR}`);
