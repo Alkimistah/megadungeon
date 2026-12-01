@@ -73,11 +73,16 @@ Arquivos:
 - `info.svg` (nome local; `si:info-duotone`)
 - Autor: Abhimanyu Rana. Licença: [MIT](https://github.com/planetabhi/sargam-icons/blob/main/LICENSE.txt)
 
-### Sem fonte externa ou origem não encontrada
+### Gravity UI
+
+- `expand-down.svg` (nome local; `gravity-ui:arrow-down-from-line`)
+- `expand-up.svg` (nome local; `gravity-ui:arrow-up-from-line`)
+- Autor: YANDEX LLC. Licença: [MIT](https://github.com/gravity-ui/icons/blob/main/LICENSE)
+
+### Sem fonte externa
 
 - `archipelago-boat.svg`: gerado por IA (Codex) e vetorizado a partir de uma imagem. Não tem fonte externa.
 - `islands/*.webp` (24 ícones das ilhas do arquipélago): gerados por IA (Codex). Não têm fonte externa.
-- `expand-down.svg` e `expand-up.svg`: baixados do Iconify, segundo o PO, mas o desenho não foi encontrado em cerca de 60 conjuntos em 30/11/2026. Podem ter sido editados depois do download.
 
 A origem de cada ícone acima foi confirmada em 30/11/2026, comparando o desenho (caminho `d` do SVG) com os ícones do Iconify.
 
