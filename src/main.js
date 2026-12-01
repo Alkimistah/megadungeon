@@ -27,7 +27,7 @@ import { createNodeDialogController } from "./nodeDialog.js";
 import { decodeSessionCode, encodeSessionCode } from "./sessionCode.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
 import { clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js";
-import { readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
+import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 
 const elements = {
   svg: document.getElementById("map"),
@@ -1525,23 +1525,26 @@ function boot() {
   window.addEventListener("load", async () => {
     elements.rangeDialog.showModal();
     document.activeElement?.blur();
-    const playerCode = readPlayerCode(window.location.hash);
-    if (playerCode) {
-      try {
-        const { openPlayerMap } = await import("./tacticalShareDialog.js");
-        const playerScene = await unpackPlayerScene(playerCode);
-        openPlayerMap(playerScene);
-      } catch (error) {
-        showLoadError(
-          "playerMapLoadError",
-          error?.message || "Não foi possível ler este mapa. Confira se o código foi copiado inteiro."
-        );
-      }
-    } else {
-      void offerSavedExpedition();
-    }
+    if (readPlayerCode(window.location.hash)) await openPlayerMapFromHash();
+    else void offerSavedExpedition();
+    // Um segundo link de mapa aberto na mesma aba só muda o hash: abre sem recarregar.
+    window.addEventListener("hashchange", () => {
+      if (readPlayerCode(window.location.hash)) void openPlayerMapFromHash();
+    });
     prefetchTreasureModule();
   });
+}
+
+async function openPlayerMapFromHash() {
+  const playerCode = readPlayerCode(window.location.hash);
+  if (!playerCode) return;
+  try {
+    const { openPlayerMap } = await import("./tacticalShareDialog.js");
+    openPlayerMap(await unpackPlayerScene(playerCode));
+  } catch (error) {
+    console.error("Falha ao abrir o mapa dos jogadores", error);
+    showLoadError("playerMapLoadError", playerMapErrorMessage(error));
+  }
 }
 
 function prefetchTreasureModule() {

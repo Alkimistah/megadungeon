@@ -244,6 +244,11 @@ async function readLimitedText(stream) {
 
 export const PLAYER_MAP_ERRORS = Object.freeze([ERR_OLD_BROWSER, ERR_FUTURE_VERSION, ERR_INVALID_CODE]);
 
+// Só as mensagens da spec chegam ao usuário; qualquer outra falha vira "Não foi possível ler este mapa…".
+export function playerMapErrorMessage(error) {
+  return PLAYER_MAP_ERRORS.includes(error?.message) ? error.message : ERR_INVALID_CODE;
+}
+
 export async function unpackPlayerScene(code) {
   if (typeof DecompressionStream === "undefined") {
     throw new Error(ERR_OLD_BROWSER);

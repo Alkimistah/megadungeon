@@ -322,3 +322,10 @@ test("cena real continua passando depois das validações novas", async () => {
   const scene = await realForestScene();
   assert.deepEqual(await unpackPlayerScene(await packPlayerScene(scene)), scene);
 });
+
+test("só as mensagens da spec chegam ao usuário", async () => {
+  const { playerMapErrorMessage, PLAYER_MAP_ERRORS } = await import("../src/tacticalShare.js");
+  for (const message of PLAYER_MAP_ERRORS) assert.equal(playerMapErrorMessage(new Error(message)), message);
+  assert.equal(playerMapErrorMessage(new TypeError("joins.includes is not a function")), INVALID_MESSAGE);
+  assert.equal(playerMapErrorMessage(undefined), INVALID_MESSAGE);
+});

@@ -6,7 +6,8 @@ import {
   packPlayerScene,
   readPlayerCode,
   toPlayerScene,
-  unpackPlayerScene
+  unpackPlayerScene,
+  playerMapErrorMessage
 } from "./tacticalShare.js";
 
 const MAX_QR_LINK_LENGTH = 2000;
@@ -187,11 +188,11 @@ export function openImportDialog({ trigger } = {}) {
     }
     try {
       const playerScene = await unpackPlayerScene(code);
+      openPlayerMap(playerScene);
       opened = true;
       close();
-      openPlayerMap(playerScene);
     } catch (error) {
-      errorNode.textContent = error?.message || "Não foi possível ler este mapa. Confira se o código foi copiado inteiro.";
+      errorNode.textContent = playerMapErrorMessage(error);
     }
   });
 

@@ -1529,6 +1529,7 @@ button.tactical-piece.is-dragging {
 }
 
 .tactical-selection,
+.tactical-climate,
 .tactical-piece-form-status {
   color: #e8d7be;
   font-size: 12px;

@@ -1,7 +1,6 @@
 import { assetUrl } from "./assetUrl.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { cellName, columnName } from "./tacticalShare.js";
-import { openExportDialog } from "./tacticalShareDialog.js";
 import {
   TACTICAL_FEATURE_LABELS,
   TACTICAL_MARKER_GLYPHS,
@@ -463,12 +462,25 @@ function createExportButton(tacticalMap, state) {
   icon.alt = "";
   button.appendChild(icon);
 
-  button.addEventListener("click", () => {
-    openExportDialog({
-      tacticalMap,
-      pieces: state?.pieces ?? readScene(tacticalMap).pieces,
-      trigger: button
-    });
+  // O diálogo (e o gerador de QR) só carrega no clique; o botão fica travado enquanto abre.
+  button.addEventListener("click", async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      const { openExportDialog } = await import("./tacticalShareDialog.js");
+      await openExportDialog({
+        tacticalMap,
+        pieces: state?.pieces ?? readScene(tacticalMap).pieces,
+        trigger: button
+      });
+    } catch (error) {
+      console.error("Falha ao exportar o mapa", error);
+      button.title = "Não foi possível exportar este mapa. Tente de novo.";
+      button.setAttribute("aria-label", button.title);
+      button.classList.add("has-error");
+    } finally {
+      button.disabled = false;
+    }
   });
 
   return button;

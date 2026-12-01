@@ -6,6 +6,7 @@ import { createArchipelagoState } from "../src/archipelagoState.js";
 import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
 import { createRng } from "../src/random.js";
 import { encodeSessionCode } from "../src/sessionCode.js";
+import { packPlayerScene, unpackPlayerScene } from "../src/tacticalShare.js";
 
 const url = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const screenshotsDir = path.resolve("tmp/previas/mapa-para-jogadores/qa");
@@ -164,9 +165,12 @@ try {
   const lastCol = String.fromCharCode(65 + gridDims.cols - 1);
   const expectedTitle = `Mapa dos jogadores · A1–${lastCol}${gridDims.rows}`;
 
-  await masterBoard.locator('button[aria-label="Exportar para os jogadores"]').click();
+  // Toque duplo em exportar abre uma única janela.
+  await masterBoard.locator('button[aria-label="Exportar para os jogadores"]').dblclick();
   const shareDialog = masterPage.locator("dialog.tactical-share-dialog[open]");
   await shareDialog.waitFor();
+  await masterPage.waitForTimeout(400);
+  assert.equal(await masterPage.locator("dialog.tactical-share-dialog[open]").count(), 1, "toque duplo abriu mais de uma janela de exportar");
   const playerLink = await shareDialog.getAttribute("data-player-link");
   assert.ok(playerLink && playerLink.includes("#mapa="), "data-player-link ausente ou inválido.");
   const qrSrc = await shareDialog.locator(".tactical-share-qr img").getAttribute("src");
@@ -239,6 +243,37 @@ try {
   await importDialog.waitFor({ state: "hidden" });
 
   await verifyPlayerBoard(homePage, expectedTitle, movedEnemyPos, enemyNames, null);
+
+  // 7. Segundo link na mesma aba (só muda o hash) abre o mapa de novo.
+  await homePage.locator(".tactical-map-fullscreen[open]").getByRole("button", { name: "Fechar", exact: true }).click();
+  await homePage.locator(".tactical-map-fullscreen[open]").waitFor({ state: "hidden" });
+  await homePage.evaluate((mapCode) => { window.location.hash = `mapa=${mapCode}`; }, code);
+  await verifyPlayerBoard(homePage, expectedTitle, movedEnemyPos, enemyNames, null);
+  await homePage.locator(".tactical-map-fullscreen[open]").getByRole("button", { name: "Fechar", exact: true }).click();
+  await homePage.locator(".tactical-map-fullscreen[open]").waitFor({ state: "hidden" });
+
+  // 8. Código com tipo de terreno inválido: erro na própria janela de importar, sem tela quebrada.
+  const broken = await unpackPlayerScene(code);
+  broken.terrain[0] = "constructor";
+  await homePage.locator("#quickImportMap").click();
+  const brokenDialog = homePage.locator("dialog.tactical-share-dialog[open]");
+  await brokenDialog.locator("textarea").fill(await packPlayerScene(broken));
+  await brokenDialog.getByRole("button", { name: "Abrir mapa", exact: true }).click();
+  await homePage.waitForFunction(() => document.querySelector('dialog.tactical-share-dialog[open] [role="alert"]')?.textContent.trim());
+  assert.match(await brokenDialog.locator('[role="alert"]').textContent(), /Não foi possível ler este mapa/);
+  assert.equal(await homePage.locator(".tactical-map-fullscreen[open]").count(), 0);
+  await brokenDialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+
+  // 9. O clima do painel da grade (masmorra e missões) mantém o estilo.
+  const climateStyle = await homePage.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.className = "tactical-climate";
+    document.body.append(probe);
+    const { color, fontSize } = getComputedStyle(probe);
+    probe.remove();
+    return { color, fontSize };
+  });
+  assert.deepEqual(climateStyle, { color: "rgb(232, 215, 190)", fontSize: "12px" }, "estilo de .tactical-climate");
   await homePage.close();
 
   assert.deepEqual(errors, []);
