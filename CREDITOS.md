@@ -76,6 +76,7 @@ Arquivos:
 ### Sem fonte externa ou origem não encontrada
 
 - `archipelago-boat.svg`: gerado por IA (Codex) e vetorizado a partir de uma imagem. Não tem fonte externa.
+- `islands/*.webp` (24 ícones das ilhas do arquipélago): gerados por IA (Codex). Não têm fonte externa.
 - `expand-down.svg` e `expand-up.svg`: baixados do Iconify, segundo o PO, mas o desenho não foi encontrado em cerca de 60 conjuntos em 30/11/2026. Podem ter sido editados depois do download.
 
 A origem de cada ícone acima foi confirmada em 30/11/2026, comparando o desenho (caminho `d` do SVG) com os ícones do Iconify.
