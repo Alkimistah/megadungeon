@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 
 import { chromium } from "@playwright/test";
+import { TIME_TRACKER_LABELS } from "../src/timeTrackerLabels.js";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const SHOT_DIR = ".playwright-mcp/rodape";
@@ -118,14 +119,14 @@ async function checkAtRest(page, viewport) {
 
 // Tempo total visivel (faixa 11-20): forca a exibicao e confere que cabe.
 async function checkTotalVariant(page, viewport) {
-  await page.evaluate(() => {
+  await page.evaluate((labels) => {
     document.getElementById("totalTimeTracker").hidden = false;
     document.getElementById("totalTimeTrackerValue").textContent = "99h 59min";
     document.getElementById("timeTrackerValue").textContent = "99h 59min";
-    // mesmos textos curtos que updateTimeTracker (main.js) usa na faixa 11-20
-    document.getElementById("timeTrackerLabel").textContent = "Desde descanso";
-    document.getElementById("totalTimeTrackerLabel").textContent = "Total (parcial)";
-  });
+    // Mesmos textos curtos que updateTimeTracker (main.js) usa na faixa 11-20, lidos do módulo compartilhado.
+    document.getElementById("timeTrackerLabel").textContent = labels.sinceRestShort;
+    document.getElementById("totalTimeTrackerLabel").textContent = labels.totalPartialShort;
+  }, TIME_TRACKER_LABELS);
   for (const width of [viewport.width, 600]) {
     const wantNames = width >= 640;
     await page.setViewportSize({ width, height: viewport.height });

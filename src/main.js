@@ -1,4 +1,5 @@
 import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
+import { TIME_TRACKER_LABELS } from "./timeTrackerLabels.js";
 import "./styles.css";
 import { assetUrl } from "./assetUrl.js";
 import { createExplorationState } from "./appState.js";
@@ -637,15 +638,15 @@ function updateTimeTracker() {
     : state.getElapsedMinutes();
 
   elements.timeTrackerValue.textContent = formatElapsedTime(elapsedMinutes);
-  const fullLabel = forestExpedition ? "Desde o último descanso" : "Tempo de exploração";
-  elements.timeTrackerLabel.textContent = forestExpedition ? "Desde descanso" : fullLabel;
+  const fullLabel = forestExpedition ? TIME_TRACKER_LABELS.sinceRestFull : TIME_TRACKER_LABELS.exploration;
+  elements.timeTrackerLabel.textContent = forestExpedition ? TIME_TRACKER_LABELS.sinceRestShort : fullLabel;
   elements.timeTrackerLabel.title = fullLabel;
   elements.totalTimeTracker.hidden = !forestExpedition;
   if (!forestExpedition) elements.timeTracker.removeAttribute("aria-label");
   if (forestExpedition) {
     const { totalElapsedMinutes, totalElapsedPartial } = state.getExplorationTime();
-    const fullTotal = totalElapsedPartial ? "Tempo total (parcial)" : "Tempo total de exploração";
-    elements.totalTimeTrackerLabel.textContent = totalElapsedPartial ? "Total (parcial)" : "Total";
+    const fullTotal = totalElapsedPartial ? TIME_TRACKER_LABELS.totalPartialFull : TIME_TRACKER_LABELS.totalFull;
+    elements.totalTimeTrackerLabel.textContent = totalElapsedPartial ? TIME_TRACKER_LABELS.totalPartialShort : TIME_TRACKER_LABELS.totalShort;
     elements.totalTimeTrackerLabel.title = fullTotal;
     elements.totalTimeTracker.title = fullTotal;
     elements.timeTracker.setAttribute("aria-label", `${fullLabel}: ${formatElapsedTime(elapsedMinutes)}. ${fullTotal}: ${formatElapsedTime(totalElapsedMinutes)}`);
