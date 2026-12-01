@@ -1,4 +1,5 @@
 import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
+import { openRangeAdvanceDialog } from "./rangeAdvanceDialog.js";
 import { TIME_TRACKER_LABELS } from "./timeTrackerLabels.js";
 import "./styles.css";
 import { assetUrl } from "./assetUrl.js";
@@ -257,10 +258,27 @@ function getRangeEnd() {
 }
 
 // Mesmo fluxo de uma expedição nova, sem a confirmação de substituição (a faixa anterior já terminou).
+// Antes de começar, a janela de avanço mostra a chave "Caminhos desconhecidos" (decisão do PO, 30/11/2026).
 function advanceToNextRange() {
   const next = getNextFloorRange(activeFloorRange.id);
 
   if (!next) return;
+  if (next.mode === "extended-exploration") {
+    startNextRange(next);
+    return;
+  }
+  openRangeAdvanceDialog({
+    nextName: next.card.name,
+    hint: getUnknownPathsHint(next),
+    unknownPaths: elements.initialUnknownPathsInput.checked,
+    onStart: (unknownPaths) => {
+      elements.initialUnknownPathsInput.checked = unknownPaths;
+      startNextRange(next);
+    }
+  });
+}
+
+function startNextRange(next) {
   autosaveActive = false;
   savedExpedition = null;
   elements.resumeSection.hidden = true;
@@ -1514,7 +1532,11 @@ function startNewExpedition(rangeId) {
 function syncInitialUnknownPathsVisibility() {
   const selectedProfile = getFloorRange(getSelectedRangeId());
   elements.initialUnknownPathsField.hidden = selectedProfile.mode === "extended-exploration";
-  document.getElementById("initialUnknownPathsHint").textContent = selectedProfile.mode === "archipelago"
+  document.getElementById("initialUnknownPathsHint").textContent = getUnknownPathsHint(selectedProfile);
+}
+
+function getUnknownPathsHint(profile) {
+  return profile.mode === "archipelago"
     ? "O tema e os objetivos de cada ilha se revelam ao iniciar a exploração."
     : "A rota de cada andar se revela conforme o grupo avança.";
 }

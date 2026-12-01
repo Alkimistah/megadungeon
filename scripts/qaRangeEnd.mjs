@@ -69,7 +69,8 @@ function archipelagoBossSession() {
     archipelagoState: {
       ...saved,
       visitedFloors: [30],
-      completedFloors: archipelago21to30Profile.floors.filter((floor) => floor >= 21 && floor <= 29),
+      // A ilha 30 (guardião) é concluída pelo resultado da luta desde 23/11; a sessão já vem com ela concluída.
+      completedFloors: archipelago21to30Profile.floors.filter((floor) => floor >= 21 && floor <= 30),
       activeExploration: { floor: 30, resolvedObjectiveIds: boss.objectives.map((objective) => objective.id) },
       daySpent: true
     }
@@ -136,12 +137,27 @@ async function checkFinish(page, resumeAbsentAfterReload = true) {
 async function advanceFlow(page, dialogs, fromProfile, toProfile, toName) {
   await waitForAutosave(page, fromProfile);
   await page.getByRole("button", { name: `Avançar para ${toName}` }).click();
+  // Decisão do PO (30/11/2026): ao avançar, uma janela mostra a chave "Caminhos desconhecidos" antes de começar.
+  const advance = page.locator("dialog.range-advance-dialog[open]");
+  await advance.waitFor();
+  const toggle = advance.getByRole("checkbox", { name: "Caminhos desconhecidos" });
+  const chosen = !(await toggle.isChecked());
+  await toggle.setChecked(chosen);
+  await advance.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await advance.waitFor({ state: "hidden" });
+  assert(await page.locator("#missionDialog[open]").count() === 0, "Cancelar nao deveria iniciar a proxima faixa");
+  await page.getByRole("button", { name: `Avançar para ${toName}` }).click();
+  await advance.waitFor();
+  await advance.getByRole("checkbox", { name: "Caminhos desconhecidos" }).setChecked(chosen);
+  await page.screenshot({ path: `${SHOT_DIR}/avancar-para-${toProfile}.png` });
+  await advance.getByRole("button", { name: `Começar ${toName}`, exact: true }).click();
   await page.locator("#missionDialog").waitFor({ state: "visible" });
   assert(dialogs.length === 0, `Avançar nao deveria pedir confirmacao: ${JSON.stringify(dialogs)}`);
   await page.getByRole("button", { name: "Continuar sem missões" }).click();
   await page.locator("#missionDialog").waitFor({ state: "hidden" });
   const saved = await waitForAutosave(page, toProfile);
   assert(saved.floor === Number(toProfile.match(/(\d+)-/)[1]), `andar inicial salvo: ${saved.floor}`);
+  assert(Boolean(saved.unknownPaths) === chosen, `caminhos desconhecidos salvo: ${saved.unknownPaths}, escolhido: ${chosen}`);
   await page.reload();
   await page.locator("#rangeDialog[open]").waitFor();
   await page.locator("#resumeExpedition").waitFor({ state: "visible" });
@@ -212,8 +228,6 @@ try {
       await page.locator(".archipelago-island").filter({ has: page.locator(".archipelago-island-floor", { hasText: /^30$/ }) }).click();
     });
     await page.locator(".archipelago-dialog[open]").waitFor();
-    assert(await page.getByRole("button", { name: /Encerrar expedição/ }).count() === 0, "Encerrar so deve aparecer apos concluir o boss");
-    await page.getByRole("button", { name: "Concluir boss" }).click();
     assert(await page.getByRole("button", { name: "Encerrar expedição" }).count() >= 1, "Encerrar ausente em 21-30");
     assert(await page.getByRole("button", { name: /Avançar para/ }).count() === 0, "21-30 nao deve oferecer Avancar");
     await page.screenshot({ path: `${SHOT_DIR}/faixa-21-30.png` });
