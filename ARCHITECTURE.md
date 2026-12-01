@@ -585,7 +585,7 @@ Os mapas existentes dos andares 1 a 30 usam o renderizador compartilhado, inclui
 
 Implementado em `src/tacticalShare.js`, `src/tacticalShareDialog.js`, `src/vendor/qrcode.js`, `src/tacticalMapRenderer.js` e `src/main.js`. O mestre exporta a cena atual de qualquer grade tática (com nomes genéricos de inimigos e sem armadilhas, criaturas escondidas ou efeitos/riscos de missão) para um QR code, link `#mapa=` ou código comprimido (`deflate-raw` + base64url). O aparelho dos jogadores abre a **tela dos jogadores** por `#mapa=` (também quando só o hash muda, na mesma aba) ou pelo botão **Importar mapa** da tela inicial. Nessa tela dá para mover, adicionar e remover peças, e tudo fica só na memória: nada de sessão nem de `localStorage`. O importador trata o código como dado não confiável: aceita só tipos de terreno, elementos e peças que o app conhece, até 1 MB descomprimido, e mostra apenas as três mensagens de erro da spec. O gerador de QR é carregado só ao exportar ou importar. Todas as grades contam com réguas de coordenadas de tabuleiro (`A1`, `B3`…).
 
-Continuam abertos:
+Pendências antigas (todas resolvidas ou encerradas em 30/11/2026):
 
 1. **Etiquetas de ecologia (encerrado em 30/11/2026, decisão do PO).** A revisão linha a linha das etiquetas (`reviewed: false` em quase todas) foi substituída por uma medição de uso, em 8.455 encontros de Floresta gerados como na mesa:
    - só 271 das 770 criaturas aparecem, porque cada andar tem a sua lista;
