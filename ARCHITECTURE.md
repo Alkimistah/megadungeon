@@ -587,11 +587,13 @@ Implementado em `src/tacticalShare.js`, `src/tacticalShareDialog.js`, `src/vendo
 
 Continuam abertos:
 
-1. **Ressalvas do PO depois de validar a tarefa 4 (21/11).** Elas ficam fora do plano atual e precisam de uma conversa de design antes:
-   - **Avisos do cadastro de ecologia para a fase 4:**
-       - as etiquetas ainda não foram revisadas linha a linha (`reviewed: false` em todas). O PO preferiu "ir como está e ver depois", e uma revisão futura deve ser visual, em cartões;
-       - a fase 4 limitou a janela de negação à frase, exigiu evidência forte para confiança alta e retirou o indício fraco de água da análise de conflitos. A regra de dragões usa o subtipo `dragão`;
-       - a planilha conferida e as citações ficavam só em `tmp/ecologia/` e foram perdidas na limpeza de 23/11/2026. As etiquetas aplicadas continuam em `ecology.js`. Uma nova rodada deve gravar a planilha em `recursos/ecologia/`. O `review` recusa sobrescrevê-la sem `--force`.
+1. **Etiquetas de ecologia (encerrado em 30/11/2026, decisão do PO).** A revisão linha a linha das etiquetas (`reviewed: false` em quase todas) foi substituída por uma medição de uso, em 8.455 encontros de Floresta gerados como na mesa:
+   - só 271 das 770 criaturas aparecem, porque cada andar tem a sua lista;
+   - das que aparecem, 112 não têm terreno (31% das aparições) e 72 não têm terreno nem lugar (18%);
+   - etiqueta vazia é neutra no sorteio, ou seja, "cabe em qualquer lugar", o que é o comportamento certo para bandidos, gnolls, kobolds e afins;
+   - grupo e raridade estão preenchidos nas 770, e o PO considerou justos os encontros rolados até agora.
+
+   A revisão volta a fazer sentido ao montar as listas das faixas 31+. Nesse caso, ela deve ser visual (cartões, decisões por regra) e gravar a planilha em `recursos/ecologia/`; o `review` recusa sobrescrevê-la sem `--force`. Registro técnico da fase 4, que segue valendo: a janela de negação fica limitada à frase, a confiança alta exige evidência forte, o indício fraco de água saiu da análise de conflitos e a regra de dragões usa o subtipo `dragão`.
 2. **Origem dos ícones (resolvida em 30/11/2026).** Foram confirmados pelo desenho no Iconify: 8 ícones do game-icons, `close-modal` (Heroicons), `earth-arrow-left` (Material Design Icons) e `info` (Sargam Icons). O `archipelago-boat` foi gerado por IA e não tem fonte. Os `expand-*`, cuja origem não foi encontrada, foram trocados pelos equivalentes do Gravity UI (MIT). Tudo está registrado no `CREDITOS.md`.
 3. **Pontos menores (resolvidos em 30/11/2026):**
    - os rótulos do contador de tempo ficam em `src/timeTrackerLabels.js`, usado pelo app e pelo `qaLayout.mjs`;
