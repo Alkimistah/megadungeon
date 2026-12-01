@@ -26,6 +26,13 @@ Arquivos:
 
 Para conferir o autor de cada ícone, consulte a página do ícone em game-icons.net.
 
+### Pinhead Map Icons
+
+Ícones de [Pinhead](https://github.com/waysidemapping/pinhead), de Quincy Morgan.
+
+- Licença: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- `pinhead--town-buildings.svg`
+
 ### Streamline
 
 - `streamline-cyber--treasure-chest-open.svg`: © Streamline, <https://www.streamlinehq.com>
