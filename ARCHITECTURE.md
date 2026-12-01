@@ -593,12 +593,12 @@ Continuam abertos:
        - a fase 4 limitou a janela de negação à frase, exigiu evidência forte para confiança alta e retirou o indício fraco de água da análise de conflitos. A regra de dragões usa o subtipo `dragão`;
        - a planilha conferida e as citações ficavam só em `tmp/ecologia/` e foram perdidas na limpeza de 23/11/2026. As etiquetas aplicadas continuam em `ecology.js`. Uma nova rodada deve gravar a planilha em `recursos/ecologia/`. O `review` recusa sobrescrevê-la sem `--force`.
 2. **Origem dos ícones (resolvida em 30/11/2026).** Foram confirmados pelo desenho no Iconify: 8 ícones do game-icons, `close-modal` (Heroicons), `earth-arrow-left` (Material Design Icons) e `info` (Sargam Icons). O `archipelago-boat` foi gerado por IA e não tem fonte. Os `expand-*`, cuja origem não foi encontrada, foram trocados pelos equivalentes do Gravity UI (MIT). Tudo está registrado no `CREDITOS.md`.
-3. **Pontos menores, sem urgência:**
-   - o `qaLayout.mjs` fixa os rótulos curtos do contador;
-   - o `blur()` ao abrir a tela inicial enfraquece o foco inicial para leitores de tela;
-   - o `qaMissionFlows.mjs` aceita qualquer diálogo sem conferir o texto;
-   - o `openQuickTool` acha o diálogo pelo que estiver aberto;
-   - o Avançar para a 11–20 usa o valor do interruptor de caminhos desconhecidos que ficou na tela inicial, sem perguntar.
+3. **Pontos menores (resolvidos em 30/11/2026):**
+   - os rótulos do contador de tempo ficam em `src/timeTrackerLabels.js`, usado pelo app e pelo `qaLayout.mjs`;
+   - ao abrir, a tela inicial põe o foco no título (`#rangeDialogTitle`, sem contorno), no lugar do `blur()`;
+   - o `qaMissionFlows.mjs` registra e confere o texto de cada `confirm`/`alert`;
+   - o `openQuickTool` recebe o diálogo de cada botão;
+   - "Avançar para <faixa>" abre uma janela (`src/rangeAdvanceDialog.js`) com a chave "Caminhos desconhecidos" antes de começar, por decisão do PO. O `qaRangeEnd.mjs` também deixou de clicar no antigo "Concluir boss", que não existe desde 23/11, e passou a carregar a ilha 30 já concluída.
 
 ---
 
