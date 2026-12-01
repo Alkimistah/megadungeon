@@ -1395,11 +1395,10 @@ function bindEvents() {
   elements.importSessionFile.addEventListener("click", () => elements.sessionFile.click());
   elements.sessionFile.addEventListener("change", importSessionFile);
 
-  const openQuickTool = (button, open) => {
+  // Cada botão informa o próprio diálogo; só ele recebe a paleta da tela inicial.
+  const openQuickTool = (button, dialog, open) => {
     return open().finally(() => {
-      const dialogs = [elements.treasureDialog, elements.manualEncounterDialog, elements.praxisDialog, elements.downtimeDialog];
-      const dialog = dialogs.find((item) => item.open);
-      if (!dialog) return;
+      if (!dialog?.open) return;
       // Aberta da tela inicial, a ferramenta usa a paleta bronze dela e não o tema da faixa ativa.
       dialog.classList.add("is-home-tool");
       dialog.addEventListener("close", () => {
@@ -1410,7 +1409,7 @@ function bindEvents() {
   };
 
   elements.quickTreasure.addEventListener("click", () => {
-    void openQuickTool(elements.quickTreasure, async () => {
+    void openQuickTool(elements.quickTreasure, elements.treasureDialog, async () => {
       try {
         const { openTreasureDialog } = await import("./treasure/treasureDialog.js");
         openTreasureDialog(elements.treasureDialog);
@@ -1422,7 +1421,7 @@ function bindEvents() {
   });
 
   elements.quickCity.addEventListener("click", () => {
-    void openQuickTool(elements.quickCity, async () => {
+    void openQuickTool(elements.quickCity, elements.praxisDialog, async () => {
       try {
         const { openPraxisDialog } = await import("./praxis/praxisDialog.js");
         openPraxisDialog(elements.praxisDialog);
@@ -1434,7 +1433,7 @@ function bindEvents() {
   });
 
   elements.quickDowntime.addEventListener("click", () => {
-    void openQuickTool(elements.quickDowntime, async () => {
+    void openQuickTool(elements.quickDowntime, elements.downtimeDialog, async () => {
       try {
         const { openDowntimeDialog } = await import("./downtime/downtimeDialog.js");
         openDowntimeDialog(elements.downtimeDialog);
@@ -1446,7 +1445,7 @@ function bindEvents() {
   });
 
   elements.quickImportMap.addEventListener("click", () => {
-    void openQuickTool(elements.quickImportMap, async () => {
+    void openQuickTool(elements.quickImportMap, null, async () => {
       try {
         const { openImportDialog } = await import("./tacticalShareDialog.js");
         openImportDialog({ trigger: elements.quickImportMap });
@@ -1458,7 +1457,7 @@ function bindEvents() {
   });
 
   elements.quickEncounter.addEventListener("click", () => {
-    void openQuickTool(elements.quickEncounter, async () => {
+    void openQuickTool(elements.quickEncounter, elements.manualEncounterDialog, async () => {
       manualEncounterDialogController.openStandalone(getFloorRange(getSelectedRangeId()));
     });
   });
