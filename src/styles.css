@@ -5680,3 +5680,8 @@ details.mission-run-guidance p {
 .tactical-share-error:empty {
   display: none;
 }
+
+/* Título da tela inicial recebe o foco ao abrir (leitores de tela), sem contorno visível. */
+#rangeDialogTitle:focus {
+  outline: none;
+}

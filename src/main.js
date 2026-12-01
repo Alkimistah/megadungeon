@@ -285,7 +285,13 @@ async function finishExpedition() {
   selectRange(FLOOR_RANGES[0].id);
   closeOpenDialogs();
   elements.rangeDialog.showModal();
-  document.activeElement?.blur();
+  focusHomeTitle();
+}
+
+// Ao abrir a tela inicial, o foco vai para o título: leitores de tela anunciam a tela e nenhum botão
+// aparece com contorno de foco.
+function focusHomeTitle() {
+  document.getElementById("rangeDialogTitle")?.focus({ preventScroll: true });
 }
 
 function advanceNodeMapFloor() {
@@ -1525,7 +1531,7 @@ function boot() {
 
   window.addEventListener("load", async () => {
     elements.rangeDialog.showModal();
-    document.activeElement?.blur();
+    focusHomeTitle();
     if (readPlayerCode(window.location.hash)) await openPlayerMapFromHash();
     else void offerSavedExpedition();
     // Um segundo link de mapa aberto na mesma aba só muda o hash: abre sem recarregar.

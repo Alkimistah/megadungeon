@@ -33,6 +33,10 @@ async function openHome(browser, viewport) {
 
 async function checkStructure(page) {
   assert((await text(page, "#rangeDialog h1")) === "Mega Dungeon de Práxis", "titulo incorreto");
+  // Acessibilidade: ao abrir, o foco vai para o título (leitores de tela anunciam a tela), sem contorno visível.
+  await page.waitForFunction(() => document.activeElement?.id === "rangeDialogTitle");
+  const titleOutline = await page.locator("#rangeDialogTitle").evaluate((el) => getComputedStyle(el).outlineStyle);
+  assert(titleOutline === "none", `titulo focado nao deveria mostrar contorno: ${titleOutline}`);
   assert((await text(page, "#rangeDialog .home-subtitle")) === "Gerador de aventuras para Tormenta20", "subtitulo incorreto");
   assert((await page.locator("#seedInput").count()) === 0, "#seedInput deveria ter sido removido");
   assert((await page.locator("#floorRangeInput").count()) === 0, "#floorRangeInput deveria ter sido removido");
