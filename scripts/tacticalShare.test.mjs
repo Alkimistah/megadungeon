@@ -276,3 +276,49 @@ test("buildPlayerLink e readPlayerCode tratam código e link com #mapa=", () => 
   assert.equal(readPlayerCode("ABC"), "ABC");
   assert.equal(readPlayerCode(""), null);
 });
+
+// --- Ressalvas da revisão final (30/11/2026) ---
+const INVALID_MESSAGE = "Não foi possível ler este mapa. Confira se o código foi copiado inteiro.";
+
+async function realForestScene() {
+  const node = {
+    id: "ressalva", encounterSeed: "ressalva-1",
+    environment: { climate: [], terrain: { name: "Floresta", effect: "", features: [{ name: "Árvores" }] } },
+    resolvedEncounter: { items: [{ kind: "creature", creatureId: "lobo", quantity: 2 }] }
+  };
+  const map = createNodeTacticalMap(node, [], { profileId: "forest-11-20" });
+  return toPlayerScene(map, createTacticalEncounterSession().openMap("r", map).pieces);
+}
+
+async function rejects(mutate) {
+  const scene = structuredClone(await realForestScene());
+  mutate(scene);
+  await assert.rejects(unpackPlayerScene(await packPlayerScene(scene)), { message: INVALID_MESSAGE });
+}
+
+test("importador recusa tipos de terreno desconhecidos", async () => {
+  for (const bad of ["floor x", "constructor", "toString", "__proto__"]) {
+    await rejects(scene => { scene.terrain[0] = bad; });
+  }
+  await rejects(scene => { scene.terrainBase = scene.terrain.map(() => null); scene.terrainBase[0] = "constructor"; });
+  await rejects(scene => { scene.features.push({ type: "lava fake", indices: [0] }); });
+});
+
+test("importador recusa marcadores, tipos de peça e ids fora do formato", async () => {
+  await rejects(scene => { scene.markers.push({ type: "trap", indices: [0], label: "x" }); });
+  await rejects(scene => { scene.pieces[0].kind = "dragao"; });
+  await rejects(scene => { scene.pieces[1].id = scene.pieces[0].id; });
+});
+
+test("importador recusa código que descomprime para mais de 1 MB", async () => {
+  const scene = await realForestScene();
+  scene.info = { name: "x".repeat(1_200_000), effect: "", features: [] };
+  const code = await packPlayerScene(scene);
+  assert.ok(code.length < 20_000, "o código comprimido é pequeno");
+  await assert.rejects(unpackPlayerScene(code), { message: INVALID_MESSAGE });
+});
+
+test("cena real continua passando depois das validações novas", async () => {
+  const scene = await realForestScene();
+  assert.deepEqual(await unpackPlayerScene(await packPlayerScene(scene)), scene);
+});

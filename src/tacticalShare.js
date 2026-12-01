@@ -1,9 +1,17 @@
 import { readLegacyTacticalScene } from "./tacticalScene.js";
+import { TACTICAL_FEATURE_LABELS, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
 
 const ERR_OLD_BROWSER = "Este navegador é antigo demais para abrir o mapa. Use um navegador atualizado.";
 const ERR_FUTURE_VERSION = "Este mapa foi criado por uma versão mais nova do app. Atualize a página.";
 const ERR_INVALID_CODE = "Não foi possível ler este mapa. Confira se o código foi copiado inteiro.";
 const MAX_GRID_SIDE = 64;
+// Teto do JSON descomprimido: uma cena real tem poucos KB; acima disso é código corrompido ou hostil.
+const MAX_DECOMPRESSED_BYTES = 1024 * 1024;
+const PIECE_KINDS = new Set(["party", "enemy", "boss", "extra"]);
+// O código importado é dado não confiável: só tipos que o app conhece viram classes CSS.
+const isTerrainType = (value) => typeof value === "string" && Object.hasOwn(TACTICAL_TERRAIN_LABELS, value);
+const isFeatureType = (value) => typeof value === "string"
+  && (Object.hasOwn(TACTICAL_FEATURE_LABELS, value) || Object.hasOwn(TACTICAL_TERRAIN_LABELS, value));
 
 export function columnName(index) {
   let result = "";
@@ -158,13 +166,13 @@ function isValidIndices(indices, cellCount) {
 
 function isValidFeature(feature, cellCount) {
   return isPlainObject(feature)
-    && typeof feature.type === "string" && feature.type.length > 0
+    && isFeatureType(feature.type)
     && isValidIndices(feature.indices, cellCount);
 }
 
 function isValidMarker(marker, cellCount) {
   return isPlainObject(marker)
-    && typeof marker.type === "string" && marker.type.length > 0
+    && marker.type === "objective"
     && (marker.label === undefined || typeof marker.label === "string")
     && (marker.pieceId !== undefined
       ? typeof marker.pieceId === "string" && marker.pieceId.length > 0
@@ -190,7 +198,7 @@ function isValidPiece(piece, width, height) {
     && typeof piece.name === "string"
     && typeof piece.glyph === "string"
     && (piece.side === "ally" || piece.side === "enemy")
-    && typeof piece.kind === "string"
+    && PIECE_KINDS.has(piece.kind)
     && Number.isInteger(piece.width) && piece.width >= 1
     && Number.isInteger(piece.height) && piece.height >= 1
     && Number.isInteger(piece.x) && piece.x >= 0 && piece.x + piece.width <= width
@@ -202,19 +210,39 @@ function isValidPlayerScene(data) {
   const cellCount = data.width * data.height;
   return Array.isArray(data.terrain)
     && data.terrain.length === cellCount
-    && data.terrain.every((cell) => typeof cell === "string" && cell.length > 0)
+    && data.terrain.every(isTerrainType)
     && (data.terrainBase === undefined || (
       Array.isArray(data.terrainBase)
       && data.terrainBase.length === cellCount
-      && data.terrainBase.every((cell) => cell === null || typeof cell === "string")
+      && data.terrainBase.every((cell) => cell === null || isTerrainType(cell))
     ))
     && Array.isArray(data.features) && data.features.every((feature) => isValidFeature(feature, cellCount))
     && Array.isArray(data.markers) && data.markers.every((marker) => isValidMarker(marker, cellCount))
     && Array.isArray(data.climate) && data.climate.every(isValidNamedEffect)
     && isValidInfo(data.info)
     && Array.isArray(data.pieces)
-    && data.pieces.every((piece) => isValidPiece(piece, data.width, data.height));
+    && data.pieces.every((piece) => isValidPiece(piece, data.width, data.height))
+    && new Set(data.pieces.map((piece) => piece.id)).size === data.pieces.length;
 }
+
+async function readLimitedText(stream) {
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_DECOMPRESSED_BYTES) {
+      await reader.cancel();
+      throw new Error(ERR_INVALID_CODE);
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+}
+
+export const PLAYER_MAP_ERRORS = Object.freeze([ERR_OLD_BROWSER, ERR_FUTURE_VERSION, ERR_INVALID_CODE]);
 
 export async function unpackPlayerScene(code) {
   if (typeof DecompressionStream === "undefined") {
@@ -230,7 +258,7 @@ export async function unpackPlayerScene(code) {
     const stream = new Blob([bytes])
       .stream()
       .pipeThrough(new DecompressionStream("deflate-raw"));
-    data = JSON.parse(await new Response(stream).text());
+    data = JSON.parse(await readLimitedText(stream));
   } catch {
     throw new Error(ERR_INVALID_CODE);
   }
