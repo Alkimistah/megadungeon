@@ -98,12 +98,17 @@ function createButton({ className, disabled = false, label, onClick }) {
   return button;
 }
 
-function createIconButton({ className, icon, label, onClick, type = "button" }) {
+function createIconButton({ className, icon, label, text = "", onClick, type = "button" }) {
   const button = document.createElement("button");
   button.className = className;
   button.type = type;
   button.setAttribute("aria-label", label);
   button.innerHTML = `<img src="${assetUrl(icon)}" alt="" />`;
+  if (text) {
+    const span = document.createElement("span");
+    span.textContent = text;
+    button.appendChild(span);
+  }
   button.addEventListener("click", onClick);
   return button;
 }
@@ -151,6 +156,7 @@ function createIslandMapButton(scene, themeId, objective) {
     className: "icon-button modal-tactical-map-toggle",
     icon: "/assets/icons/game-icons--treasure-map.svg",
     label: "Abrir mapa tático",
+    text: "Mapa tático",
     onClick: () => {
       const map = createNodeTacticalMap(withIslandTacticalLayout(scene, themeId, objective));
       openTacticalMapFullscreen(map, { state: tacticalEncounterSession.openMap(getTacticalEncounterKey(scene), map) });

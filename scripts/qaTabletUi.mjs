@@ -5,10 +5,13 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 import { archipelago21to30Profile } from "../src/floorProfiles/archipelago21to30.js";
+import { createArchipelagoState } from "../src/archipelagoState.js";
 import { dungeon1to10Profile } from "../src/floorProfiles/dungeon1to10.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 import { resolveNodeEncounter } from "../src/encounterResolver.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
+import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
+import { createRng } from "../src/random.js";
 import { encodeSessionCode } from "../src/sessionCode.js";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
@@ -42,16 +45,20 @@ function sessionFor(expedition, floor = expedition.startFloor) {
   };
 }
 
-function buildSceneSessionCode() {
+function buildSceneSessionCode({
+  type = "normal",
+  contentType = "normal",
+  fixedComposition = { creatures: [{ id: "legionario", quantity: 3 }], traps: [] }
+} = {}) {
   const expedition = prepareForestExpedition({ seed: "ui-7", profile, startFloor: 16, depth: 5, missions: [] });
   const entry = expedition.floors[0];
   const node = entry.levels[0][0];
   Object.assign(node, {
-    type: "normal",
-    contentType: "normal",
+    type,
+    contentType,
     scene: null,
     resolvedEncounter: null,
-    fixedComposition: { creatures: [{ id: "legionario", quantity: 3 }], traps: [] }
+    fixedComposition
   });
   const encounter = resolveNodeEncounter(node, { profile, mapSeed: entry.mapSeed });
   const session = sessionFor(expedition);
@@ -364,6 +371,176 @@ async function verifyContrast(browser, sessionCode) {
   }
 }
 
+async function verifyFooterAndHeader(browser, sessionCode) {
+  const viewports = [
+    { width: 1024, height: 768, shot: "05-rodape-1024x768.png" },
+    { width: 768, height: 1024, shot: "06-rodape-768x1024.png" },
+    { width: 390, height: 844, shot: "07-rodape-390x844.png" }
+  ];
+
+  for (const vp of viewports) {
+    const tag = `${vp.width}x${vp.height}`;
+    const page = await openPage(browser, { width: vp.width, height: vp.height }, sessionCode);
+    try {
+      await openSceneNode(page);
+
+      if (vp.width === 1024) {
+        const metaText = await page.locator("#nodeDialogMeta").textContent();
+        check(metaText.includes("Ambiente"), `[cabecalho ${tag}] sem "Ambiente": ${metaText}`);
+        check(metaText.includes("Criaturas · ND 3"), `[cabecalho ${tag}] sem "Criaturas · ND 3": ${metaText}`);
+        check(!metaText.includes("Armadilha"), `[cabecalho ${tag}] ainda mostra "Armadilha": ${metaText}`);
+      }
+
+      const footerState = await page.evaluate(() => {
+        const dialog = document.getElementById("nodeDialog");
+        const footer = document.getElementById("nodeDialogFooter");
+        const buttons = [...footer.querySelectorAll("button")];
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        return {
+          dialogOverflowX: dialog.scrollWidth > dialog.clientWidth + 1,
+          dialogScrollWidth: dialog.scrollWidth,
+          dialogClientWidth: dialog.clientWidth,
+          footerOverflowX: footer.scrollWidth > footer.clientWidth + 1,
+          footerScrollWidth: footer.scrollWidth,
+          footerClientWidth: footer.clientWidth,
+          buttons: buttons.map((btn) => {
+            const r = btn.getBoundingClientRect();
+            const img = btn.querySelector("img");
+            return {
+              text: btn.textContent.trim(),
+              ariaLabel: btn.getAttribute("aria-label"),
+              ariaPressed: btn.getAttribute("aria-pressed"),
+              hasImg: Boolean(img),
+              imgHeight: img ? img.getBoundingClientRect().height : 0,
+              height: r.height,
+              width: r.width,
+              inViewport: r.left >= -0.5 && r.right <= vw + 0.5 && r.top >= -0.5 && r.bottom <= vh + 0.5
+            };
+          })
+        };
+      });
+
+      check(!footerState.dialogOverflowX, `[rodape ${tag}] #nodeDialog com rolagem horizontal (${footerState.dialogScrollWidth} > ${footerState.dialogClientWidth})`);
+      check(!footerState.footerOverflowX, `[rodape ${tag}] #nodeDialogFooter com rolagem horizontal (${footerState.footerScrollWidth} > ${footerState.footerClientWidth})`);
+      const expectedLabels = ["Clima e terreno", "Criaturas", "Mapa tático"];
+      const actualLabels = footerState.buttons.map((b) => b.text);
+      check(
+        JSON.stringify(actualLabels) === JSON.stringify(expectedLabels),
+        `[rodape ${tag}] botoes esperados ${JSON.stringify(expectedLabels)}, obtidos ${JSON.stringify(actualLabels)}`
+      );
+      for (const b of footerState.buttons) {
+        check(b.hasImg && b.imgHeight > 0, `[rodape ${tag}] botao "${b.text}" sem imagem de icone`);
+        check(b.height >= 40, `[rodape ${tag}] botao "${b.text}" com altura ${b.height.toFixed(1)} (< 40)`);
+        check(b.inViewport, `[rodape ${tag}] botao "${b.text}" fora da janela`);
+      }
+
+      if (SAVE_SHOTS) {
+        await page.screenshot({ path: join(SHOT_DIR, vp.shot) });
+      }
+
+      if (vp.width === 1024 && footerState.buttons.length === 3) {
+        const envBtn = page.locator("#nodeDialogFooter button").nth(0);
+        const combatBtn = page.locator("#nodeDialogFooter button").nth(1);
+        check((await envBtn.getAttribute("aria-pressed")) === "true", `[rodape ${tag}] "Clima e terreno" nao comeca com aria-pressed="true"`);
+        check((await combatBtn.getAttribute("aria-pressed")) === "false", `[rodape ${tag}] "Criaturas" nao comeca com aria-pressed="false"`);
+
+        await envBtn.click();
+        check((await envBtn.getAttribute("aria-pressed")) === "true", `[rodape ${tag}] tocar na pagina aberta alterou aria-pressed`);
+        check(await page.locator(".tormenta-creature-sheet").count() === 0, `[rodape ${tag}] tocar na pagina aberta mudou de pagina`);
+
+        await combatBtn.click();
+        await page.locator(".tormenta-creature-sheet").first().waitFor({ state: "visible" });
+        check((await envBtn.getAttribute("aria-pressed")) === "false", `[rodape ${tag}] "Clima e terreno" deveria ficar aria-pressed="false"`);
+        check((await combatBtn.getAttribute("aria-pressed")) === "true", `[rodape ${tag}] "Criaturas" deveria ficar aria-pressed="true"`);
+        const focusedLabel = await page.evaluate(() => document.activeElement?.textContent?.trim() || "");
+        check(focusedLabel === "Criaturas", `[rodape ${tag}] foco esperado em "Criaturas", obtido "${focusedLabel}"`);
+      }
+
+      console.log(`ok rodape ${tag}`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+async function verifyCompositionVariants(browser) {
+  const trapOnlyCode = buildSceneSessionCode({
+    type: "trap",
+    contentType: "trap",
+    fixedComposition: { creatures: [], traps: ["bloco-de-pedra"] }
+  });
+  const pageTrap = await openPage(browser, { width: 1024, height: 768 }, trapOnlyCode);
+  try {
+    await openSceneNode(pageTrap);
+    const metaText = await pageTrap.locator("#nodeDialogMeta").textContent();
+    check(!metaText.includes("Criaturas"), `[armadilha] cabecalho nao deveria ter "Criaturas": ${metaText}`);
+    check(metaText.includes("Armadilha"), `[armadilha] cabecalho deveria ter "Armadilha": ${metaText}`);
+    const combatBtnText = await pageTrap.locator('#nodeDialogFooter button[aria-label="Mostrar criaturas e armadilhas"]').textContent();
+    check(combatBtnText.trim() === "Armadilha", `[armadilha] botao esperado "Armadilha", obtido "${combatBtnText.trim()}"`);
+    console.log("ok variante armadilha");
+  } finally {
+    await pageTrap.close();
+  }
+
+  const mixedCode = buildSceneSessionCode({
+    type: "normal",
+    contentType: "normal",
+    fixedComposition: { creatures: [{ id: "legionario", quantity: 3 }], traps: ["bloco-de-pedra"] }
+  });
+  const pageMixed = await openPage(browser, { width: 1024, height: 768 }, mixedCode);
+  try {
+    await openSceneNode(pageMixed);
+    const combatBtnText = await pageMixed.locator('#nodeDialogFooter button[aria-label="Mostrar criaturas e armadilhas"]').textContent();
+    check(combatBtnText.trim() === "Criaturas e armadilhas", `[misto] botao esperado "Criaturas e armadilhas", obtido "${combatBtnText.trim()}"`);
+    console.log("ok variante criaturas e armadilhas");
+  } finally {
+    await pageMixed.close();
+  }
+}
+
+async function verifyArchipelagoMapButton(browser) {
+  const seed = "a";
+  const state = createArchipelagoState(archipelago21to30Profile, createRng(seed));
+  const worldDraft = { islands: state.getSnapshot().islands };
+  const island = worldDraft.islands.find((item) => item.available && item.objectives.some((objective) => objective.type === "combate"));
+  const sector = island.objectives.find((objective) => objective.type === "combate");
+  const mission = generateMissionOffers(createMissionGenerationContext({ currentSeed: seed, profile: archipelago21to30Profile, worldDraft }))
+    .find((offer) => offer.destination.floor === island.floor);
+  state.exploreIsland(island.floor, { mapSeed: seed });
+  state.openSector(island.floor, sector.id);
+
+  const session = encodeSessionCode({
+    v: 1,
+    mode: archipelago21to30Profile.mode,
+    profile: archipelago21to30Profile.id,
+    floor: island.floor,
+    mapSeed: seed,
+    unknownPaths: false,
+    tacticalPartySize: 6,
+    missions: { profileId: archipelago21to30Profile.id, selected: [{ ...mission, status: "selected" }], selectionLocked: true, history: [] },
+    archipelagoState: state.exportSessionState()
+  });
+
+  const page = await openPage(browser, { width: 1024, height: 768 }, session);
+  try {
+    await page.locator(".archipelago-island").first().waitFor();
+    await page.locator(".archipelago-island").filter({ has: page.getByText(island.name, { exact: true }) }).click();
+    const islandDialog = page.locator("dialog.archipelago-dialog:not(.archipelago-encounter-dialog)[open]");
+    await islandDialog.locator(`[data-direction="${sector.direction}"]`).click();
+    const encounter = page.locator(".archipelago-encounter-dialog[open]");
+    const mapBtn = encounter.getByRole("button", { name: "Abrir mapa tático" });
+    await mapBtn.waitFor({ state: "visible" });
+    const btnText = (await mapBtn.textContent()).trim();
+    check(btnText === "Mapa tático", `[arquipelago] botao do mapa esperado "Mapa tático", obtido "${btnText}"`);
+    await mapBtn.click();
+    await page.locator(".tactical-map-fullscreen[open]").waitFor({ state: "visible" });
+    console.log("ok arquipelago mapa tatico");
+  } finally {
+    await page.close();
+  }
+}
+
 if (SAVE_SHOTS) await mkdir(SHOT_DIR, { recursive: true });
 const sessionCode = buildSceneSessionCode();
 const browser = await chromium.launch({
@@ -377,6 +554,9 @@ try {
   await verifyCloseButton(browser, sessionCode);
   await verifyTacticalMap(browser, sessionCode);
   await verifyContrast(browser, sessionCode);
+  await verifyFooterAndHeader(browser, sessionCode);
+  await verifyCompositionVariants(browser);
+  await verifyArchipelagoMapButton(browser);
   check(pageErrors.length === 0, `Erros de pagina encontrados: ${pageErrors.join(" | ")}`);
   if (failures.length > 0) {
     throw new Error(`qa:tablet-ui falhou com ${failures.length} erro(s).`);

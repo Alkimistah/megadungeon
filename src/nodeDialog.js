@@ -237,7 +237,7 @@ function createModalCheckbox(className, checked, disabled, labelText, onChange) 
   return label;
 }
 
-function createIconButton(className, icon, label, onClick) {
+function createIconButton(className, icon, label, onClick, text = "") {
   const button = document.createElement("button");
   const image = document.createElement("img");
 
@@ -248,6 +248,11 @@ function createIconButton(className, icon, label, onClick) {
   image.src = icon;
   image.alt = "";
   button.appendChild(image);
+  if (text) {
+    const span = document.createElement("span");
+    span.textContent = text;
+    button.appendChild(span);
+  }
   button.addEventListener("click", onClick);
 
   return button;
@@ -263,11 +268,9 @@ function formatForestChallengePart(label, challengeRating) {
 function setNodeDialogMeta(element, checkText, explorationText, challenge, parts) {
   const exploration = `<strong>Teste de descoberta:</strong> ${checkText} | <strong>Exploração:</strong> ${explorationText}`;
   if (parts) {
-    const challengeParts = [
-      formatForestChallengePart("Ambiente", parts.environment),
-      formatForestChallengePart("Criaturas", parts.creatures),
-      formatForestChallengePart("Armadilha", parts.trap)
-    ];
+    const challengeParts = [formatForestChallengePart("Ambiente", parts.environment)];
+    if (parts.creatures) challengeParts.push(formatForestChallengePart("Criaturas", parts.creatures));
+    if (parts.trap) challengeParts.push(formatForestChallengePart("Armadilha", parts.trap));
     element.innerHTML = [exploration, ...challengeParts].join(" | ");
     return;
   }
@@ -356,26 +359,8 @@ function createEnvironmentColumns(node) {
   return columns;
 }
 
-function renderModalFooter(footer, pageToggleButton, alignment, tacticalMapButton) {
-  if (!pageToggleButton && !tacticalMapButton) {
-    footer.replaceChildren();
-    return;
-  }
-
-  const leftSlot = document.createElement("div");
-  const centerSlot = document.createElement("div");
-  const rightSlot = document.createElement("div");
-
-  leftSlot.className = "modal-footer-slot is-left";
-  centerSlot.className = "modal-footer-slot is-center";
-  rightSlot.className = "modal-footer-slot is-right";
-
-  if (pageToggleButton) {
-    (alignment === "start" ? leftSlot : rightSlot).appendChild(pageToggleButton);
-  }
-  if (tacticalMapButton) centerSlot.appendChild(tacticalMapButton);
-
-  footer.replaceChildren(leftSlot, centerSlot, rightSlot);
+function renderModalFooter(footer, buttons) {
+  footer.replaceChildren(...buttons);
 }
 
 function getEncounterItemKey(item, index) {
@@ -1063,20 +1048,48 @@ export function createNodeDialogController({
     return viewMode;
   }
 
-  function createPageToggleControl(node, viewMode) {
+  function createPageToggleControls(node, viewMode) {
     const isCombat = viewMode === "combat";
+    const items = node.resolvedEncounter?.items || [];
+    const hasCreatures = items.some(item => item.kind !== "trap");
+    const hasTraps = items.some(item => item.kind === "trap");
+    const combatText = hasCreatures && hasTraps
+      ? "Criaturas e armadilhas"
+      : hasTraps
+        ? "Armadilha"
+        : "Criaturas";
 
-    return createIconButton(
-      `icon-button modal-page-toggle ${isCombat ? "is-return-toggle" : "is-combat-toggle"}`,
-      isCombat ? ENVIRONMENT_ICON : COMBAT_ICON,
-      isCombat ? "Mostrar clima e terreno" : "Mostrar criaturas e armadilhas",
+    const environmentButton = createIconButton(
+      "icon-button modal-page-toggle is-return-toggle",
+      ENVIRONMENT_ICON,
+      "Mostrar clima e terreno",
       () => {
-        viewModeByNode.set(node.id, isCombat ? "environment" : "combat");
+        if (!isCombat) return;
+        viewModeByNode.set(node.id, "environment");
         render(node);
         contentElement.scrollTop = 0;
-        footerElement.querySelector(".modal-page-toggle")?.focus();
-      }
+        footerElement.querySelector(".is-return-toggle")?.focus();
+      },
+      "Clima e terreno"
     );
+    environmentButton.setAttribute("aria-pressed", String(!isCombat));
+
+    const combatButton = createIconButton(
+      "icon-button modal-page-toggle is-combat-toggle",
+      COMBAT_ICON,
+      "Mostrar criaturas e armadilhas",
+      () => {
+        if (isCombat) return;
+        viewModeByNode.set(node.id, "combat");
+        render(node);
+        contentElement.scrollTop = 0;
+        footerElement.querySelector(".is-combat-toggle")?.focus();
+      },
+      combatText
+    );
+    combatButton.setAttribute("aria-pressed", String(isCombat));
+
+    return [environmentButton, combatButton];
   }
 
   function createModalActions(node, content) {
@@ -1134,7 +1147,8 @@ export function createNodeDialogController({
       () => {
         const map = createNodeTacticalMap(node, objectives, { profileId: getProfileId() });
         openTacticalMapFullscreen(map, { state: tacticalEncounterSession.openMap(`node:${node.id}`, map) });
-      }
+      },
+      "Mapa tático"
     );
   }
 
@@ -1286,10 +1300,11 @@ export function createNodeDialogController({
       renderEnvironmentPage(node);
     }
 
-    const pageToggleButton = canShowCombatPage(node) ? createPageToggleControl(node, viewMode) : null;
+    const pageToggleButtons = canShowCombatPage(node) ? createPageToggleControls(node, viewMode) : [];
     const tacticalMapButton = createTacticalMapControl(node);
+    const footerButtons = tacticalMapButton ? [...pageToggleButtons, tacticalMapButton] : pageToggleButtons;
 
-    renderModalFooter(footerElement, pageToggleButton, viewMode === "combat" ? "start" : "end", tacticalMapButton);
+    renderModalFooter(footerElement, footerButtons);
 
     if (!dialogElement.open) {
       dialogElement.showModal();
