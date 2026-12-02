@@ -418,6 +418,46 @@ async function runViewportChecks(viewportName, viewport) {
   assert.ok((await smallPanel.locator(".tactical-area-cell").count()) > 0, "Grade pequena deve mostrar áreas fixadas");
   assert.equal(await smallPanel.getByRole("button", { name: "Área de efeito" }).count(), 0, "Grade pequena não deve ter Área de efeito");
 
+  // Digitar o nome e tocar direto num botão do cartão: o primeiro toque vale e o nome fica salvo
+  await setupBoard(page);
+  const dName = page.locator(".tactical-map-fullscreen");
+  const cardName = dName.locator(".tactical-area-card");
+  const chipsName = dName.locator(".tactical-area-list button");
+  const tapButton = async (name) => {
+    const box = await cardName.getByRole("button", { name, exact: true }).boundingBox();
+    await touchTap(cdp, box.x + box.width / 2, box.y + box.height / 2);
+  };
+  await dName.getByRole("button", { name: "Área de efeito", exact: true }).click();
+  await cardName.getByRole("button", { name: "Círculo" }).click();
+  await cardName.getByRole("button", { name: "Fixar" }).click();
+  await chipsName.first().click();
+  await cardName.getByRole("textbox", { name: "Nome da área" }).pressSequentially("Névoa densa");
+  await tapButton("Voltar");
+  await cardName.waitFor({ state: "hidden", timeout: 2000 });
+  assert.match(await chipsName.first().innerText(), /Névoa densa · /);
+  await chipsName.first().click();
+  await cardName.getByRole("textbox", { name: "Nome da área" }).fill("Aura");
+  await tapButton("Mover");
+  await cardName.getByRole("button", { name: "Fixar" }).click({ timeout: 2000 });
+  assert.match(await chipsName.first().innerText(), /Aura · /, "Mover logo após digitar mantém o nome novo");
+  await chipsName.first().click();
+  await cardName.getByRole("textbox", { name: "Nome da área" }).fill("Outra");
+  await tapButton("Remover área");
+  await cardName.waitFor({ state: "hidden", timeout: 2000 });
+  assert.equal(await chipsName.count(), 0);
+
+  // Cone de dono removido que vira emanação passa para uma peça existente
+  await dName.getByRole("button", { name: "Área de efeito", exact: true }).click();
+  await cardName.getByRole("combobox", { name: "Origem" }).selectOption("p2");
+  await cardName.getByRole("button", { name: "Fixar" }).click();
+  await dName.getByRole("button", { name: "Jogador 2" }).click();
+  await dName.getByRole("button", { name: "Remover peça" }).click();
+  await chipsName.first().click();
+  await cardName.getByRole("button", { name: "Mover", exact: true }).click();
+  await cardName.getByRole("button", { name: "Emanação" }).click();
+  assert.equal(await cardName.getByRole("combobox", { name: "Origem" }).inputValue(), "p1");
+  assert.ok((await dName.locator(".tactical-area-cell.is-active").count()) > 0, "Emanação precisa de um dono que exista");
+
   // Cena sem terreno nem clima mostra o cartão embaixo do mapa
   await setupBoard(page, { environment: "empty" });
   const emptyDialog = page.locator(".tactical-map-fullscreen");

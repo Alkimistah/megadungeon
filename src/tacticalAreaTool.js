@@ -87,6 +87,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
   let activePointerId = null;
   let gesture = null;
   let hitsBox = null;
+  let cardAreaId = null;
 
   const trigger = createBtn("Área de efeito", () => {
     const initialShape = state.pieces.length ? "cone" : "circle";
@@ -158,16 +159,26 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
     drawLayer();
     updatePieceHighlights();
     if (active && hitsBox && hitsBox.parentElement === card) {
-      const nextHits = buildHitsBox(active);
-      hitsBox.replaceWith(nextHits);
-      hitsBox = nextHits;
+      refreshHits(active);
     }
   }
 
+  function refreshHits(area) {
+    const nextHits = buildHitsBox(area);
+    hitsBox.replaceWith(nextHits);
+    hitsBox = nextHits;
+  }
+
   function drawCard() {
+    const shown = active || state.areas.find((a) => a.id === selectedAreaId) || null;
+    // Com o cartão da mesma área aberto, só a lista muda: recriar os botões perderia o toque e o foco do nome.
+    if (shown && !active && cardAreaId === shown.id) {
+      refreshHits(shown);
+      return;
+    }
     card.replaceChildren();
     hitsBox = null;
-    const shown = active || state.areas.find((a) => a.id === selectedAreaId) || null;
+    cardAreaId = shown && !active ? shown.id : null;
     card.hidden = !shown;
     const addContainer = card.closest(".tactical-add-piece");
     if (addContainer) addContainer.classList.toggle("has-area-card", Boolean(shown));
@@ -180,8 +191,12 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
         const isCurrent = key === active.shape;
         const btn = createBtn(spec.label, () => {
           active = changeShape(active, key);
-          if (AREA_SHAPES[key].usesOwner && !getAreaBase(active, state.pieces) && state.pieces.length) {
-            active = changeOwner(active, state.pieces[0]);
+          // A emanação segue a peça viva; o cone e a linha ainda podem sair da posição anterior.
+          const needsOwner = key === "emanation"
+            ? !state.pieces.some((p) => p.id === active.ownerId)
+            : AREA_SHAPES[key].usesOwner && !getAreaBase(active, state.pieces);
+          if (needsOwner && state.pieces.length) {
+            active = changeOwner(active, state.pieces.find((p) => p.side === "ally") ?? state.pieces[0]);
           }
           update();
         }, `tactical-area-chip${isCurrent ? " is-active" : ""}`);
@@ -276,7 +291,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
     nameInput.value = shown.name || "";
     nameInput.placeholder = getAreaLabel({ ...shown, name: "" });
     nameInput.setAttribute("aria-label", "Nome da área");
-    nameInput.addEventListener("change", () => {
+    nameInput.addEventListener("input", () => {
       state.renameArea(shown.id, nameInput.value);
     });
     title.append(swatch, nameInput);
@@ -285,8 +300,9 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
 
     const actions = createEl("div", "tactical-area-actions");
     actions.appendChild(createBtn("Mover", () => {
-      const owner = shown.ownerId ? state.pieces.find((p) => p.id === shown.ownerId) : null;
-      active = isDirected(shown) && owner ? { ...shown, anchor: null } : { ...shown };
+      const area = state.areas.find((a) => a.id === shown.id);
+      const owner = area.ownerId ? state.pieces.find((p) => p.id === area.ownerId) : null;
+      active = isDirected(area) && owner ? { ...area, anchor: null } : { ...area };
       selectedAreaId = null;
       update();
     }));
@@ -342,7 +358,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
   }
 
   function gridCoords(event) {
-    const rect = grid.getBoundingClientRect();
+    const rect = areaLayer.getBoundingClientRect();
     return [
       ((event.clientX - rect.left) / rect.width) * scene.width,
       ((event.clientY - rect.top) / rect.height) * scene.height

@@ -50,12 +50,6 @@
   z-index: 1;
 }
 
-.tactical-area-handle::before {
-  content: "";
-  position: absolute;
-  inset: -16px;
-}
-
 .tactical-piece.is-in-area .tactical-piece-disc {
   outline: 3px solid #fff5b4;
   outline-offset: 1px;
