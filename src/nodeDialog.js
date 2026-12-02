@@ -2,7 +2,7 @@ import { DISCOVERY_MINUTES } from "./appState.js";
 import { formatChallengeRating, getForestChallengeParts, isSpecialChallengeRating } from "./challenge.js";
 import { createChimeraCombatControls } from "./chimeraCombatView.js";
 import { CREATURE_REINFORCEMENT_BONUSES, getCreatureReinforcement } from "./creatureReinforcement.js";
-import { createCreatureHealthControls } from "./encounterCreatureHealthView.js";
+import { createCreatureHealthControls, createGroupHealthControls } from "./encounterCreatureHealthView.js";
 import { formatCreatureCatalogName, getCreatureById } from "./creatureCatalog/index.js";
 import { getDamageType } from "./damageTypes.js";
 import { getEncounterRerollLabel, getEncounterTabs } from "./encounterTabs.js";
@@ -501,7 +501,7 @@ function createEncounterRerollControls(node, activeKind, reroll, onRerolled) {
   return [actions, status];
 }
 
-function createEncounterList(node, selectedKey, onSelect, missions, trapPresentations, reroll = null) {
+function createEncounterList(node, selectedKey, onSelect, missions, trapPresentations, reroll = null, onEncounterAdjusted = null) {
   const panel = document.createElement("section");
   const heading = document.createElement("h3");
   const list = document.createElement("div");
@@ -509,6 +509,7 @@ function createEncounterList(node, selectedKey, onSelect, missions, trapPresenta
   const tabs = getEncounterTabs(node);
   const selectedIndex = items.findIndex((item, index) => getEncounterItemKey(item, index) === selectedKey);
   const activeKind = items[selectedIndex]?.kind ?? tabs[0]?.kind;
+  const groupControls = activeKind === "creature" ? createGroupHealthControls(node, onEncounterAdjusted) : null;
 
   panel.className = "encounter-list-panel";
   list.className = "encounter-list";
@@ -537,6 +538,24 @@ function createEncounterList(node, selectedKey, onSelect, missions, trapPresenta
       button.appendChild(createEncounterMissionBadge(match));
     });
     button.addEventListener("click", () => onSelect(key));
+
+    if (groupControls && item.kind === "creature") {
+      const selectAll = groupControls.selectAllFor(item);
+      const units = groupControls.unitsFor(item);
+      if (selectAll || units) {
+        const group = document.createElement("div");
+        group.className = "encounter-creature-group";
+        const header = document.createElement("div");
+        header.className = "encounter-creature-header";
+        header.appendChild(button);
+        if (selectAll) header.appendChild(selectAll);
+        group.appendChild(header);
+        if (units) group.appendChild(units);
+        list.appendChild(group);
+        return;
+      }
+    }
+
     list.appendChild(button);
   });
 
@@ -549,10 +568,18 @@ function createEncounterList(node, selectedKey, onSelect, missions, trapPresenta
     heading.textContent = tabs[0]?.label ?? "Combate";
     panel.appendChild(heading);
   }
-  panel.appendChild(createEncounterBudget(node));
+  if (groupControls?.undoButton) {
+    const budgetRow = document.createElement("div");
+    budgetRow.className = "encounter-budget-row";
+    budgetRow.append(createEncounterBudget(node), groupControls.undoButton);
+    panel.appendChild(budgetRow);
+  } else {
+    panel.appendChild(createEncounterBudget(node));
+  }
   panel.appendChild(list);
   const rerollControls = createEncounterRerollControls(node, activeKind, reroll, kind => reroll.onRerolled?.(kind));
   if (rerollControls) panel.append(...rerollControls);
+  if (groupControls?.bar) panel.appendChild(groupControls.bar);
 
   return panel;
 }
@@ -927,7 +954,15 @@ function createCombatPage(node, selectedKey, onSelect, missions, onAdjustMission
   ));
 
   page.className = "combat-page";
-  page.appendChild(createEncounterList(node, currentSelectedKey, onSelect, missions, trapPresentations, options.reroll));
+  page.appendChild(createEncounterList(
+    node,
+    currentSelectedKey,
+    onSelect,
+    missions,
+    trapPresentations,
+    options.reroll,
+    options.readOnly ? null : options.onEncounterAdjusted
+  ));
   page.appendChild(createEncounterDetail(node, currentSelectedKey, missions, onAdjustMissionProgress, trapPresentations, options));
 
   return page;
