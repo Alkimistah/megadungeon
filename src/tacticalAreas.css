@@ -177,7 +177,10 @@
 .tactical-environment-panel > .tactical-add-piece.has-area-card {
   position: sticky;
   bottom: 0;
+  z-index: 2;
   align-self: stretch;
+  border-radius: 6px;
+  background: var(--surface);
 }
 
 .tactical-environment-panel .tactical-area-row select:first-child:not(:last-child) {
@@ -185,6 +188,10 @@
 }
 
 @media (max-width: 820px) {
+  .tactical-environment-panel:has(.tactical-add-piece.has-area-card) {
+    max-height: none;
+  }
+
   .tactical-environment-panel:has(.tactical-add-piece.has-area-card) .tactical-environment-section {
     display: none;
   }

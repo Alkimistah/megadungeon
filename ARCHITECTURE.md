@@ -22,6 +22,8 @@ Mega Dungeon/
 │   ├── encounterResolver.js # Composição de encontros e armadilhas
 │   ├── nodeTacticalMap.js   # Mapas táticos abertos para nodos 11-20
 │   ├── tacticalMapRenderer.js # Renderização compartilhada de mapas táticos
+│   ├── tacticalAreas.js     # Geometria e acertos de áreas de efeito na grade
+│   ├── tacticalAreaTool.js  # Ferramenta interativa de áreas de efeito na grade
 │   ├── challenge.js         # Cálculo de Nível de Desafio (ND)
 │   ├── environment.js       # Geração de clima e terreno
 │   ├── tables.js            # Tabelas de perícias e tipos de sala
@@ -567,6 +569,7 @@ Os mapas existentes dos andares 1 a 30 usam o renderizador compartilhado, inclui
 - **Terreno e ficha.** Elementos táticos localizados aparecem no mapa e na legenda. Efeitos globais ficam no cabeçalho. Em cenas de submersão global, a base é de água profunda, com elementos do ambiente por cima. O atlas distingue água rasa, água profunda e correnteza, além de penhasco, fosso, abismo, paredão, gelo, rio congelado, dunas, seixos e inclinações.
 - **Peças e sessão.** Os tokens redondos identificam as criaturas e respeitam seu porte. O mestre pode ajustar apenas a formação inicial dos jogadores, mover peças por mouse, toque ou teclado, acrescentar invocações dos dois lados e remover qualquer peça. O rodapé do painel de ambiente reúne a peça selecionada e os botões de inclusão e remoção. As alterações do tabuleiro ficam em memória até a troca de encontro e ficam fora do arquivo de sessão.
 - **Deslocamento.** A posição de partida fica marcada com um X vermelho durante o arraste. O contador soma os trechos enquanto a peça estiver selecionada. A contagem considera diagonais, terreno difícil, quadrados de inimigos e saída de trincheira. Colossais ocupam 6×6. Natação, voo e regras que dependem da direção da inclinação ficam a cargo do mestre.
+- **Áreas de efeito.** Implementado em `src/tacticalAreas.js` e `src/tacticalAreaTool.js`, com suporte às cinco formas da p. 225 (cone, linha, círculo, quadrado e emanação). Paredes não cortam o cálculo das áreas, que vivem na memória da cena (junto às peças em `tacticalEncounterSession.js`) e ficam fora da exportação para jogadores.
 
 #### Plantas publicadas e ponto de retomada (24/11/2026)
 

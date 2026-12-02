@@ -12,15 +12,15 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"]
 });
 
-async function setupBoard(page, { mode = "master" } = {}) {
+async function setupBoard(page, { mode = "master", environment = "default", panel = false } = {}) {
   await page.route("**/tactical-qa.html", (route) => route.fulfill({
     contentType: "text/html",
     body: '<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width, initial-scale=1"><body></body></html>'
   }));
   await page.goto(new URL("tactical-qa.html", appUrl).href);
-  await page.evaluate(async (openMode) => {
+  await page.evaluate(async ({ openMode, envMode, usePanel }) => {
     await import("./src/styles.css");
-    const { openTacticalMapFullscreen } = await import("./src/tacticalMapRenderer.js");
+    const { openTacticalMapFullscreen, createTacticalMapPanel } = await import("./src/tacticalMapRenderer.js");
     const { createStandaloneTacticalState } = await import("./src/tacticalEncounterSession.js");
 
     const width = 20;
@@ -36,19 +36,46 @@ async function setupBoard(page, { mode = "master" } = {}) {
       { id: "e2", name: "Arqueiro", kind: "enemy", side: "enemy", glyph: "A1", x: 13, y: 2, width: 1, height: 1 },
       { id: "boss", name: "Colosso", kind: "boss", side: "enemy", glyph: "CO", x: 12, y: 6, width: 6, height: 6 }
     ];
-    const scene = { width, height, terrain, pieces, features: [], markers: [], climate: [{ name: "Neblina", effect: "Camuflagem leve além de 9 m." }] };
+
+    let terrainSpec = { name: "Floresta", effect: "Árvores esparsas.", features: [] };
+    let climate = [{ name: "Neblina", effect: "Camuflagem leve além de 9 m." }];
+    if (envMode === "long") {
+      terrainSpec = {
+        name: "Floresta Densa",
+        effect: "Árvores antigas bloqueiam a visão e criam cobertura parcial em vários pontos do campo.",
+        features: Array.from({ length: 11 }, (_, i) => ({
+          name: `Característica longa ${i + 1}`,
+          effect: `Descrição extensa de terreno difícil, vegetação espessa e desníveis acentuados no trecho ${i + 1} do mapa.`
+        }))
+      };
+    } else if (envMode === "empty") {
+      terrainSpec = null;
+      climate = [];
+    }
+
+    const scene = { width, height, terrain, pieces, features: [], markers: [], climate };
     const map = {
       width,
       height,
       cells: terrain,
       enemyCount: 3,
       trapCount: 0,
-      terrain: { name: "Floresta", effect: "Árvores esparsas.", features: [] },
+      terrain: terrainSpec,
       scene
     };
     const state = createStandaloneTacticalState(scene, 4);
-    openTacticalMapFullscreen(map, { state, mode: openMode });
-  }, mode);
+    window.__qaReopenFullscreen = () => openTacticalMapFullscreen(map, { state, mode: openMode });
+    window.__qaMountPanel = () => {
+      const p = createTacticalMapPanel(map, { state });
+      document.body.appendChild(p);
+      return p;
+    };
+    if (usePanel) {
+      window.__qaMountPanel();
+    } else {
+      window.__qaReopenFullscreen();
+    }
+  }, { openMode: mode, envMode: environment, usePanel: panel });
 }
 
 async function cellCoords(gridLocator, gx, gy) {
@@ -230,6 +257,176 @@ async function runViewportChecks(viewportName, viewport) {
   await setupBoard(page, { mode: "players" });
   const playersDialog = page.locator(".tactical-map-fullscreen");
   await playersDialog.getByRole("button", { name: "Área de efeito", exact: true }).waitFor({ state: "visible", timeout: 3000 });
+
+  // 10. Painel longo (12 itens): "Fixar" e "Cancelar" inteiros na janela e no painel sem rolar
+  await setupBoard(page, { environment: "long" });
+  const longDialog = page.locator(".tactical-map-fullscreen");
+  await longDialog.getByRole("button", { name: "Área de efeito", exact: true }).click();
+  const longCard = longDialog.locator(".tactical-area-card");
+  await longCard.waitFor({ state: "visible" });
+  const envPanel = longDialog.locator(".tactical-environment-panel");
+  const panelBox = await envPanel.boundingBox();
+  for (const label of ["Fixar", "Cancelar"]) {
+    const btnBox = await longCard.getByRole("button", { name: label }).boundingBox();
+    assert.ok(btnBox.y >= 0 && btnBox.y + btnBox.height <= viewport.height, `${label} deve caber na janela (${viewportName})`);
+    assert.ok(btnBox.y >= panelBox.y && btnBox.y + btnBox.height <= panelBox.y + panelBox.height, `${label} deve caber no painel sem rolar (${viewportName})`);
+  }
+  const addPieceBg = await longDialog.locator(".tactical-add-piece.has-area-card").evaluate((el) => getComputedStyle(el).backgroundColor);
+  assert.notEqual(addPieceBg, "rgba(0, 0, 0, 0)", "tactical-add-piece sticky precisa de fundo opaco");
+  await page.screenshot({ path: path.join(outDir, `${viewportName}-painel-longo.png`) });
+
+  // 11. Tarefa 3: gerenciamento de áreas fixadas
+  await setupBoard(page);
+  const d3 = page.locator(".tactical-map-fullscreen");
+  const g3 = d3.locator(".tactical-grid");
+  const card3 = d3.locator(".tactical-area-card");
+  const list3 = d3.locator(".tactical-area-list");
+  const areaBtn3 = d3.getByRole("button", { name: "Área de efeito", exact: true });
+
+  // Fixar círculo em (13, 2) (Arqueiro e2 em N3 -> 1 acerto) e emanação no Jogador 2 (p2 em D8 -> pega p1, p3, p4 = 3 acertos)
+  await areaBtn3.click();
+  await card3.getByRole("button", { name: "Círculo" }).click();
+  const n3 = await cellCoords(g3, 13, 2);
+  await touchTap(cdp, n3.x, n3.y);
+  await card3.getByRole("button", { name: "Fixar" }).click();
+
+  await areaBtn3.click();
+  await card3.getByRole("button", { name: "Emanação" }).click();
+  await card3.getByRole("combobox", { name: "Origem" }).selectOption("p2");
+  await card3.getByRole("button", { name: "Fixar" }).click();
+
+  const chips = list3.locator("button");
+  assert.equal(await chips.count(), 2, "Lista deve mostrar 2 áreas fixadas");
+  const chip0Text = await chips.nth(0).innerText();
+  const chip1Text = await chips.nth(1).innerText();
+  assert.match(chip0Text, /Círculo de 6 m · 1/);
+  assert.match(chip1Text, /Emanação de 3 m · 3/);
+  const color0 = await chips.nth(0).locator("i").evaluate((el) => el.style.background);
+  const color1 = await chips.nth(1).locator("i").evaluate((el) => el.style.background);
+  assert.notEqual(color0, color1, "Áreas fixadas devem ter cores diferentes");
+
+  // Abrir pela lista e renomear para "Névoa"
+  await chips.nth(0).click();
+  const nameInput = card3.getByRole("textbox", { name: "Nome da área" });
+  await nameInput.fill("Névoa");
+  await nameInput.press("Enter");
+  await nameInput.evaluate((el) => el.dispatchEvent(new Event("change", { bubbles: true })));
+  assert.match(await chips.nth(0).innerText(), /Névoa · 1/);
+  await card3.getByRole("button", { name: "Voltar" }).click();
+
+  // Abrir por uma casa livre da área (15, 2) e renomear com HTML <b>x</b> como texto literal
+  const freeCircleCell = await cellCoords(g3, 15, 2);
+  await touchTap(cdp, freeCircleCell.x, freeCircleCell.y);
+  await nameInput.waitFor({ state: "visible" });
+  await nameInput.fill("<b>x</b>");
+  await nameInput.evaluate((el) => el.dispatchEvent(new Event("change", { bubbles: true })));
+  assert.equal(await chips.nth(0).locator("b").count(), 0, "Nome com <b>x</b> não pode virar HTML");
+  assert.match(await chips.nth(0).innerText(), /<b>x<\/b> · 1/);
+  await nameInput.fill("Névoa");
+  await nameInput.evaluate((el) => el.dispatchEvent(new Event("change", { bubbles: true })));
+
+  // Mover e Cancelar deixam as mesmas casas, nome e cor
+  const circleCellsBefore = await d3.locator(".tactical-area-cell").evaluateAll((els) =>
+    els.map((e) => `${e.style.left},${e.style.top}`).sort()
+  );
+  await card3.getByRole("button", { name: "Mover", exact: true }).click();
+  const f4 = await cellCoords(g3, 5, 3);
+  await touchTap(cdp, f4.x, f4.y);
+  await card3.getByRole("button", { name: "Cancelar" }).click();
+  const circleCellsAfterCancel = await d3.locator(".tactical-area-cell").evaluateAll((els) =>
+    els.map((e) => `${e.style.left},${e.style.top}`).sort()
+  );
+  assert.deepEqual(circleCellsAfterCancel, circleCellsBefore, "Cancelar após Mover deve restaurar as mesmas casas");
+  assert.match(await chips.nth(0).innerText(), /Névoa · 1/);
+  assert.equal(await chips.nth(0).locator("i").evaluate((el) => el.style.background), color0);
+
+  // Fechar a tela cheia durante "Mover" e reabrir mostra a área no lugar original
+  await chips.nth(0).click();
+  await card3.getByRole("button", { name: "Mover", exact: true }).click();
+  await touchTap(cdp, f4.x, f4.y);
+  await d3.getByRole("button", { name: "Fechar" }).click();
+  await d3.waitFor({ state: "detached" });
+  await page.evaluate(() => window.__qaReopenFullscreen());
+  const d3Reopen = page.locator(".tactical-map-fullscreen");
+  const circleCellsAfterReopen = await d3Reopen.locator(".tactical-area-cell").evaluateAll((els) =>
+    els.map((e) => `${e.style.left},${e.style.top}`).sort()
+  );
+  assert.deepEqual(circleCellsAfterReopen, circleCellsBefore, "Fechar durante Mover deve manter a área no lugar original");
+
+  // Mover e Fixar mudam só a posição e não duplicam
+  const chipsReopen = d3Reopen.locator(".tactical-area-list button");
+  const cardReopen = d3Reopen.locator(".tactical-area-card");
+  await chipsReopen.nth(0).click();
+  await cardReopen.getByRole("button", { name: "Mover", exact: true }).click();
+  const g3Reopen = d3Reopen.locator(".tactical-grid");
+  const b2 = await cellCoords(g3Reopen, 1, 1);
+  await touchTap(cdp, b2.x, b2.y);
+  await cardReopen.getByRole("button", { name: "Fixar" }).click();
+  assert.equal(await chipsReopen.count(), 2, "Mover e Fixar não deve duplicar a área");
+  assert.match(await chipsReopen.nth(0).innerText(), /Névoa · 0/);
+
+  // Fixar cone de p2, mover p2 (leva emanação junto), renomear cone não move cone; remover p2 tira emanação e mantém cone com "De: posição anterior"
+  await d3Reopen.getByRole("button", { name: "Área de efeito", exact: true }).click();
+  await cardReopen.getByRole("button", { name: "Cone" }).click();
+  await cardReopen.getByRole("combobox", { name: "Origem" }).selectOption("p2");
+  const rightOfP2 = await cellCoords(g3Reopen, 7, 7);
+  await touchTap(cdp, rightOfP2.x, rightOfP2.y);
+  await cardReopen.getByRole("button", { name: "Fixar" }).click();
+  assert.equal(await chipsReopen.count(), 3);
+
+  // Mover p2 para (4, 7) (E8) -> emanação anda junto (pega Goblin em G8)
+  const p2Start = await cellCoords(g3Reopen, 3, 7);
+  const p2End = await cellCoords(g3Reopen, 4, 7);
+  await touchDrag(cdp, p2Start.x, p2Start.y, p2End.x, p2End.y, 5);
+  assert.match(await chipsReopen.nth(1).innerText(), /Emanação de 3 m · 3/);
+
+  // Renomear cone depois de p2 andar não move o cone
+  await chipsReopen.nth(2).click();
+  const coneCellsBefore = await d3Reopen.locator(".tactical-area-cell").evaluateAll((els) =>
+    els.map((e) => `${e.style.left},${e.style.top}`).sort()
+  );
+  const coneName = cardReopen.getByRole("textbox", { name: "Nome da área" });
+  await coneName.fill("Sopro");
+  await coneName.evaluate((el) => el.dispatchEvent(new Event("change", { bubbles: true })));
+  const coneCellsAfterRename = await d3Reopen.locator(".tactical-area-cell").evaluateAll((els) =>
+    els.map((e) => `${e.style.left},${e.style.top}`).sort()
+  );
+  assert.deepEqual(coneCellsAfterRename, coneCellsBefore, "Renomear cone após dono andar não deve mover o cone");
+  await cardReopen.getByRole("button", { name: "Voltar" }).click();
+
+  // Remover p2 tira emanação e mantém cone com "De: posição anterior" ao abrir Mover
+  await d3Reopen.getByRole("button", { name: "Jogador 2" }).click();
+  await d3Reopen.getByRole("button", { name: "Remover peça" }).click();
+  assert.equal(await chipsReopen.count(), 2, "Remover dono deve remover a emanação e manter o cone");
+  await chipsReopen.nth(1).click();
+  await cardReopen.getByRole("button", { name: "Mover", exact: true }).click();
+  const originAfterRemove = cardReopen.getByRole("combobox", { name: "Origem" });
+  const selectedOriginText = await originAfterRemove.locator("option:checked").innerText();
+  assert.equal(selectedOriginText, "De: posição anterior", "Select Origem deve mostrar 'De: posição anterior' quando o dono foi removido");
+  await cardReopen.getByRole("button", { name: "Cancelar" }).click();
+
+  // Remover área tira a área com um toque
+  await chipsReopen.nth(0).click();
+  await cardReopen.getByRole("button", { name: "Remover área" }).click();
+  assert.equal(await chipsReopen.count(), 1, "Remover área deve tirar a área da lista");
+
+  // Grade pequena mostra as áreas e não tem "Área de efeito"
+  await d3Reopen.getByRole("button", { name: "Fechar" }).click();
+  await d3Reopen.waitFor({ state: "detached" });
+  await page.evaluate(() => window.__qaMountPanel());
+  const smallPanel = page.locator(".tactical-map-panel");
+  assert.ok((await smallPanel.locator(".tactical-area-cell").count()) > 0, "Grade pequena deve mostrar áreas fixadas");
+  assert.equal(await smallPanel.getByRole("button", { name: "Área de efeito" }).count(), 0, "Grade pequena não deve ter Área de efeito");
+
+  // Cena sem terreno nem clima mostra o cartão embaixo do mapa
+  await setupBoard(page, { environment: "empty" });
+  const emptyDialog = page.locator(".tactical-map-fullscreen");
+  await emptyDialog.getByRole("button", { name: "Área de efeito", exact: true }).click();
+  const emptyCard = emptyDialog.locator(".tactical-area-card");
+  await emptyCard.waitFor({ state: "visible" });
+  const mapColBox = await emptyDialog.locator(".tactical-map-column .tactical-grid").boundingBox();
+  const emptyCardBox = await emptyCard.boundingBox();
+  assert.ok(emptyCardBox.y >= mapColBox.y + mapColBox.height - 2, "Sem terreno nem clima, cartão deve ficar embaixo do mapa");
 
   assert.deepEqual(consoleErrors, [], `Erros no console em ${viewportName}: ${consoleErrors.join("; ")}`);
   await context.close();

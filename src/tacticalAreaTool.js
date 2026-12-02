@@ -209,12 +209,18 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
       if (AREA_SHAPES[active.shape].usesOwner) {
         const originSelect = createEl("select");
         originSelect.setAttribute("aria-label", "Origem");
+        const hasOwner = state.pieces.some((p) => p.id === active.ownerId);
+        if (!hasOwner) {
+          const missingOpt = createEl("option", null, "De: posição anterior");
+          missingOpt.value = "";
+          originSelect.appendChild(missingOpt);
+        }
         for (const p of state.pieces) {
           const opt = createEl("option", null, `De: ${formatPieceName(p)}`);
           opt.value = p.id;
           originSelect.appendChild(opt);
         }
-        originSelect.value = active.ownerId ?? "";
+        originSelect.value = hasOwner ? active.ownerId : "";
         originSelect.addEventListener("change", () => {
           const piece = state.pieces.find((p) => p.id === originSelect.value);
           if (!piece) return;
