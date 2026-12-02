@@ -1,4 +1,5 @@
 @import "./tacticalTerrain.css";
+@import "./tacticalAreas.css";
 
 :root {
   --page: #111a13;

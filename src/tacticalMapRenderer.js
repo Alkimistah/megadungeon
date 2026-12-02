@@ -1,4 +1,5 @@
 import { assetUrl } from "./assetUrl.js";
+import { createTacticalAreaTool } from "./tacticalAreaTool.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { cellName, columnName } from "./tacticalShare.js";
 import {
@@ -137,7 +138,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -212,6 +213,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls) {
   const layer = createElement("div", "tactical-piece-layer");
   const tokens = new Map();
   grid.appendChild(layer);
+  const areaTool = state ? createTacticalAreaTool({ grid, pieceLayer: layer, scene, state, interactive: areaInteractive }) : null;
 
   // Toldo: desenhado por cima das peças (sem capturar cliques), com contorno único por feature.
   const canopyCells = scene.features.filter((entry) => entry.type === "canopy").flatMap((entry) =>
@@ -270,6 +272,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls) {
     }
     updateLegend?.(pieces);
     updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares);
+    areaTool?.update();
   }
 
   update();
@@ -278,7 +281,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls) {
     else unsubscribe();
   });
   frame.append(colsRuler, rowsRuler, grid);
-  return { grid: frame, unsubscribe };
+  return { grid: frame, unsubscribe, areaTool };
 }
 
 export function createTacticalGrid(tacticalMap, { state } = {}) {
@@ -395,18 +398,23 @@ function createPieceControls(state) {
   buttons.append(trigger, remove);
   addControl.append(selection, buttons, editor);
 
-  return { addControl, update(piece, squares) {
+  return { addControl, buttons, update(piece, squares) {
     const label = piece ? `${piece.name} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
     if (selection.textContent !== label) selection.textContent = label;
     remove.hidden = !piece;
   } };
 }
 
-function createBoardContents(tacticalMap, state) {
+function createBoardContents(tacticalMap, state, options = {}) {
   const scene = readScene(tacticalMap);
   const legend = createElement("div", "tactical-legend");
   const pieceControls = state ? createPieceControls(state) : null;
-  const board = renderTacticalGrid(scene, state, (pieces) => updateTacticalLegend(legend, scene, pieces), pieceControls?.update);
+  const board = renderTacticalGrid(scene, state, (pieces) => updateTacticalLegend(legend, scene, pieces), pieceControls?.update, options);
+  if (board.areaTool?.trigger && pieceControls) {
+    pieceControls.buttons.appendChild(board.areaTool.trigger);
+    pieceControls.addControl.append(board.areaTool.card, board.areaTool.list);
+    board.areaTool.update();
+  }
   return { ...board, legend, addControl: pieceControls?.addControl };
 }
 
@@ -494,7 +502,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   const header = createElement("div", "tactical-map-header");
   const content = createElement("div", "tactical-map-content");
   const mapColumn = createElement("div", "tactical-map-column");
-  const board = createBoardContents(tacticalMap, state);
+  const board = createBoardContents(tacticalMap, state, { areaInteractive: true });
   const environmentPanel = createTacticalEnvironmentPanel(tacticalMap, board.addControl);
   content.classList.toggle("has-environment", Boolean(environmentPanel));
   const titleText = isPlayers
