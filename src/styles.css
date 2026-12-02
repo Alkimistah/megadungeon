@@ -1567,6 +1567,16 @@ button.tactical-piece.is-dragging {
   margin-top: auto;
 }
 
+.tactical-environment-panel > .tactical-add-piece {
+  position: sticky;
+  bottom: -12px;
+  z-index: 2;
+  width: 100%;
+  padding-top: 8px;
+  padding-bottom: 12px;
+  background: var(--surface);
+}
+
 .tactical-piece-dialog h3 {
   margin: 0;
   font-size: 15px;
@@ -1746,7 +1756,13 @@ button.tactical-piece.is-dragging {
   }
 
   .tactical-environment-panel {
+    min-height: 180px;
     max-height: 28vh;
+  }
+
+  .tactical-map-fullscreen-panel .tactical-map-content.has-environment .tactical-grid {
+    width: min(100%, calc((72vh - 140px) * var(--tactical-fit-ratio, 1.4)));
+    max-height: calc(72vh - 140px);
   }
 }
 
@@ -2267,6 +2283,7 @@ button.tactical-piece.is-dragging {
 }
 
 .icon-button {
+  flex: 0 0 auto;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -2277,6 +2294,11 @@ button.tactical-piece.is-dragging {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.node-dialog-header > .icon-button {
+  width: 40px;
+  height: 40px;
 }
 
 .detail-line {
@@ -2599,7 +2621,7 @@ button.tactical-piece.is-dragging {
 
 .creature-sheet-header h3 {
   margin: 0;
-  color: var(--border);
+  color: color-mix(in srgb, var(--border) 55%, white);
   font-size: 20px;
   font-weight: 800;
   letter-spacing: 0;
@@ -2608,7 +2630,7 @@ button.tactical-piece.is-dragging {
 
 .creature-sheet-header span {
   flex: 0 0 auto;
-  color: var(--border);
+  color: color-mix(in srgb, var(--border) 55%, white);
   font-size: 14px;
   font-weight: 800;
   text-transform: uppercase;
@@ -2731,7 +2753,7 @@ button.tactical-piece.is-dragging {
 
 .sheet-line strong,
 .sheet-ability-line strong {
-  color: var(--header-border);
+  color: color-mix(in srgb, var(--border) 55%, white);
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -3369,7 +3391,7 @@ button.mission-reward-summary:focus-visible {
 
 .mission-dialog-actions {
   position: sticky;
-  bottom: -18px;
+  bottom: 0;
   display: flex;
   justify-content: flex-end;
   padding: 10px 0 0;
