@@ -9,6 +9,7 @@
     "build:islands": "node scripts/buildIslands.mjs",
     "build:praxis-map": "node scripts/buildPraxisMap.mjs",
     "test:praxis": "node --test scripts/praxisCity.test.mjs",
+    "test:creature-defenses": "node --test scripts/creatureDefenses.test.mjs",
     "test:tactical-areas": "node --test scripts/tacticalAreas.test.mjs",
     "qa:tactical-areas": "node scripts/qaTacticalAreas.mjs",
     "test:tactical-share": "node --test scripts/tacticalShare.test.mjs",

@@ -1,4 +1,5 @@
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
+import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
 
 const MAX_PARTY_SIZE = 8;
 const DEFAULT_PARTY_SIZE = 4;
@@ -291,4 +292,14 @@ export const tacticalEncounterSession = createTacticalEncounterSession();
 
 export function createStandaloneTacticalState(scene, partySize) {
   return createState(scene, partySize);
+}
+
+export function getEncounterUnitLabels(items) {
+  const pieces = labelPieces(getTacticalEncounterUnits(items));
+  const labels = new Map();
+  for (const piece of pieces) {
+    const match = /^creature:(\d+):.*:(\d+)$/.exec(piece.id);
+    if (match) labels.set(`${match[1]}:${match[2]}`, piece.glyph);
+  }
+  return labels;
 }

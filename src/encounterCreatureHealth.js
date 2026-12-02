@@ -81,14 +81,56 @@ export function withCreatureHealthChange(encounter, item, unitIndex, damage) {
   return { ...encounter, items, temporaryAdjustments: true, lastHealthEdit: { itemIndex, unitIndex, previous } };
 }
 
+export function withCreaturesHealthChange(encounter, changes) {
+  if (!encounter?.items || !Array.isArray(changes) || changes.length === 0) return encounter;
+  const items = [...encounter.items];
+  const applied = new Map();
+
+  for (const entry of changes) {
+    const { itemIndex, unitIndex, damage } = entry || {};
+    if (!Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex >= items.length) continue;
+    const item = items[itemIndex];
+    if (item?.kind !== "creature" || !Number.isInteger(unitIndex) ||
+      unitIndex < 0 || unitIndex >= item.quantity || !Number.isSafeInteger(damage)) continue;
+    const max = getMaxHitPoints(item);
+    if (max === null) continue;
+
+    const key = `${itemIndex}:${unitIndex}`;
+    const initialPrevious = encounter.items[itemIndex].unitDamage?.[unitIndex] || 0;
+    const currentPrevious = item.unitDamage?.[unitIndex] || 0;
+    const next = damage > 0
+      ? Math.max(currentPrevious, Math.min(max, currentPrevious + damage))
+      : Math.max(0, currentPrevious + damage);
+    if (currentPrevious === next) continue;
+
+    items[itemIndex] = withUnitDamage(item, unitIndex, next);
+    if (next === initialPrevious) applied.delete(key);
+    else if (!applied.has(key)) applied.set(key, { itemIndex, unitIndex, previous: initialPrevious });
+  }
+
+  if (applied.size === 0) return encounter;
+  return {
+    ...encounter,
+    items,
+    temporaryAdjustments: true,
+    lastHealthEdit: { changes: [...applied.values()] }
+  };
+}
+
 export function withLastHealthChangeUndone(encounter) {
   if (!encounter.lastHealthEdit) return encounter;
   const { lastHealthEdit, ...restored } = encounter;
-  const { itemIndex, unitIndex, previous } = lastHealthEdit;
-  const item = encounter.items[itemIndex];
-  if (item?.kind !== "creature" || !Number.isInteger(unitIndex) || unitIndex < 0 ||
-    unitIndex >= item.quantity || !Number.isSafeInteger(previous) || previous < 0) return encounter;
+  const entries = Array.isArray(lastHealthEdit.changes) ? lastHealthEdit.changes : [lastHealthEdit];
   const items = [...encounter.items];
-  items[itemIndex] = withUnitDamage(item, unitIndex, previous);
-  return { ...restored, items };
+  let changed = false;
+
+  for (const { itemIndex, unitIndex, previous } of entries) {
+    const item = items[itemIndex];
+    if (item?.kind !== "creature" || !Number.isInteger(unitIndex) || unitIndex < 0 ||
+      unitIndex >= item.quantity || !Number.isSafeInteger(previous) || previous < 0) continue;
+    items[itemIndex] = withUnitDamage(item, unitIndex, previous);
+    changed = true;
+  }
+
+  return changed ? { ...restored, items } : encounter;
 }
