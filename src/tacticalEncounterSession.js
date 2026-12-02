@@ -116,6 +116,8 @@ function createState(initialScene, initialPartySize) {
   let selectedId = null;
   let movementSquares = 0;
   let nextId = 0;
+  let nextAreaId = 0;
+  let areas = [];
   const moved = new Set();
   const removed = new Set();
   const listeners = new Set();
@@ -146,6 +148,7 @@ function createState(initialScene, initialPartySize) {
     },
     get pieces() { return pieces; },
     get selectedId() { return selectedId; },
+    get areas() { return areas; },
 
     subscribe(listener) {
       listeners.add(listener);
@@ -163,6 +166,8 @@ function createState(initialScene, initialPartySize) {
       const extra = pieces.filter(piece => piece.kind === "extra").map(piece => fit(piece, piece.x, piece.y));
       pieces = labelPieces([...currentPieces, ...extra]);
       if (!pieces.some(piece => piece.id === selectedId)) setSelection(null);
+      const pieceIds = new Set(pieces.map(piece => piece.id));
+      areas = areas.filter(area => area.shape !== "emanation" || pieceIds.has(area.ownerId));
       notify();
     },
 
@@ -209,6 +214,39 @@ function createState(initialScene, initialPartySize) {
       moved.delete(id);
       pieces = labelPieces(pieces.filter(piece => piece.id !== id));
       if (selectedId === id) setSelection(null);
+      areas = areas.filter(area => !(area.shape === "emanation" && area.ownerId === id));
+      notify();
+    },
+
+    saveArea(area) {
+      const id = area.id || `area:${++nextAreaId}`;
+      const name = (area.name ?? "").trim().slice(0, 40);
+      const owner = area.ownerId ? pieces.find(piece => piece.id === area.ownerId) : null;
+      let anchor = null;
+      if (area.shape === "cone" || area.shape === "line") {
+        anchor = owner
+          ? { x: owner.x, y: owner.y, width: owner.width, height: owner.height }
+          : (area.anchor ? { ...area.anchor } : null);
+      }
+      const saved = { ...area, id, name, anchor };
+      areas = areas.some(item => item.id === id)
+        ? areas.map(item => item.id === id ? saved : item)
+        : [...areas, saved];
+      notify();
+      return saved;
+    },
+
+    renameArea(id, name) {
+      if (!areas.some(area => area.id === id)) return;
+      const trimmed = (name ?? "").trim().slice(0, 40);
+      areas = areas.map(area => area.id === id ? { ...area, name: trimmed } : area);
+      notify();
+    },
+
+    removeArea(id) {
+      const next = areas.filter(area => area.id !== id);
+      if (next.length === areas.length) return;
+      areas = next;
       notify();
     }
   };
