@@ -162,6 +162,24 @@ async function main() {
     check(planeImageRequests.length > 0, "Ao entrar nos Planos, imagens de assets/planes/ são carregadas");
     check(await page.locator(".header-main h1").innerText().then((t) => t.trim() === "Planos Elementais · Salão das portas"), "Título no salão é Planos Elementais · Salão das portas");
 
+    // A imagem do salão acompanha a tela, e o texto fica sobre ela, abaixo das portas
+    for (const viewport of [{ width: 1920, height: 945 }, { width: 1138, height: 640 }, VIEWPORT]) {
+      await page.setViewportSize(viewport);
+      const hall = await page.evaluate(() => {
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+        return {
+          width: rect("#container").width,
+          image: rect(".planes-hall-img-wrap"),
+          doorsBottom: rect(".planes-door").bottom,
+          text: rect(".planes-hall-tx")
+        };
+      });
+      const label = `${viewport.width}x${viewport.height}`;
+      check(hall.image.width >= hall.width * 0.98, `[${label}] a imagem do salão ocupa a largura da tela`);
+      check(hall.text.top >= hall.doorsBottom, `[${label}] o texto fica abaixo das portas`);
+      check(hall.text.bottom <= hall.image.bottom, `[${label}] o texto fica sobre a imagem`);
+    }
+
     // Salão: 6 portas com nome acessível; cada uma mostra seu texto; só fogo atravessa; Fechar a porta volta; Encerrar expedição não aparece no 31
     const doors = [
       { label: "Porta do Plano do Fogo", text: "O suor seca antes de escorrer.", playable: true },
