@@ -4044,12 +4044,20 @@ details.mission-run-guidance p {
   text-align: center;
 }
 
-#rangeDialog .range-card img {
+#rangeDialog .range-card .range-icon {
   width: 64px;
   height: 64px;
   margin-bottom: 4px;
-  opacity: 0.85;
-  filter: invert(88%) sepia(18%) saturate(300%) hue-rotate(5deg);
+  background-color: #d8c9ab;
+  mask: var(--range-icon-mask) center / contain no-repeat;
+}
+
+#rangeDialog .range-card .range-plane-symbols {
+  width: 230px;
+  max-width: 100%;
+  height: 64px;
+  margin: 0 0 4px;
+  color: #d8c9ab;
 }
 
 #rangeDialog .range-card b {
@@ -4074,8 +4082,32 @@ details.mission-run-guidance p {
   box-shadow: 0 0 0 2px var(--c) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-#rangeDialog .range-card[aria-pressed="true"] img {
-  opacity: 1;
+#rangeDialog .range-card[aria-pressed="true"] .range-icon {
+  background-color: var(--range-icon-color);
+}
+
+#rangeDialog .range-card[aria-pressed="true"] .range-plane-symbols g {
+  color: var(--plane-color);
+}
+
+#rangeDialog .range-card--planes[aria-pressed="true"] {
+  border: 3px solid transparent;
+  padding: 14px 10px 12px;
+  box-shadow: 0 8px 24px #00000059;
+  background:
+    linear-gradient(180deg, transparent, var(--home-card) 85%) padding-box,
+    linear-gradient(90deg in oklab,
+      color-mix(in srgb, var(--plane-fogo) 30%, #1c1813),
+      color-mix(in srgb, var(--plane-agua) 30%, #1c1813),
+      color-mix(in srgb, var(--plane-terra) 30%, #1c1813),
+      color-mix(in srgb, var(--plane-ar) 30%, #1c1813),
+      color-mix(in srgb, var(--plane-trevas) 30%, #1c1813),
+      color-mix(in srgb, var(--plane-luz) 30%, #1c1813)
+    ) padding-box,
+    linear-gradient(90deg in oklab,
+      var(--plane-fogo), var(--plane-agua), var(--plane-terra),
+      var(--plane-ar), var(--plane-trevas), var(--plane-luz)
+    ) border-box;
 }
 
 #rangeDialog .range-card[aria-pressed="true"]::after {
@@ -4085,6 +4117,10 @@ details.mission-run-guidance p {
   right: 10px;
   color: color-mix(in srgb, var(--c) 40%, white);
   font-weight: 700;
+}
+
+#rangeDialog .range-card--planes[aria-pressed="true"]::after {
+  color: #fff;
 }
 
 #rangeDialog .unknown-paths-option {
@@ -4168,6 +4204,19 @@ details.mission-run-guidance p {
   color: #fff;
   font-size: 16px;
   font-weight: 700;
+}
+
+#rangeDialog.is-planes-selected .range-start {
+  border-color: #ffffff40;
+  background: linear-gradient(90deg in oklab,
+    color-mix(in srgb, var(--plane-fogo) 52%, #0b0908),
+    color-mix(in srgb, var(--plane-agua) 52%, #0b0908),
+    color-mix(in srgb, var(--plane-terra) 52%, #0b0908),
+    color-mix(in srgb, var(--plane-ar) 52%, #0b0908),
+    color-mix(in srgb, var(--plane-trevas) 52%, #0b0908),
+    color-mix(in srgb, var(--plane-luz) 52%, #0b0908)
+  );
+  text-shadow: 0 1px 3px #000;
 }
 
 #rangeDialog .quick-tools {

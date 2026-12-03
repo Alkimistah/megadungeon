@@ -32,6 +32,8 @@ import { clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js"
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 import { createPlanesState } from "./planes/planesState.js";
 import { createPlanesRenderer } from "./planes/planesRenderer.js";
+import { PLANE_DOORS } from "./planes/planesContent.js";
+import { createPlaneSymbolsRow } from "./planes/planeSymbols.js";
 
 const elements = {
   svg: document.getElementById("map"),
@@ -1113,7 +1115,8 @@ function renderRangeCards() {
   FLOOR_RANGES.forEach((floorRange) => {
     const { card } = floorRange;
     const button = document.createElement("button");
-    const icon = document.createElement("img");
+    const isPlanes = floorRange.mode === "planes";
+    const icon = isPlanes ? createPlaneSymbolsRow() : document.createElement("span");
     const name = document.createElement("b");
     const floors = document.createElement("span");
     const tagline = document.createElement("span");
@@ -1124,8 +1127,18 @@ function renderRangeCards() {
     button.dataset.range = floorRange.id;
     button.style.setProperty("--c", floorRange.theme.action);
     button.setAttribute("aria-pressed", "false");
-    icon.src = card.icon;
-    icon.alt = "";
+    if (isPlanes) {
+      button.classList.add("range-card--planes");
+      PLANE_DOORS.forEach(({ id, color }) => {
+        button.style.setProperty(`--plane-${id}`, color);
+        elements.rangeDialog.style.setProperty(`--plane-${id}`, color);
+      });
+    } else {
+      icon.className = "range-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.style.setProperty("--range-icon-mask", `url("${card.icon}")`);
+      icon.style.setProperty("--range-icon-color", card.iconColor);
+    }
     name.textContent = card.name;
     floors.className = "range-floors";
     floors.textContent = `Andares ${floorRange.floors[0]}–${floorRange.floors[floorRange.floors.length - 1]}`;
@@ -1147,6 +1160,7 @@ function selectRange(rangeId) {
     button.setAttribute("aria-pressed", String(button.dataset.range === profile.id));
   });
   elements.rangeDialog.style.setProperty("--range-action", profile.theme.action);
+  elements.rangeDialog.classList.toggle("is-planes-selected", profile.mode === "planes");
   elements.rangeConfirm.textContent = `Iniciar ${profile.card.name.toLowerCase()} ›`;
   syncInitialUnknownPathsVisibility();
 }

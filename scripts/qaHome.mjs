@@ -14,6 +14,11 @@ const RANGES = [
   { id: "archipelago-21-30", name: "Arquipélago", floors: "Andares 21–30", tagline: "Reúna nove fragmentos e abra a rota final", action: "rgb(47, 111, 115)", unknownPaths: true }
 ];
 const HOME_BG = "rgb(19, 16, 13)";
+const SELECTED_ICON_COLORS = {
+  "dungeon-1-10": "rgb(224, 162, 98)",
+  "forest-11-20": "rgb(92, 199, 129)",
+  "archipelago-21-30": "rgb(76, 201, 212)"
+};
 const ABOUT_TITLES = ["Para que serve", "As faixas de andares", "O que cada opção faz", "Como usar na mesa", "Sobre o projeto"];
 
 function assert(condition, message) {
@@ -62,6 +67,15 @@ async function checkSelection(page) {
     for (const other of RANGES) {
       const pressed = await page.locator(`button.range-card[data-range="${other.id}"]`).getAttribute("aria-pressed");
       assert(pressed === String(other.id === range.id), `aria-pressed de ${other.id} com ${range.id} escolhida: ${pressed}`);
+      const icon = page.locator(`button.range-card[data-range="${other.id}"] .range-icon`);
+      assert((await icon.count()) === 1, `cartao ${other.id} sem .range-icon`);
+      const { backgroundColor, maskImage } = await icon.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { backgroundColor: style.backgroundColor, maskImage: style.maskImage };
+      });
+      const expectedColor = other.id === range.id ? SELECTED_ICON_COLORS[range.id] : "rgb(216, 201, 171)";
+      assert(backgroundColor === expectedColor, `cor do icone de ${other.id} com ${range.id} escolhida: ${backgroundColor} != ${expectedColor}`);
+      assert(maskImage && maskImage !== "none", `icone de ${other.id} sem mascara`);
     }
     const start = page.locator("#rangeConfirm");
     assert((await start.innerText()).trim() === `Iniciar ${range.name.toLowerCase()} ›`, `texto do botao iniciar para ${range.id}`);

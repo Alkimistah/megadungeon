@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 import { encodeSessionCode } from "../src/sessionCode.js";
+import { PLANE_DOORS } from "../src/planes/planesContent.js";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const PREVIEW_URL = APP_URL.includes("?") ? `${APP_URL}&planos=1` : `${APP_URL}?planos=1`;
@@ -101,6 +102,42 @@ async function importSessionViaFile(page, code) {
   }
 }
 
+async function checkRangeCardSymbols(page) {
+  const planesCard = page.locator('[data-range="planes-31-50"]');
+  const dungeonCard = page.locator('[data-range="dungeon-1-10"]');
+  const start = page.locator("#rangeConfirm");
+  const symbols = planesCard.locator("g[data-plane]");
+  const symbolColors = () => symbols.evaluateAll((groups) =>
+    groups.map((group) => ({ id: group.dataset.plane, color: getComputedStyle(group).color }))
+  );
+  const startBackground = () => start.evaluate((el) => getComputedStyle(el).backgroundImage);
+
+  await dungeonCard.click();
+  check(await symbols.count() === 6, "Cartão dos Planos tem seis símbolos");
+  const neutral = await symbolColors();
+  check(neutral.length === 6 && neutral.every(({ color }) => color === "rgb(216, 201, 171)"),
+    "Símbolos dos Planos ficam neutros sem seleção");
+
+  await planesCard.click();
+  const selected = await symbolColors();
+  check(selected.length === 6 && PLANE_DOORS.every(({ id, color }, index) => {
+    const rgb = color.slice(1).match(/../g).map((channel) => Number.parseInt(channel, 16));
+    return selected[index].id === id && selected[index].color === `rgb(${rgb.join(", ")})`;
+  }), "Símbolos dos Planos selecionados seguem a ordem e as cores das portas");
+  check((await startBackground()).includes("gradient"), "Iniciar usa gradiente com Planos selecionados");
+
+  for (const viewport of [VIEWPORT, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    const noOverflow = await page.locator("#rangeDialog").evaluate((dialog) =>
+      [document.documentElement, dialog].every((el) => el.scrollWidth <= el.clientWidth)
+    );
+    check(noOverflow, `Tela inicial sem rolagem horizontal em ${viewport.width}×${viewport.height}`);
+  }
+  await page.setViewportSize(VIEWPORT);
+  await dungeonCard.click();
+  check(await startBackground() === "none", "Iniciar volta à cor sólida com Masmorra selecionada");
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: CHROME_PATH, args: ["--no-sandbox"] });
   try {
@@ -152,6 +189,7 @@ async function main() {
     const previewCardCount = await page.locator(".range-card").count();
     check(previewCardCount === 4, `Com ?planos=1 devem existir 4 cartões (achou ${previewCardCount})`);
     check(planeImageRequests.length === 0, `Em ?planos=1 na tela inicial não pede assets/planes/ (achou ${planeImageRequests.length})`);
+    await checkRangeCardSymbols(page);
 
     // Começar Planos
     await page.locator('[data-range="planes-31-50"]').click();

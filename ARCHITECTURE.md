@@ -507,7 +507,7 @@ Design: [docs/superpowers/specs/2026-11-21-tela-inicial-e-modais-design.md](docs
 - **Tela inicial.**
   - Leva o título “Mega Dungeon de Práxis” e o subtítulo “Gerador de aventuras para Tormenta20”.
   - **Continuar expedição** só aparece com uma expedição salva e mostra a faixa e o andar.
-  - **Nova expedição** usa três cartões de faixa (`button.range-card[data-range]`, com `aria-pressed`), montados a partir de `card: { icon, name, tagline }` nos perfis.
+  - **Nova expedição** usa três cartões de faixa (`button.range-card[data-range]`, com `aria-pressed`), montados a partir de `card: { icon, iconColor, name, tagline }` nos perfis. A máscara de `icon` aparece em cor neutra e assume `iconColor` na seleção. Em `?planos=1`, o quarto cartão usa os seis símbolos de `src/planes/planeSymbols.js`. Ao selecioná-lo, as cores de `PLANE_DOORS` pintam os símbolos e formam o gradiente do cartão e do botão **Iniciar**.
   - **Caminhos desconhecidos** virou um interruptor e só aparece nas faixas em mapa de nodos.
   - **Importar arquivo de sessão** fica no rodapé da tela. O campo de colar o código de sessão foi removido, e o `.txt` cobre a recuperação.
   - **Ferramentas rápidas:** **Rolar tesouros** e **Encontro avulso** abrem por cima da tela inicial sem entrar numa faixa. Ao fechar, o foco volta ao botão. Elas não mexem no salvamento automático nem na faixa ativa. O encontro avulso usa `openStandalone(profile)` em `manualEncounterDialog.js`, com o perfil do cartão escolhido e sem missões.
