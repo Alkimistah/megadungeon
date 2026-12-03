@@ -179,9 +179,11 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
     card.replaceChildren();
     hitsBox = null;
     cardAreaId = shown && !active ? shown.id : null;
+    const wasHidden = card.hidden;
     card.hidden = !shown;
     const addContainer = card.closest(".tactical-add-piece");
     if (addContainer) addContainer.classList.toggle("has-area-card", Boolean(shown));
+    if (card.hidden !== wasHidden) card.dispatchEvent(new Event("tactical-area-card-change"));
     if (!shown) return;
 
     if (active) {

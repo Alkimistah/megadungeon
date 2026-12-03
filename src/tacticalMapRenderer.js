@@ -16,6 +16,8 @@ const SIDE_LABELS = { ally: "Aliado", party: "Aliado", enemy: "Inimigo" };
 const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const WATER_TILES = new Set(["water", "deep-water", "current"]);
 const SIZE_OPTIONS = ["Minúsculo", "Pequeno", "Médio", "Grande", "Enorme", "Colossal"];
+let panelCollapsed = false;
+let environmentPanelId = 0;
 
 export const TACTICAL_LEGEND_ORDER = [
   "wall", "party", "boss", "enemy", "hidden", "trap", "pit", "web",
@@ -327,7 +329,7 @@ export function createTacticalLegend(tacticalMap) {
   return legend;
 }
 
-function createPieceControls(state) {
+function createPieceControls(state, onSelectionChange) {
   const selection = createElement("span", "tactical-selection", "Selecione uma peça");
   selection.setAttribute("aria-live", "polite");
   const editor = createElement("dialog", "tactical-piece-dialog");
@@ -402,13 +404,14 @@ function createPieceControls(state) {
     const label = piece ? `${piece.name} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
     if (selection.textContent !== label) selection.textContent = label;
     remove.hidden = !piece;
+    onSelectionChange?.(piece ? label : null);
   } };
 }
 
 function createBoardContents(tacticalMap, state, options = {}) {
   const scene = readScene(tacticalMap);
   const legend = createElement("div", "tactical-legend");
-  const pieceControls = state ? createPieceControls(state) : null;
+  const pieceControls = state ? createPieceControls(state, options.onSelectionChange) : null;
   const board = renderTacticalGrid(scene, state, (pieces) => updateTacticalLegend(legend, scene, pieces), pieceControls?.update, options);
   if (board.areaTool?.trigger && pieceControls) {
     pieceControls.buttons.appendChild(board.areaTool.trigger);
@@ -494,6 +497,34 @@ function createExportButton(tacticalMap, state) {
   return button;
 }
 
+function createTacticalPanelToggle(overlay, environmentPanel, areaCard, updateTitle) {
+  environmentPanel.id = `tactical-environment-panel-${++environmentPanelId}`;
+  const toggle = createButton("", "tactical-panel-toggle", () => {
+    panelCollapsed = !panelCollapsed;
+    sync();
+    toggle.focus({ preventScroll: true });
+  });
+  toggle.setAttribute("aria-controls", environmentPanel.id);
+  const circle = createElement("span");
+  circle.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+  toggle.appendChild(circle);
+
+  function sync() {
+    overlay.classList.toggle("is-panel-collapsed", panelCollapsed);
+    toggle.setAttribute("aria-expanded", String(!panelCollapsed));
+    toggle.setAttribute("aria-label", panelCollapsed ? "Mostrar painel" : "Esconder painel");
+    updateTitle();
+  }
+
+  if (areaCard) {
+    const syncDisabled = () => { toggle.disabled = !areaCard.hidden; };
+    areaCard.addEventListener("tactical-area-card-change", syncDisabled);
+    syncDisabled();
+  }
+  sync();
+  return toggle;
+}
+
 export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" } = {}) {
   if (!tacticalMap) return;
   const isPlayers = mode === "players";
@@ -502,13 +533,24 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   const header = createElement("div", "tactical-map-header");
   const content = createElement("div", "tactical-map-content");
   const mapColumn = createElement("div", "tactical-map-column");
-  const board = createBoardContents(tacticalMap, state, { areaInteractive: true });
-  const environmentPanel = createTacticalEnvironmentPanel(tacticalMap, board.addControl);
-  content.classList.toggle("has-environment", Boolean(environmentPanel));
   const titleText = isPlayers
     ? `Mapa dos jogadores · A1–${cellName(tacticalMap.width - 1, tacticalMap.height - 1)}`
     : `Mapa ${tacticalMap.width}x${tacticalMap.height} | ${tacticalMap.enemyCount} inimigo(s) | ${tacticalMap.trapCount} zona(s) de risco`;
   const title = createElement("strong", null, titleText);
+  let selectionLabel = null;
+  function updateTitle() {
+    const label = overlay.classList.contains("is-panel-collapsed") && selectionLabel ? selectionLabel : titleText;
+    if (title.textContent !== label) title.textContent = label;
+  }
+  const board = createBoardContents(tacticalMap, state, {
+    areaInteractive: true,
+    onSelectionChange(label) {
+      selectionLabel = label;
+      updateTitle();
+    }
+  });
+  const environmentPanel = createTacticalEnvironmentPanel(tacticalMap, board.addControl);
+  content.classList.toggle("has-environment", Boolean(environmentPanel));
 
   function close() {
     if (isPlayers && window.location.hash.startsWith("#mapa=")) {
@@ -540,7 +582,10 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   header.appendChild(title);
   header.appendChild(headerActions);
   panel.appendChild(header);
-  if (environmentPanel) content.appendChild(environmentPanel);
+  if (environmentPanel) {
+    content.appendChild(environmentPanel);
+    content.appendChild(createTacticalPanelToggle(overlay, environmentPanel, board.areaTool?.card, updateTitle));
+  }
   mapColumn.append(board.grid, board.legend);
   if (board.addControl && !board.addControl.parentElement) mapColumn.appendChild(board.addControl);
   content.appendChild(mapColumn);

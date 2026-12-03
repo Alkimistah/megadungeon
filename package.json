@@ -13,6 +13,7 @@
     "test:creature-defenses": "node --test scripts/creatureDefenses.test.mjs",
     "test:tactical-areas": "node --test scripts/tacticalAreas.test.mjs",
     "qa:tactical-areas": "node scripts/qaTacticalAreas.mjs",
+    "qa:tactical-panel": "node scripts/qaTacticalPanel.mjs",
     "test:tactical-share": "node --test scripts/tacticalShare.test.mjs",
     "qa:player-map": "node scripts/qaPlayerMap.mjs",
     "test:downtime": "node --test scripts/downtimeRules.test.mjs scripts/downtimeCraftCatalog.test.mjs scripts/downtimeQuest.test.mjs",
