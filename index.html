@@ -26,7 +26,10 @@
     </svg>
     <header>
       <div class="header-main">
-        <h1>Mapa Aleatório de Encontros - <span id="floorRangeTitle">Andares de 11 a 20</span></h1>
+        <div class="header-title-wrap">
+          <h1><span class="header-title-prefix">Mapa Aleatório de Encontros - </span><span id="floorRangeTitle">Andares de 11 a 20</span></h1>
+          <div id="planesHeaderProgress" class="planes-header-progress" hidden></div>
+        </div>
         <div class="header-actions">
           <button id="settingsToggle" class="settings-toggle" type="button" aria-controls="settingsPanel" aria-expanded="false" aria-label="Expandir configurações"><img id="settingsToggleIcon" src="/assets/icons/expand-down.svg" alt="" /></button>
           <button id="generateButton" class="generate-button" type="button">Gerar mapa</button>
@@ -95,6 +98,16 @@
         <div id="totalTimeTracker" class="time-tracker-total" hidden>
           <span id="totalTimeTrackerLabel">Tempo total de exploração</span>
           <strong id="totalTimeTrackerValue">0min</strong>
+        </div>
+      </div>
+      <div id="planesDayCounters" class="planes-day-counters" hidden aria-live="polite">
+        <div id="planesFloorDayTracker" class="planes-day-pill" hidden>
+          <span>Dia neste andar</span>
+          <strong id="planesFloorDayValue">1</strong>
+        </div>
+        <div id="planesExpeditionDayTracker" class="planes-day-pill">
+          <span>Dias nesta expedição</span>
+          <strong id="planesExpeditionDayValue">0</strong>
         </div>
       </div>
     </div>

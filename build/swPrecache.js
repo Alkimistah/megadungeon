@@ -35,7 +35,7 @@ function walk(dir, prefix = "") {
 
 export function listDistFiles(dir) {
   return walk(dir)
-    .filter(file => !EXCLUDED.has(file) && !file.endsWith(".map"))
+    .filter(file => !EXCLUDED.has(file) && !file.endsWith(".map") && !file.startsWith("assets/planes/"))
     .sort();
 }
 

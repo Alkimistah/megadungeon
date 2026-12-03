@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:islands": "node scripts/buildIslands.mjs",
     "build:praxis-map": "node scripts/buildPraxisMap.mjs",
+    "build:planes-images": "node scripts/buildPlanesImages.mjs",
     "test:praxis": "node --test scripts/praxisCity.test.mjs",
     "test:creature-defenses": "node --test scripts/creatureDefenses.test.mjs",
     "test:tactical-areas": "node --test scripts/tacticalAreas.test.mjs",
@@ -41,6 +42,7 @@
     "qa:downtime": "node scripts/qaDowntime.mjs",
     "qa:treasure": "node scripts/qaTreasure.mjs",
     "qa:treasure-offline": "node scripts/qaTreasureOffline.mjs",
+    "qa:planes": "node scripts/qaPlanes.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {

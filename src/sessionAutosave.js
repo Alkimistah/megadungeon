@@ -1,6 +1,8 @@
+import { isPlanesPreview } from "./previewAccess.js";
+
 const DATABASE_NAME = "mega-dungeon";
 const STORE_NAME = "autosaves";
-const SESSION_KEY = "current";
+const SESSION_KEY = isPlanesPreview() ? "planes-preview" : "current";
 
 let databaseConnection;
 

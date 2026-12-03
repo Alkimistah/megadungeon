@@ -30,6 +30,8 @@ import { decodeSessionCode, encodeSessionCode } from "./sessionCode.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
 import { clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js";
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
+import { createPlanesState } from "./planes/planesState.js";
+import { createPlanesRenderer } from "./planes/planesRenderer.js";
 
 const elements = {
   svg: document.getElementById("map"),
@@ -43,6 +45,11 @@ const elements = {
   totalTimeTrackerValue: document.getElementById("totalTimeTrackerValue"),
   autosaveError: document.getElementById("autosaveError"),
   floorRangeTitle: document.getElementById("floorRangeTitle"),
+  planesHeaderProgress: document.getElementById("planesHeaderProgress"),
+  planesDayCounters: document.getElementById("planesDayCounters"),
+  planesFloorDayTracker: document.getElementById("planesFloorDayTracker"),
+  planesFloorDayValue: document.getElementById("planesFloorDayValue"),
+  planesExpeditionDayValue: document.getElementById("planesExpeditionDayValue"),
   floorInput: document.getElementById("floorInput"),
   depthInput: document.getElementById("depthInput"),
   baseDcInput: document.getElementById("baseDcInput"),
@@ -621,12 +628,55 @@ const archipelagoRenderer = createArchipelagoRenderer({
   }
 });
 
+let planesStylesPromise = null;
+function ensurePlanesStyles() {
+  if (!planesStylesPromise) {
+    planesStylesPromise = import("./planes/planes.css");
+  }
+  return planesStylesPromise;
+}
+
+const planesState = createPlanesState();
+const planesRenderer = createPlanesRenderer({
+  container: elements.extendedExploration,
+  getSnapshot: () => planesState.getSnapshot(),
+  actions: planesState,
+  getRangeTitleElements: () => ({
+    titleElement: elements.floorRangeTitle,
+    headerProgress: elements.planesHeaderProgress,
+    dayCounters: elements.planesDayCounters,
+    floorDayTracker: elements.planesFloorDayTracker,
+    floorDayValue: elements.planesFloorDayValue,
+    expeditionDayValue: elements.planesExpeditionDayValue
+  }),
+  getPartySize: () => Number(elements.tacticalPartySizeInput.value),
+  onChanged: () => {
+    refreshExplorationDisplay();
+    updateInfo();
+  },
+  onThemeChange: (theme) => {
+    applyTheme(theme || activeFloorRange.theme);
+  },
+  onFinish: () => {
+    autosaveActive = false;
+    savedExpedition = null;
+    elements.resumeSection.hidden = true;
+    void clearAutosave().catch(() => {});
+    elements.rangeDialog.showModal();
+    focusHomeTitle();
+  }
+});
+
 function isExtendedExplorationMode() {
   return activeFloorRange.mode === "extended-exploration";
 }
 
 function isArchipelagoMode() {
   return activeFloorRange.mode === "archipelago";
+}
+
+function isPlanesMode() {
+  return activeFloorRange.mode === "planes";
 }
 
 function isNodeMapMode() {
@@ -681,6 +731,21 @@ function updateTimeTracker() {
 function getCurrentSession() {
   const tacticalPartySize = Number(elements.tacticalPartySizeInput.value);
   const tacticalPreferences = tacticalPartySize === 4 ? {} : { tacticalPartySize };
+  if (isPlanesMode()) {
+    const snapshot = planesState.getSnapshot();
+
+    return {
+      v: 1,
+      ...tacticalPreferences,
+      mode: activeFloorRange.mode,
+      profile: activeFloorRange.id,
+      floor: snapshot.floor,
+      mapSeed: currentMapSeed,
+      missions: missionState.exportSessionState(),
+      planesState: planesState.exportSessionState()
+    };
+  }
+
   if (isArchipelagoMode()) {
     const snapshot = archipelagoState.getSnapshot();
 
@@ -774,7 +839,9 @@ async function offerSavedExpedition() {
 }
 
 function updateInfo() {
-  const modeLabel = isArchipelagoMode()
+  const modeLabel = isPlanesMode()
+    ? "Planos"
+    : isArchipelagoMode()
     ? "Arquipélago"
     : isExtendedExplorationMode()
     ? "Labirinto"
@@ -890,6 +957,9 @@ function setTacticalPartySize(value) {
 }
 
 function restoreSession(session) {
+  if (!session || !FLOOR_RANGES.some((range) => range.id === session.profile)) {
+    throw new Error("Sessão incompatível.");
+  }
   tacticalEncounterSession.reset();
   setTacticalPartySize(session.tacticalPartySize);
   const savedBooks = Array.isArray(session.disabledCreatureBooks) ? session.disabledCreatureBooks : [];
@@ -923,6 +993,17 @@ function restoreSession(session) {
       session.archipelagoState
     );
     materializeActiveMissions({ floor: session.floor });
+    refreshExplorationDisplay({ startSession: true });
+    updateInfo();
+    return;
+  }
+
+  if (isPlanesMode()) {
+    renderedNodeMapFloor = null;
+    planesState.initialize(
+      { seed: currentMapSeed, partySize: Number(elements.tacticalPartySizeInput.value) },
+      session.planesState
+    );
     refreshExplorationDisplay({ startSession: true });
     updateInfo();
     return;
@@ -988,9 +1069,17 @@ async function importSessionFile() {
 function refreshExplorationDisplay({ startSession = false } = {}) {
   syncExtendedFloorControls();
 
-  if (isArchipelagoMode()) {
+  if (isPlanesMode()) {
     elements.svg.hidden = true;
     elements.extendedExploration.hidden = false;
+    elements.extendedExploration.className = "planes-exploration";
+    void ensurePlanesStyles().then(() => {
+      if (isPlanesMode()) planesRenderer.render();
+    });
+  } else if (isArchipelagoMode()) {
+    elements.svg.hidden = true;
+    elements.extendedExploration.hidden = false;
+    elements.extendedExploration.className = "extended-exploration";
     archipelagoRenderer.render();
   } else if (isExtendedExplorationMode()) {
     elements.svg.hidden = true;
@@ -1090,8 +1179,16 @@ function applyFloorRange(floorRangeId) {
   syncRecommendationsWithFloor();
   document.body.classList.toggle("extended-exploration-mode", isExtendedExplorationMode());
   document.body.classList.toggle("archipelago-mode", isArchipelagoMode());
-  elements.legendToggle.hidden = isExtendedExplorationMode() || isArchipelagoMode();
-  if (isExtendedExplorationMode() || isArchipelagoMode()) {
+  document.body.classList.toggle("planes-mode", isPlanesMode());
+  if (isPlanesMode()) {
+    void ensurePlanesStyles();
+  } else {
+    elements.planesHeaderProgress.hidden = true;
+    elements.planesDayCounters.hidden = true;
+    elements.extendedExploration.className = "extended-exploration";
+  }
+  elements.legendToggle.hidden = isExtendedExplorationMode() || isArchipelagoMode() || isPlanesMode();
+  if (isExtendedExplorationMode() || isArchipelagoMode() || isPlanesMode()) {
     setLegendOpen(false);
   }
   elements.generateButton.textContent = isArchipelagoMode()
@@ -1158,6 +1255,18 @@ function setUnknownPathsMode(isEnabled) {
 
 function generateMap({ reuseSeed = false, startSession = true } = {}) {
   tacticalEncounterSession.reset();
+  if (isPlanesMode()) {
+    if (!reuseSeed) currentMapSeed = createRandomSeed();
+    renderedNodeMapFloor = null;
+    planesState.initialize({
+      seed: currentMapSeed,
+      partySize: Number(elements.tacticalPartySizeInput.value)
+    });
+    refreshExplorationDisplay({ startSession });
+    updateInfo();
+    return;
+  }
+
   if (isArchipelagoMode()) {
     if (!reuseSeed) currentMapSeed = createRandomSeed();
     renderedNodeMapFloor = null;
@@ -1517,6 +1626,14 @@ function bindEvents() {
 
 function startNewExpedition(rangeId) {
   applyFloorRange(rangeId);
+  if (isPlanesMode()) {
+    setTacticalPartySize(6);
+    currentMapSeed = createRandomSeed();
+    if (elements.rangeDialog.open) elements.rangeDialog.close();
+    missionState.reset();
+    generateMap({ reuseSeed: true, startSession: true });
+    return;
+  }
   // Descarta fase "completed" de uma expedição anterior; senão o andar fica travado e o mapa não gera.
   if (activeFloorRange.mode === "extended-exploration") {
     extendedState.initialize(activeFloorRange, activeFloorRange.floors[0], createRng(createRandomSeed()));
@@ -1531,7 +1648,8 @@ function startNewExpedition(rangeId) {
 
 function syncInitialUnknownPathsVisibility() {
   const selectedProfile = getFloorRange(getSelectedRangeId());
-  elements.initialUnknownPathsField.hidden = selectedProfile.mode === "extended-exploration";
+  elements.initialUnknownPathsField.hidden =
+    selectedProfile.mode === "extended-exploration" || selectedProfile.mode === "planes";
   document.getElementById("initialUnknownPathsHint").textContent = getUnknownPathsHint(selectedProfile);
 }
 

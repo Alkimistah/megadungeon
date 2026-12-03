@@ -28,7 +28,8 @@ test("listDistFiles lists assets with / separators and skips excluded files", ()
   const dir = mkdtempSync(join(tmpdir(), "swp-"));
   try {
     mkdirSync(join(dir, "assets", "icons"), { recursive: true });
-    for (const f of ["sw.js", "index.html", "manifest.webmanifest", "assets/a.js", "assets/a.js.map", "assets/icons/x.svg"]) writeFileSync(join(dir, f), "x");
+    mkdirSync(join(dir, "assets", "planes"), { recursive: true });
+    for (const f of ["sw.js", "index.html", "manifest.webmanifest", "assets/a.js", "assets/a.js.map", "assets/icons/x.svg", "assets/planes/x.webp"]) writeFileSync(join(dir, f), "x");
     assert.deepEqual(listDistFiles(dir), ["assets/a.js", "assets/icons/x.svg"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
