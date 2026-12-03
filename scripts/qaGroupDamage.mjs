@@ -294,6 +294,43 @@ async function verifyTwelveCreaturesScroll(browser) {
   }
 }
 
+// O painel de um encontro avulso já fechado continua na página e não pode receber a rolagem e o foco deste.
+async function verifyPanelAfterManualEncounter(browser) {
+  const sessionCode = buildForestSceneSession({
+    fixedComposition: {
+      creatures: ["dracomante", "lobo-das-cavernas", "cao-do-inferno", "espada-da-floresta"].map(id => ({ id, quantity: 6 })),
+      traps: []
+    }
+  });
+  const page = await openPage(browser, { width: 1138, height: 712 }, sessionCode);
+  try {
+    await page.getByRole("button", { name: "Gerar encontro manual" }).click();
+    const manual = page.locator("#manualEncounterDialog");
+    await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
+    await manual.locator(".group-health-bar").waitFor();
+    await page.keyboard.press("Escape");
+    await manual.waitFor({ state: "hidden" });
+
+    const dialog = await openCombatNode(page);
+    const list = dialog.locator(".encounter-list");
+    await list.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await dialog.locator(".creature-health-unit").last().click();
+    await dialog.getByLabel("Quantidade de PV").fill("9");
+    const before = await list.evaluate(element => element.scrollTop);
+    check(before > 0, "A lista de 24 criaturas deve rolar");
+    await dialog.getByRole("button", { name: "Aplicar dano" }).click();
+    await page.waitForTimeout(100);
+    const after = await list.evaluate(element => element.scrollTop);
+    check(Math.abs(after - before) <= 2, `Aplicar dano nao pode mexer na rolagem da lista (${before} -> ${after})`);
+    const undo = dialog.getByRole("button", { name: "Desfazer último lançamento" });
+    check(await undo.evaluate(element => element === document.activeElement), "O foco deve ir para Desfazer do encontro aberto");
+    check(/−9/.test(await dialog.locator('.group-health-bar-wrap [role="status"]').textContent()), "O resumo deve ir para o encontro aberto");
+    console.log("ok painel depois de um encontro avulso");
+  } finally {
+    await page.close();
+  }
+}
+
 async function verifyResponsiveViewports(browser) {
   for (const [width, height, shot] of [[712, 1138, "712x1138.png"], [390, 844, null]]) {
     const page = await openPage(browser, { width, height }, buildForestSceneSession());
@@ -486,6 +523,7 @@ const browser = await chromium.launch({
 try {
   await verifyMainDesktopFlow(browser);
   await verifyTwelveCreaturesScroll(browser);
+  await verifyPanelAfterManualEncounter(browser);
   await verifyResponsiveViewports(browser);
   await verifyManualEncounter(browser);
   await verifyArchipelagoAndDungeonAndSpecials(browser);

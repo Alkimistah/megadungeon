@@ -2734,7 +2734,13 @@ button.tactical-piece.is-dragging {
 
 .encounter-creature-header .encounter-list-item {
   flex: 1;
+  align-content: center;
   min-width: 0;
+}
+
+/* A lista rola por dentro e cortaria um contorno externo. */
+.encounter-creature-header .encounter-list-item.is-selected {
+  outline-offset: -2px;
 }
 
 .encounter-select-all {
@@ -2851,7 +2857,7 @@ button.tactical-piece.is-dragging {
 }
 
 .group-health-bar button {
-  background: #2f6b44;
+  background: var(--action);
   color: #fff;
   cursor: pointer;
 }

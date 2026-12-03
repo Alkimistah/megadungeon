@@ -166,6 +166,13 @@ test("calculateCreatureDamage aplica regras de dano, imunidade, vulnerabilidade,
     review: true
   });
 
+  // "ácido" começa com letra acentuada, que \b não reconhece como começo de palavra.
+  assert.deepEqual(calculateCreatureDamage(byId("guardiao-do-equilibrio"), { amount: 25, typeId: "acid" }), {
+    amount: 5,
+    reasons: ["RD 20"],
+    review: true
+  });
+
   const reishid = byId("reishid");
   assert.deepEqual(calculateCreatureDamage(reishid, { amount: 25, typeId: "fire" }), {
     amount: 0,

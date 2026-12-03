@@ -193,7 +193,7 @@ function hasAbilityReviewForType(creature, typeId) {
     `\\bsofr(?:e|er|esse)\\s+(?:\\d+\\s+)?(?:pontos\\s+de\\s+)?dano(?:\\s+m[aá]gico)?\\s+(?:de\\s+)?(?:${typePattern})\\b`,
     "i"
   );
-  const mentionRegex = new RegExp(`\\b(?:${typePattern})\\b`, "i");
+  const mentionRegex = new RegExp(`(?:^|[^a-zà-ú])(?:${typePattern})(?![a-zà-ú])`, "i");
 
   for (const ability of creature?.abilities || []) {
     const name = ability?.name || "";

@@ -97,7 +97,7 @@ function getGroupState(node, encounter, validUnitKeys) {
       magical: false,
       results: new Map(),
       liveMessage: "",
-      pendingFocus: null
+      view: null
     };
     groupStateByNode.set(node, state);
   } else if (state.creatureIdsKey !== creatureIdsKey || state.seed !== encounter.seed) {
@@ -254,6 +254,9 @@ export function createGroupHealthControls(node, onEncounterAdjusted) {
 
   bar.append(typeSelect, magicButton, amountInput, damageButton, halfButton, healButton);
   barWrap.append(bar, liveRegion);
+  state.view = {
+    barWrap, type: typeSelect, damage: damageButton, half: halfButton, heal: healButton, undo: undoButton, live: liveRegion
+  };
 
   function getParsedAmount() {
     const parsed = Number(state.amount);
@@ -308,38 +311,15 @@ export function createGroupHealthControls(node, onEncounterAdjusted) {
       liveRegion.textContent = state.liveMessage;
       return;
     }
-    state.pendingFocus = focusAction;
     node.resolvedEncounter = next;
     onEncounterAdjusted();
     queueMicrotask(() => {
-      const currentWrap = document.querySelector(".group-health-bar-wrap");
-      if (currentWrap) restoreScrollState(scrollState, currentWrap);
-      if (state.pendingFocus) {
-        const actionMap = {
-          damage: 'button[aria-label="Aplicar dano"]',
-          half: 'button[aria-label="Aplicar metade do dano"]',
-          heal: 'button[aria-label="Curar"]',
-          undo: 'button[aria-label="Desfazer último lançamento"]'
-        };
-        const targetBar = document.querySelector(".group-health-bar");
-        const targetUndo = document.querySelector(".encounter-undo-button");
-        const desired = state.pendingFocus === "undo"
-          ? targetUndo
-          : targetBar?.querySelector(actionMap[state.pendingFocus]);
-        if (desired && !desired.disabled) {
-          desired.focus({ preventScroll: true });
-        } else if (targetUndo && !targetUndo.disabled) {
-          targetUndo.focus({ preventScroll: true });
-        } else {
-          const fallbackSelect = targetBar?.querySelector("select");
-          fallbackSelect?.focus({ preventScroll: true });
-        }
-        state.pendingFocus = null;
-      }
-      const currentLive = document.querySelector('.group-health-bar-wrap [role="status"]');
-      if (currentLive && state.liveMessage) {
-        currentLive.textContent = state.liveMessage;
-      }
+      // O painel redesenhado deste nodo, e não outro que continue na página num modal fechado.
+      const view = state.view;
+      restoreScrollState(scrollState, view.barWrap);
+      const target = [view[focusAction], view.undo, view.type].find(control => !control.disabled);
+      target.focus({ preventScroll: true });
+      view.live.textContent = state.liveMessage;
     });
   }
 
