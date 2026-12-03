@@ -216,8 +216,213 @@ async function main() {
     // Atravessar o fogo
     await page.getByRole("button", { name: "Porta do Plano do Fogo" }).click();
     await page.getByRole("button", { name: "Atravessar: andar 31" }).click();
-    await page.waitForTimeout(300);
+    await page.locator(".planes-floor").waitFor();
     check((await page.locator(".header-main h1").innerText()).includes("Plano do Fogo · Andar 31"), "Atravessar fogo vai ao andar 31");
+    check((await page.locator("#planesHeaderProgress").textContent()).includes("1 de 5"), "Cabeçalho mostra 1 de 5 no andar 31");
+
+    // Tarefa 3.1: enviar três, trazer um de volta e trocar de evento; "Conter" aceita um só
+    const trayMeeples = page.locator(".planes-tray .planes-meeples .planes-meeple");
+    check((await trayMeeples.count()) === 6, `Fila inicial tem 6 personagens (achou ${await trayMeeples.count()})`);
+
+    await page.locator('.planes-tray .planes-meeple[data-character-id="azul"]').click();
+    await page.locator('.planes-tray .planes-meeple[data-character-id="cinza"]').click();
+    await page.locator('.planes-tray .planes-meeple[data-character-id="amarelo"]').click();
+    const firstCard = page.locator(".planes-event").nth(0);
+    const secondCard = page.locator(".planes-event").nth(1);
+    await firstCard.locator(".planes-event-hit").click();
+    check((await firstCard.locator(".planes-seats .planes-meeple").count()) === 3, "Primeiro evento recebeu 3 personagens");
+
+    // Trazer um de volta tocando no assento do cartão
+    await firstCard.locator('.planes-seats .planes-meeple[data-character-id="cinza"]').click();
+    check((await firstCard.locator(".planes-seats .planes-meeple").count()) === 2, "Trazer 1 de volta deixa 2 no primeiro evento");
+
+    // Trocar de evento: selecionar amarelo (que está no 1º evento? Não, amarelo está enviado, clicar nele na fila traz de volta)
+    // Vamos selecionar verde e preto e enviar ao 2º evento, depois mover verde para o 1º? Melhor: clicar em azul na fila traz de volta, selecionar azul e enviar ao 2º evento
+    await page.locator('.planes-tray .planes-meeple[data-character-id="azul"]').click();
+    check((await firstCard.locator(".planes-seats .planes-meeple").count()) === 1, "Clicar em enviado na fila o traz de volta");
+    await page.locator('.planes-tray .planes-meeple[data-character-id="azul"]').click();
+    await secondCard.locator(".planes-event-hit").click();
+    check((await secondCard.locator(".planes-seats .planes-meeple").count()) === 1, "Enviar azul ao segundo evento funciona");
+
+    // "Conter" aceita um só
+    await page.locator('.planes-tray .planes-meeple[data-character-id="cinza"]').click();
+    await page.locator('.planes-tray .planes-meeple[data-character-id="verde"]').click();
+    await page.locator(".planes-hold .planes-event-hit").click();
+    check((await page.locator(".planes-hold .planes-seats .planes-meeple").count()) === 1, "Conter o plano aceita apenas um personagem");
+
+    // Tarefa 3.2: conter com sucesso baixa a pressão na tela, e a perícia muda
+    // Primeiro subimos a pressão encerrando o dia, para depois baixar com Conter
+    await page.getByRole("button", { name: "Encerrar o dia" }).click();
+    await page.locator("dialog.planes-dialog[open]").waitFor();
+    const endDayDialogText = await page.locator("dialog.planes-dialog").textContent();
+    check(endDayDialogText.includes("6 personagens ainda não agiram hoje"), "Janela de encerrar o dia mostra quantos não agiram");
+    check(endDayDialogText.includes("descanso normal"), "Janela de encerrar o dia mostra o descanso desta noite");
+    check(endDayDialogText.includes("Leve"), "Janela de encerrar o dia mostra a pressão de amanhã");
+    await page.locator("dialog.planes-dialog").getByRole("button", { name: "Encerrar o dia" }).click();
+    await page.locator("dialog.planes-dialog[open]").waitFor({ state: "detached" });
+
+    check((await page.locator(".planes-press strong").textContent()) === "Leve", "Pressão sobe para Leve após encerrar o dia");
+    check((await page.locator("#planesFloorDayValue").textContent()) === "2", "Dia neste andar sobe para 2");
+    check((await page.locator("#planesExpeditionDayValue").textContent()) === "2", "Dias nesta expedição sobe para 2");
+    check((await page.locator(".planes-tray .planes-meeple.is-tired").count()) === 0, "Todos os meeples ficam de pé após encerrar o dia");
+
+    const skillBeforeContain = await page.locator(".planes-hold small").textContent();
+    await page.locator('.planes-tray .planes-meeple[data-character-id="azul"]').click();
+    await page.locator(".planes-hold .planes-event-hit").click();
+    await page.locator(".planes-hold .planes-go").click();
+    await page.locator("dialog.planes-dialog[open]").waitFor();
+    await page.locator("dialog.planes-dialog").getByRole("button", { name: "Sucesso: desce 1" }).click();
+    await page.locator("dialog.planes-dialog[open]").waitFor({ state: "detached" });
+    check((await page.locator(".planes-press strong").textContent()) === "Nula", "Conter com sucesso baixa a pressão para Nula");
+    const skillAfterContain = await page.locator(".planes-hold small").textContent();
+    check(skillAfterContain !== skillBeforeContain, "Perícia de conter muda após tentativa");
+
+    // Tarefa 3.3: reduzir para 4 jogadores com verde enviado
+    await page.locator('.planes-tray .planes-meeple[data-character-id="verde"]').click();
+    await firstCard.locator(".planes-event-hit").click();
+    check((await firstCard.locator('.planes-seats .planes-meeple[data-character-id="verde"]').count()) === 1, "Verde foi enviado ao evento");
+    await page.locator("#settingsToggle").click();
+    await page.locator("#tacticalPartySizeInput").fill("4");
+    await page.locator("#tacticalPartySizeInput").dispatchEvent("change");
+    await page.locator("#settingsToggle").click();
+    check((await page.locator(".planes-tray .planes-meeples .planes-meeple").count()) === 4, "Reduzir para 4 jogadores atualiza a fila");
+    check((await firstCard.locator('.planes-seats .planes-meeple[data-character-id="verde"]').count()) === 0, "Verde enviado sai do evento ao reduzir para 4 jogadores");
+
+    // Tarefa 3.4: teclado: selecionar, enviar, abrir e fechar uma janela
+    await page.locator('.planes-tray .planes-meeple[data-character-id="cinza"]').focus();
+    await page.keyboard.press("Enter");
+    check((await page.locator('.planes-tray .planes-meeple[data-character-id="cinza"]').getAttribute("aria-pressed")) === "true", "Teclado seleciona meeple");
+    await page.locator(".planes-hold .planes-event-hit").focus();
+    await page.keyboard.press("Enter");
+    check((await page.locator('.planes-hold .planes-seats .planes-meeple[data-character-id="cinza"]').count()) === 1, "Teclado envia meeple para conter");
+    await page.locator(".planes-hold .planes-go").focus();
+    await page.keyboard.press("Enter");
+    await page.locator("dialog.planes-dialog[open]").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator("dialog.planes-dialog[open]").waitFor({ state: "detached" });
+    check((await page.locator('.planes-hold .planes-seats .planes-meeple[data-character-id="cinza"]').count()) === 1, "Esc fecha janela de conter sem gastar ação");
+
+    // Tarefa 3.5: recarregar com enviados: tudo volta, com as cores do fogo
+    await page.reload();
+    await page.locator("#rangeDialog[open]").waitFor();
+    await page.locator("#resumeExpedition").click();
+    await page.locator("#rangeDialog").waitFor({ state: "hidden" });
+    await page.locator(".planes-floor").waitFor();
+    check((await page.locator('.planes-hold .planes-seats .planes-meeple[data-character-id="cinza"]').count()) === 1, "Recarregar mantém personagem enviado em conter");
+    const fireBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--page").trim());
+    check(fireBg.toLowerCase() === "#17100d", `Recarregar no andar do fogo aplica tema do fogo (${fireBg})`);
+
+    // Tarefa 3.6: sessão montada com 6 eventos e 8 personagens em 1138x712
+    const layoutPage = await context.newPage();
+    layoutPage.on("dialog", (dialog) => dialog.accept());
+    await layoutPage.setViewportSize({ width: 1138, height: 712 });
+    await layoutPage.goto(PREVIEW_URL);
+    await layoutPage.locator("#rangeDialog[open]").waitFor();
+    const floor34Code = encodeSessionCode({
+      v: 1,
+      tacticalPartySize: 8,
+      mode: "planes",
+      profile: "planes-31-50",
+      floor: 34,
+      mapSeed: "qa-floor-34",
+      missions: { profileId: "planes-31-50", selected: [], selectionLocked: false, history: [] },
+      planesState: {
+        version: 1,
+        location: "floor",
+        floor: 34,
+        step: 4,
+        planeId: "fogo",
+        seed: "qa-floor-34",
+        characters: [
+          { id: "azul", status: "free", target: null },
+          { id: "cinza", status: "free", target: null },
+          { id: "amarelo", status: "free", target: null },
+          { id: "preto", status: "free", target: null },
+          { id: "verde", status: "free", target: null },
+          { id: "vermelho", status: "free", target: null },
+          { id: "roxo", status: "free", target: null },
+          { id: "branco", status: "free", target: null }
+        ],
+        pressure: 3,
+        dayOnFloor: 1,
+        expeditionDays: 4,
+        containSkill: "Ofício",
+        containAttempt: 0,
+        containSent: null,
+        events: [
+          { id: "e1", kind: "combat", title: "Pátio das cinzas", text: "2× Salamandra Guerreira, 1× Dracomante", status: "open", sent: [], node: { id: "n1", type: "normal", challenge: { total: 9 } } },
+          { id: "e2", kind: "challenge", title: "A forja parada", text: "Um zigurate das salamandras está sem fogo, e a porta só abre com a fornalha acesa.", status: "open", sent: [] },
+          { id: "e3", kind: "combat", title: "Ninho na rocha quente", text: "1× Uraghian Adulto, 1× Dracomante", status: "open", sent: [], node: { id: "n3", type: "normal", challenge: { total: 9 } } },
+          { id: "e4", kind: "challenge", title: "A ponte que esfria", text: "A crosta sobre o rio de lava só aguenta enquanto está escura.", status: "open", sent: [] },
+          { id: "e5", kind: "combat", title: "Corredor de basalto", text: "1× Centopeia-dragão, 1× Salamandra Guerreira", status: "open", sent: [], node: { id: "n5", type: "normal", challenge: { total: 9 } } },
+          { id: "e6", kind: "combat", title: "Fornalha vazia", text: "1× Ber-baram, 1× Uraghian Jovem", status: "open", sent: [], node: { id: "n6", type: "normal", challenge: { total: 9 } } }
+        ]
+      }
+    });
+    const dir34 = await mkdtemp(join(tmpdir(), "md-qa-34-"));
+    const file34 = join(dir34, "sessao34.txt");
+    await writeFile(file34, floor34Code);
+    try {
+      await layoutPage.locator("#sessionFile").setInputFiles(file34);
+    } finally {
+      await rm(dir34, { recursive: true, force: true });
+    }
+    await layoutPage.locator(".planes-floor").waitFor();
+
+    const layoutMetrics = await layoutPage.evaluate(() => {
+      const container = document.getElementById("container");
+      const side = document.querySelector(".planes-floor-side");
+      const tray = document.querySelector(".planes-tray");
+      const cards = [...document.querySelectorAll(".planes-event")];
+      const touchTargets = [...document.querySelectorAll(".planes-floor button")].filter((b) => !b.classList.contains("planes-event-hit"));
+      const smallTargets = touchTargets
+        .map((b) => ({ label: b.getAttribute("aria-label") || b.textContent.trim(), r: b.getBoundingClientRect() }))
+        .filter((item) => item.r.width < 40 || item.r.height < 40);
+
+      return {
+        containerScrollY: container.scrollHeight - container.clientHeight,
+        containerScrollX: container.scrollWidth - container.clientWidth,
+        sideWidth: side.getBoundingClientRect().width,
+        sideClipped: side.scrollWidth > side.clientWidth || side.scrollHeight > side.clientHeight,
+        trayClipped: tray.scrollWidth > tray.clientWidth || tray.scrollHeight > tray.clientHeight,
+        cardsClipped: cards.some((c) => c.scrollWidth > c.clientWidth || c.scrollHeight > c.clientHeight),
+        smallTargets
+      };
+    });
+
+    check(layoutMetrics.containerScrollY <= 0 && layoutMetrics.containerScrollX <= 0, `1138x712 com 6 eventos e 8 personagens sem rolagem no #container (X=${layoutMetrics.containerScrollX}, Y=${layoutMetrics.containerScrollY})`);
+    check(Math.abs(layoutMetrics.sideWidth - 262) <= 1, `Coluna da direita mede 262px (mediu ${layoutMetrics.sideWidth})`);
+    check(!layoutMetrics.sideClipped && !layoutMetrics.trayClipped && !layoutMetrics.cardsClipped, "Nada cortado nos cartões, na fila e na coluna");
+    check(layoutMetrics.smallTargets.length === 0, `Alvos de toque >= 40px (menores: ${JSON.stringify(layoutMetrics.smallTargets)})`);
+
+    // Sete enviados ao mesmo evento: todos aparecem dentro do cartão, sem rolagem
+    const crowdedIds = ["azul", "cinza", "amarelo", "preto", "verde", "vermelho", "roxo"];
+    for (const id of crowdedIds) await layoutPage.locator(`.planes-tray .planes-meeple[data-character-id="${id}"]`).click();
+    await layoutPage.locator(".planes-event").nth(1).locator(".planes-event-hit").click();
+    const crowded = await layoutPage.evaluate(() => {
+      const card = document.querySelectorAll(".planes-event")[1];
+      const bounds = card.getBoundingClientRect();
+      const container = document.getElementById("container");
+      const go = card.querySelector(".planes-go").getBoundingClientRect();
+      const seats = [...card.querySelectorAll(".planes-seats .planes-meeple")].map((seat) => seat.getBoundingClientRect());
+      return {
+        inside: seats.filter((seat) => seat.top >= bounds.top && seat.bottom <= go.top && seat.right <= bounds.right).length,
+        scroll: container.scrollHeight - container.clientHeight
+      };
+    });
+    check(crowded.inside === 7, `Os 7 enviados aparecem no cartão (${crowded.inside})`);
+    check(crowded.scroll <= 0, `7 enviados ao mesmo evento não criam rolagem em 1138x712 (${crowded.scroll})`);
+
+    // 712x1138 e 390x844 sem rolagem horizontal
+    for (const vp of [{ width: 712, height: 1138 }, { width: 390, height: 844 }]) {
+      await layoutPage.setViewportSize(vp);
+      const overflowX = await layoutPage.evaluate(() => ({
+        doc: document.documentElement.scrollWidth - window.innerWidth,
+        container: document.getElementById("container").scrollWidth - document.getElementById("container").clientWidth
+      }));
+      check(overflowX.doc <= 0 && overflowX.container <= 0, `${vp.width}x${vp.height} sem rolagem horizontal (doc=${overflowX.doc}, container=${overflowX.container})`);
+    }
+    await layoutPage.close();
 
     // Isolamento: current permanece idêntico ao da Floresta
     const savedCurrentDuringPlanes = await readAutosaveKey(page, "current");
@@ -259,7 +464,7 @@ async function main() {
     console.error(`QA Planos falhou com ${failures.length} erro(s).`);
     process.exit(1);
   }
-  console.log("QA Planos (Tarefa 2): todos os cenários passaram.");
+  console.log("QA Planos: todos os cenários passaram.");
 }
 
 main().catch((error) => {

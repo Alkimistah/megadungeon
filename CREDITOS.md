@@ -98,3 +98,16 @@ A atribuição segue os conjuntos de ícones como são distribuídos pelo Iconif
 - Autor: Kazuhiko Arase
 - Licença: MIT (<http://www.opensource.org/licenses/mit-license.php>)
 - Site: <http://www.d-project.com/>
+
+## Planos Elementais
+
+### Arcticons
+
+- `arcticons--rpg-dice.svg`: de Donnnno e colaboradores
+- Licença: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Repositório: <https://github.com/Arcticons-Team/Arcticons>
+
+### Meeples (Game Icons)
+
+- Corpo do meeple (`meeple` de [game-icons.net](https://game-icons.net)), adaptado em `src/planes/meeples.js`
+- Licença: [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)

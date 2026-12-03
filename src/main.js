@@ -1449,7 +1449,20 @@ function bindEvents() {
   });
 
   elements.tacticalPartySizeInput.addEventListener("change", () => {
-    setTacticalPartySize(Number(elements.tacticalPartySizeInput.value));
+    const nextSize = Number(elements.tacticalPartySizeInput.value);
+    if (isPlanesMode()) {
+      const currentSize = planesState.getSnapshot().characters.length;
+      const normalized = Number.isInteger(nextSize) && nextSize >= 1 && nextSize <= 8 ? nextSize : currentSize;
+      if (!planesState.setPartySize(normalized)) {
+        elements.tacticalPartySizeInput.value = String(currentSize);
+        return;
+      }
+      setTacticalPartySize(normalized);
+      refreshExplorationDisplay();
+      updateInfo();
+    } else {
+      setTacticalPartySize(nextSize);
+    }
     if (autosaveActive) void saveCurrentExpedition();
   });
 

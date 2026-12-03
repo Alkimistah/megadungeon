@@ -1,6 +1,7 @@
 import { assetUrl } from "../assetUrl.js";
 import { firePlane } from "./firePlane.js";
-import { PLANE_DOORS } from "./planesContent.js";
+import { createMeeple, MEEPLE_SPECS } from "./meeples.js";
+import { getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
 
 function pct(x) {
   return `${(x / 15.36).toFixed(2)}%`;
@@ -11,6 +12,78 @@ function buildDoorMask(region) {
   const left = start < 5 ? "#000 0" : `#0000 ${pct(start)},#000 ${pct(start + 12)}`;
   const right = end > 1530 ? "#000 100%" : `#000 ${pct(end - 12)},#0000 ${pct(end)}`;
   return `linear-gradient(90deg,${left},${right})`;
+}
+
+function getTrayStatusText(snapshot, selectedCount) {
+  if (selectedCount > 0) {
+    return "Toque no lugar para onde eles vão.";
+  }
+  if (snapshot.remaining === 0) {
+    return "O caminho está aberto.";
+  }
+  const hasFree = snapshot.characters.some((c) => c.status === "free");
+  if (hasFree) {
+    if (snapshot.step === 5) {
+      return "Toque em quem vai agir.";
+    }
+    const eventLabel = snapshot.remaining === 1 ? "Falta 1 evento" : `Faltam ${snapshot.remaining} eventos`;
+    return `Toque em quem vai agir. ${eventLabel} para descer.`;
+  }
+  const hasSent = snapshot.characters.some((c) => c.status === "sent");
+  if (hasSent || snapshot.hasStartedEvent) {
+    return "Comece um dos eventos.";
+  }
+  return "Todos estão exaustos.";
+}
+
+function createKindBadge(kind) {
+  const wrap = document.createElement("div");
+  wrap.className = "planes-event-kind";
+
+  const icon = document.createElement("img");
+  icon.alt = "";
+  icon.className = "planes-kind-icon";
+
+  const label = document.createElement("span");
+
+  if (kind === "challenge") {
+    icon.src = assetUrl("/assets/icons/arcticons--rpg-dice.svg");
+    icon.classList.add("planes-kind-icon-dice");
+    label.textContent = "Desafio de perícias";
+  } else if (kind === "boss") {
+    icon.src = assetUrl("/assets/icons/boss.svg");
+    label.textContent = "Chefe da faixa";
+  } else {
+    icon.src = assetUrl("/assets/icons/normal.svg");
+    label.textContent = "Combate";
+  }
+
+  wrap.append(icon, label);
+  return wrap;
+}
+
+function captureFocusTarget(container) {
+  const active = document.activeElement;
+  if (!active || !container.contains(active)) return null;
+  if (active.dataset.characterId && active.closest(".planes-tray")) {
+    return `.planes-tray .planes-meeple[data-character-id="${active.dataset.characterId}"]`;
+  }
+  if (active.dataset.eventHit) {
+    return `.planes-event-hit[data-event-hit="${active.dataset.eventHit}"]`;
+  }
+  if (active.dataset.containHit) {
+    return ".planes-hold .planes-event-hit";
+  }
+  if (active.dataset.eventGo) {
+    return `.planes-go[data-event-go="${active.dataset.eventGo}"]`;
+  }
+  if (active.dataset.containGo) {
+    return ".planes-hold .planes-go";
+  }
+  if (active.dataset.action) {
+    return `.planes-end[data-action="${active.dataset.action}"]`;
+  }
+  return null;
 }
 
 export function createPlanesRenderer({
@@ -24,24 +97,239 @@ export function createPlanesRenderer({
   onFinish
 }) {
   let selectedDoorId = null;
+  let selectedCharacterIds = [];
 
   function syncChrome(snapshot) {
     const els = getRangeTitleElements?.();
     if (!els) return;
     if (snapshot.location === "hall") {
       if (els.titleElement) els.titleElement.textContent = "Planos Elementais · Salão das portas";
-      if (els.headerProgress) els.headerProgress.hidden = true;
+      if (els.headerProgress) {
+        els.headerProgress.hidden = true;
+        els.headerProgress.replaceChildren();
+      }
       if (els.dayCounters) els.dayCounters.hidden = false;
       if (els.floorDayTracker) els.floorDayTracker.hidden = true;
       if (els.expeditionDayValue) els.expeditionDayValue.textContent = String(snapshot.expeditionDays);
     } else {
       if (els.titleElement) els.titleElement.textContent = `Plano do Fogo · Andar ${snapshot.floor}`;
-      if (els.headerProgress) els.headerProgress.hidden = true;
+      if (els.headerProgress) {
+        els.headerProgress.hidden = false;
+        els.headerProgress.setAttribute("aria-label", `Andar ${snapshot.step} de 5 do plano`);
+        const nodes = [];
+        for (let i = 1; i <= 5; i += 1) {
+          const pip = document.createElement("i");
+          if (i <= snapshot.step) pip.classList.add("is-on");
+          if (i === 5) pip.classList.add("is-boss");
+          nodes.push(pip);
+        }
+        const text = document.createElement("span");
+        text.textContent = `${snapshot.step} de 5`;
+        nodes.push(text);
+        els.headerProgress.replaceChildren(...nodes);
+      }
       if (els.dayCounters) els.dayCounters.hidden = false;
       if (els.floorDayTracker) els.floorDayTracker.hidden = false;
       if (els.floorDayValue) els.floorDayValue.textContent = String(snapshot.dayOnFloor);
       if (els.expeditionDayValue) els.expeditionDayValue.textContent = String(snapshot.expeditionDays);
     }
+  }
+
+  function openPlanesDialog({ trigger, fallbackSelector, buildContent }) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "planes-dialog";
+
+    const inner = document.createElement("div");
+    inner.className = "planes-dialog-in";
+
+    const close = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    buildContent(inner, close);
+    dialog.appendChild(inner);
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) close();
+    });
+
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (trigger && trigger.isConnected) {
+        trigger.focus();
+      } else if (fallbackSelector) {
+        container.querySelector(fallbackSelector)?.focus();
+      } else {
+        container.querySelector("button:not(:disabled)")?.focus();
+      }
+    });
+
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    dialog.querySelector("button:not(:disabled)")?.focus();
+  }
+
+  function openContainDialog(snapshot, tier, trigger) {
+    openPlanesDialog({
+      trigger,
+      fallbackSelector: '.planes-end[data-action="end-day"]',
+      buildContent: (inner, close) => {
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "planes-dialog-close";
+        closeBtn.textContent = "Voltar ao andar";
+        closeBtn.addEventListener("click", close);
+
+        const title = document.createElement("h2");
+        title.textContent = "Conter o plano";
+
+        const who = document.createElement("div");
+        who.className = "planes-dialog-who";
+        if (snapshot.containSent) {
+          who.appendChild(createMeeple(snapshot.containSent, { disabled: true }));
+        }
+
+        const info = document.createElement("p");
+        info.textContent = `Teste de ${snapshot.containSkill}, CD ${tier?.dc ?? 24}. Pressão agora: ${PRESSURE_LEVELS[snapshot.pressure].name}.`;
+
+        const actionsWrap = document.createElement("div");
+        actionsWrap.className = "planes-dialog-actions";
+
+        const outcomes = [
+          { key: "critical", label: "Sucesso crítico: desce 2", primary: false },
+          { key: "success", label: "Sucesso: desce 1", primary: true },
+          { key: "failure", label: "Falha: nada muda", primary: false },
+          { key: "fumble", label: "Falha crítica: sobe 1", primary: false }
+        ];
+
+        for (const outcome of outcomes) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          if (outcome.primary) btn.className = "is-primary";
+          btn.textContent = outcome.label;
+          btn.addEventListener("click", () => {
+            if (actions.resolveContain(outcome.key)) {
+              close();
+              onChanged?.();
+            }
+          });
+          actionsWrap.appendChild(btn);
+        }
+
+        inner.append(closeBtn, title, who, info, actionsWrap);
+      }
+    });
+  }
+
+  function openEndDayDialog(snapshot, trigger) {
+    openPlanesDialog({
+      trigger,
+      fallbackSelector: '.planes-end[data-action="end-day"]',
+      buildContent: (inner, close) => {
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "planes-dialog-close";
+        closeBtn.textContent = "Voltar ao andar";
+        closeBtn.addEventListener("click", close);
+
+        const title = document.createElement("h2");
+        title.textContent = `Encerrar o dia ${snapshot.dayOnFloor}?`;
+
+        inner.append(closeBtn, title);
+
+        if (snapshot.hasStartedEvent) {
+          const warn = document.createElement("p");
+          warn.textContent = "Termine os eventos em andamento antes de encerrar o dia.";
+          inner.appendChild(warn);
+          return;
+        }
+
+        const notActed = snapshot.characters.filter((c) => c.status !== "exhausted").length;
+        if (notActed > 0) {
+          const pCount = document.createElement("p");
+          pCount.textContent =
+            notActed === 1
+              ? "1 personagem ainda não agiu hoje."
+              : `${notActed} personagens ainda não agiram hoje.`;
+          inner.appendChild(pCount);
+        }
+
+        const restText = PRESSURE_LEVELS[snapshot.pressure].rest;
+        const badRestHint =
+          snapshot.pressure === 2 || snapshot.pressure === 3 ? " (recupera metade do nível)" : "";
+        const pRest = document.createElement("p");
+        pRest.textContent = `Esta noite: ${restText}${badRestHint}.`;
+        inner.appendChild(pRest);
+
+        const nextPressure = Math.min(4, snapshot.pressure + 1);
+        const pNext = document.createElement("p");
+        if (nextPressure === snapshot.pressure) {
+          pNext.textContent = "A pressão continua Extrema.";
+        } else {
+          pNext.textContent = `A pressão sobe de ${PRESSURE_LEVELS[snapshot.pressure].name} para ${PRESSURE_LEVELS[nextPressure].name}.`;
+        }
+        inner.appendChild(pNext);
+
+        const actionsWrap = document.createElement("div");
+        actionsWrap.className = "planes-dialog-actions";
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className = "is-primary";
+        confirmBtn.textContent = "Encerrar o dia";
+        confirmBtn.addEventListener("click", () => {
+          if (actions.endDay()) {
+            selectedCharacterIds = [];
+            close();
+            onChanged?.();
+          }
+        });
+
+        actionsWrap.appendChild(confirmBtn);
+        inner.appendChild(actionsWrap);
+      }
+    });
+  }
+
+  function openDescendDialog(snapshot, trigger) {
+    openPlanesDialog({
+      trigger,
+      fallbackSelector: '.planes-end[data-action="end-day"]',
+      buildContent: (inner, close) => {
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "planes-dialog-close";
+        closeBtn.textContent = "Voltar ao andar";
+        closeBtn.addEventListener("click", close);
+
+        const title = document.createElement("h2");
+        title.textContent = `Descer ao andar ${snapshot.floor + 1}?`;
+
+        const hasExhausted = snapshot.characters.some((c) => c.status === "exhausted");
+        const msg = document.createElement("p");
+        msg.textContent = hasExhausted
+          ? `Quem já agiu chega exausto ao andar ${snapshot.floor + 1}.`
+          : `O grupo segue para o andar ${snapshot.floor + 1}.`;
+
+        const actionsWrap = document.createElement("div");
+        actionsWrap.className = "planes-dialog-actions";
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className = "is-primary";
+        confirmBtn.textContent = `Descer ao andar ${snapshot.floor + 1}`;
+        confirmBtn.addEventListener("click", () => {
+          if (actions.descend()) {
+            selectedCharacterIds = [];
+            close();
+            onChanged?.();
+          }
+        });
+
+        actionsWrap.appendChild(confirmBtn);
+        inner.append(closeBtn, title, msg, actionsWrap);
+      }
+    });
   }
 
   function renderHall(snapshot) {
@@ -113,7 +401,8 @@ export function createPlanesRenderer({
       narration.textContent = selectedDoor.sensation;
     } else {
       heading.textContent = "Seis portas, seis símbolos";
-      narration.textContent = "Sobre cada porta brilha o símbolo de um plano elemental. As seis cores se misturam no chão do salão.";
+      narration.textContent =
+        "Sobre cada porta brilha o símbolo de um plano elemental. As seis cores se misturam no chão do salão.";
     }
     tx.append(heading, narration);
     floorPanel.appendChild(tx);
@@ -141,6 +430,7 @@ export function createPlanesRenderer({
         goBtn.addEventListener("click", () => {
           if (actions.enterPlane(selectedDoor.id)) {
             selectedDoorId = null;
+            selectedCharacterIds = [];
             onChanged?.();
           }
         });
@@ -194,41 +484,273 @@ export function createPlanesRenderer({
     container.replaceChildren(hall);
   }
 
-  function renderFloorPlaceholder(snapshot) {
+  function renderFloor(snapshot) {
     onThemeChange?.(firePlane.theme);
 
-    const wrap = document.createElement("div");
-    wrap.className = "planes-floor-placeholder planes-screen";
+    const freeIds = new Set(snapshot.characters.filter((c) => c.status === "free").map((c) => c.id));
+    selectedCharacterIds = selectedCharacterIds.filter((id) => freeIds.has(id));
 
-    const heading = document.createElement("h2");
-    heading.textContent = `Plano do Fogo · Andar ${snapshot.floor}`;
-    wrap.appendChild(heading);
+    const focusSelector = captureFocusTarget(container);
+    const tier = getPlanesTier(snapshot.floor);
 
-    const list = document.createElement("ul");
-    for (const ev of snapshot.events) {
-      const item = document.createElement("li");
-      const title = document.createElement("strong");
-      title.textContent = ev.title;
-      const desc = document.createElement("div");
-      desc.textContent = ev.text;
-      item.append(title, desc);
-      list.appendChild(item);
+    const floorEl = document.createElement("div");
+    floorEl.className = "planes-floor planes-screen";
+    if (selectedCharacterIds.length > 0) {
+      floorEl.classList.add("is-ready");
     }
-    wrap.appendChild(list);
-    container.replaceChildren(wrap);
+
+    const land = document.createElement("div");
+    land.className = "planes-floor-land";
+    land.setAttribute("aria-hidden", "true");
+    land.style.backgroundImage = `url(${assetUrl("/assets/planes/paisagem-fogo.webp")})`;
+    floorEl.appendChild(land);
+
+    const grid = document.createElement("section");
+    grid.className = "planes-floor-grid";
+    const evCount = snapshot.events.length;
+    grid.style.gridTemplateColumns =
+      evCount <= 1 ? "minmax(0, 1fr)" : evCount <= 4 ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))";
+
+    for (const ev of snapshot.events) {
+      const card = document.createElement("div");
+      card.className = "planes-event";
+      if (ev.status === "done") card.classList.add("is-done");
+      if (ev.kind === "boss") card.classList.add("is-boss");
+
+      if (ev.status === "open") {
+        const hit = document.createElement("button");
+        hit.type = "button";
+        hit.className = "planes-event-hit";
+        hit.dataset.eventHit = ev.id;
+        hit.setAttribute("aria-label", `Enviar para ${ev.title}`);
+        hit.addEventListener("click", () => {
+          if (selectedCharacterIds.length === 0) return;
+          if (actions.send(selectedCharacterIds, ev.id)) {
+            selectedCharacterIds = [];
+            onChanged?.();
+          }
+        });
+        card.appendChild(hit);
+      }
+
+      card.appendChild(createKindBadge(ev.kind));
+
+      const title = document.createElement("h3");
+      title.textContent = ev.title;
+      card.appendChild(title);
+
+      const desc = document.createElement("p");
+      desc.className = "planes-event-desc";
+      desc.textContent = ev.text;
+      card.appendChild(desc);
+
+      const meta = document.createElement("p");
+      meta.className = "planes-event-meta";
+      if (ev.kind === "challenge") {
+        meta.textContent = "3 sucessos antes de 2 falhas";
+      } else {
+        const nd = ev.node?.challenge?.total ?? tier?.challenge ?? "";
+        meta.textContent = `ND ${nd}`;
+      }
+      card.appendChild(meta);
+
+      if (ev.status === "done") {
+        const doneEl = document.createElement("p");
+        doneEl.className = "planes-event-done";
+        doneEl.textContent = "Resolvido";
+        card.appendChild(doneEl);
+      } else {
+        const seats = document.createElement("div");
+        seats.className = "planes-seats";
+        for (const charId of ev.sent) {
+          const name = MEEPLE_SPECS[charId]?.name || charId;
+          const seatBtn = createMeeple(charId, {
+            disabled: ev.status === "started",
+            label: `Trazer ${name} de volta`
+          });
+          seatBtn.addEventListener("click", () => {
+            if (ev.status === "open" && actions.recall(charId)) {
+              onChanged?.();
+            }
+          });
+          seats.appendChild(seatBtn);
+        }
+        card.appendChild(seats);
+
+        if (ev.sent.length > 0) {
+          const goBtn = document.createElement("button");
+          goBtn.type = "button";
+          goBtn.className = "planes-go";
+          goBtn.dataset.eventGo = ev.id;
+          goBtn.textContent = ev.status === "started" ? "Continuar" : "Começar";
+          card.appendChild(goBtn);
+        }
+      }
+
+      grid.appendChild(card);
+    }
+
+    const side = document.createElement("aside");
+    side.className = "planes-floor-side";
+
+    const pressBox = document.createElement("div");
+    pressBox.className = "planes-box planes-press";
+
+    const pressTitle = document.createElement("h2");
+    pressTitle.textContent = "Pressão do plano";
+    const pressValue = document.createElement("strong");
+    pressValue.textContent = PRESSURE_LEVELS[snapshot.pressure].name;
+
+    const scale = document.createElement("div");
+    scale.className = "planes-scale";
+    for (let i = 1; i <= 4; i += 1) {
+      const bar = document.createElement("i");
+      if (i <= snapshot.pressure) bar.classList.add("is-on");
+      scale.appendChild(bar);
+    }
+
+    const restInfo = document.createElement("p");
+    restInfo.textContent = `Hoje à noite: ${PRESSURE_LEVELS[snapshot.pressure].rest}`;
+    pressBox.append(pressTitle, pressValue, scale, restInfo);
+
+    const holdBox = document.createElement("div");
+    holdBox.className = "planes-box planes-hold";
+
+    const holdHit = document.createElement("button");
+    holdHit.type = "button";
+    holdHit.className = "planes-event-hit";
+    holdHit.dataset.containHit = "true";
+    holdHit.setAttribute("aria-label", "Enviar para conter o plano");
+    holdHit.addEventListener("click", () => {
+      if (selectedCharacterIds.length === 0) return;
+      const [first, ...rest] = selectedCharacterIds;
+      if (actions.send([first], "contain")) {
+        selectedCharacterIds = rest;
+        onChanged?.();
+      }
+    });
+
+    const holdTitle = document.createElement("b");
+    holdTitle.textContent = "Conter o plano";
+
+    const holdSmall = document.createElement("small");
+    holdSmall.append(
+      document.createTextNode(`Um personagem. ${snapshot.containSkill}, CD ${tier?.dc ?? 24}.`),
+      document.createElement("br"),
+      document.createTextNode("Passar desce a pressão.")
+    );
+
+    const holdRow = document.createElement("div");
+    holdRow.className = "planes-hold-row";
+
+    const holdSeats = document.createElement("div");
+    holdSeats.className = "planes-seats";
+    if (snapshot.containSent) {
+      const name = MEEPLE_SPECS[snapshot.containSent]?.name || snapshot.containSent;
+      const seatBtn = createMeeple(snapshot.containSent, {
+        label: `Trazer ${name} de volta`
+      });
+      seatBtn.addEventListener("click", () => {
+        if (actions.recall(snapshot.containSent)) {
+          onChanged?.();
+        }
+      });
+      holdSeats.appendChild(seatBtn);
+    }
+    holdRow.appendChild(holdSeats);
+
+    if (snapshot.containSent) {
+      const testBtn = document.createElement("button");
+      testBtn.type = "button";
+      testBtn.className = "planes-go";
+      testBtn.dataset.containGo = "true";
+      testBtn.textContent = "Testar";
+      testBtn.addEventListener("click", () => openContainDialog(snapshot, tier, testBtn));
+      holdRow.appendChild(testBtn);
+    }
+
+    holdBox.append(holdHit, holdTitle, holdSmall, holdRow);
+    side.append(pressBox, holdBox);
+
+    const tray = document.createElement("section");
+    tray.className = "planes-box planes-tray";
+
+    const meeplesWrap = document.createElement("div");
+    meeplesWrap.className = "planes-meeples";
+
+    for (const char of snapshot.characters) {
+      const isSelected = selectedCharacterIds.includes(char.id);
+      const btn = createMeeple(char.id, {
+        pressed: isSelected,
+        disabled: char.status === "exhausted"
+      });
+      if (isSelected) btn.classList.add("is-selected");
+      if (char.status === "sent") btn.classList.add("is-away");
+      if (char.status === "exhausted") btn.classList.add("is-tired");
+
+      btn.addEventListener("click", () => {
+        if (char.status === "exhausted") return;
+        if (char.status === "sent") {
+          if (actions.recall(char.id)) {
+            onChanged?.();
+          }
+          return;
+        }
+        selectedCharacterIds = isSelected
+          ? selectedCharacterIds.filter((id) => id !== char.id)
+          : [...selectedCharacterIds, char.id];
+        render();
+      });
+
+      meeplesWrap.appendChild(btn);
+    }
+
+    const say = document.createElement("p");
+    say.className = "planes-say";
+    say.setAttribute("role", "status");
+    say.textContent = getTrayStatusText(snapshot, selectedCharacterIds.length);
+
+    tray.append(meeplesWrap, say);
+
+    if (snapshot.canDescend) {
+      const downBtn = document.createElement("button");
+      downBtn.type = "button";
+      downBtn.className = "planes-end planes-end-down";
+      downBtn.dataset.action = "descend";
+      downBtn.textContent = `Descer ao andar ${snapshot.floor + 1}`;
+      downBtn.addEventListener("click", () => openDescendDialog(snapshot, downBtn));
+      tray.appendChild(downBtn);
+    }
+
+    const endDayBtn = document.createElement("button");
+    endDayBtn.type = "button";
+    endDayBtn.className = "planes-end";
+    endDayBtn.dataset.action = "end-day";
+    endDayBtn.textContent = "Encerrar o dia";
+    endDayBtn.addEventListener("click", () => openEndDayDialog(snapshot, endDayBtn));
+    tray.appendChild(endDayBtn);
+
+    floorEl.append(grid, side, tray);
+    container.replaceChildren(floorEl);
+
+    if (focusSelector) {
+      const target = container.querySelector(focusSelector);
+      if (target && !target.disabled) {
+        target.focus();
+      } else {
+        container.querySelector(".planes-tray button:not(:disabled)")?.focus();
+      }
+    }
   }
 
   function render() {
     const snapshot = getSnapshot();
     if (!snapshot) return;
-    if (getPartySize && snapshot.partySize !== getPartySize()) {
-      // Sincronização passiva se necessário na Tarefa 3
-    }
     syncChrome(snapshot);
     if (snapshot.location === "hall") {
       renderHall(snapshot);
     } else {
-      renderFloorPlaceholder(snapshot);
+      renderFloor(snapshot);
     }
   }
 

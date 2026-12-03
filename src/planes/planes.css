@@ -19,7 +19,7 @@
 }
 
 .planes-mode #container {
-  overflow: hidden;
+  overflow: hidden auto;
   background: #0c0b10;
 }
 
@@ -294,5 +294,597 @@
 
   .planes-hall-act {
     min-width: 0;
+  }
+}
+
+/* Cabeçalho: progresso do andar no plano */
+.planes-header-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #e8d0c1;
+  font-size: 14px;
+}
+
+.planes-header-progress i {
+  display: block;
+  width: 20px;
+  height: 7px;
+  border-radius: 4px;
+  background: #4a2c21;
+}
+
+.planes-header-progress i.is-on {
+  background: #f2a65a;
+}
+
+.planes-header-progress i.is-boss {
+  width: 26px;
+}
+
+/* Tela do andar (fundo 2 de visual-dos-planos.html) */
+.planes-floor {
+  --sel: #ffe08a;
+  --dnb: #4f8f63;
+  --dnbg: #142019;
+  --dnt: #9be0b0;
+  --bg: #17100d;
+  --head: #34190f;
+  --line: #8a4a31;
+  --soft: #553024;
+  --card: #241813;
+  --hot: #f2a65a;
+  --act: #a1441f;
+  --act-hover: #b85229;
+  --actb: #e08a5c;
+  --tx: #f7eae0;
+  --tx2: #e8d0c1;
+  --btn: #3a2118;
+  --btn-hover: #4d2c20;
+  --off: #4a2c21;
+  --selbg: #4a3420;
+  --pc: color-mix(in srgb, var(--card) 84%, transparent);
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  display: grid;
+  grid-template:
+    "grid side" 1fr
+    "tray side" 88px / minmax(0, 1fr) 262px;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg);
+  color: var(--tx);
+}
+
+.planes-floor h2,
+.planes-floor h3,
+.planes-floor p {
+  margin: 0;
+}
+
+.planes-floor-land {
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  background-size: cover;
+  background-position: center 45%;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.planes-floor-land::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 35%, transparent);
+}
+
+.planes-floor-grid {
+  grid-area: grid;
+  display: grid;
+  gap: 10px;
+  /* Linhas iguais pelo min-height do cartão; só cresce a linha que recebe muitos personagens. */
+  grid-auto-rows: auto;
+}
+
+.planes-floor-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.planes-box {
+  background-color: var(--pc);
+  border: 1px solid var(--soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.planes-box h2 {
+  font-size: 13px;
+  color: var(--tx2);
+  font-weight: 400;
+}
+
+.planes-press strong {
+  font-size: 22px;
+  display: block;
+  margin: 1px 0 6px;
+}
+
+.planes-scale {
+  display: flex;
+  gap: 4px;
+}
+
+.planes-scale i {
+  flex: 1;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--off);
+}
+
+.planes-scale i.is-on:nth-child(1) {
+  background: color-mix(in srgb, var(--hot) 62%, var(--off));
+}
+
+.planes-scale i.is-on:nth-child(2) {
+  background: color-mix(in srgb, var(--hot) 76%, var(--off));
+}
+
+.planes-scale i.is-on:nth-child(3) {
+  background: color-mix(in srgb, var(--hot) 88%, var(--off));
+}
+
+.planes-scale i.is-on:nth-child(4) {
+  background: var(--hot);
+}
+
+.planes-press p {
+  font-size: 14px;
+  margin-top: 7px;
+  color: var(--tx2);
+}
+
+.planes-hold {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  width: 100%;
+  min-height: 118px;
+}
+
+.planes-hold b {
+  font-size: 16px;
+}
+
+.planes-hold small {
+  font-size: 13px;
+  color: var(--tx2);
+  margin-top: 2px;
+}
+
+.planes-hold-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.planes-event {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background-color: var(--pc);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-width: 0;
+  min-height: 172px;
+}
+
+.planes-event.is-boss {
+  border-color: var(--hot);
+}
+
+.planes-event.is-done {
+  border-color: var(--dnb);
+  background: var(--dnbg);
+}
+
+.planes-event.is-done .planes-event-kind,
+.planes-event.is-done .planes-event-desc,
+.planes-event.is-done .planes-event-meta {
+  opacity: 0.75;
+}
+
+.planes-event-kind {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--tx2);
+}
+
+.planes-kind-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: block;
+}
+
+.planes-kind-icon-dice {
+  filter: invert(1);
+}
+
+.planes-event h3 {
+  font-size: 17px;
+  line-height: 1.2;
+  margin: 6px 0 4px;
+}
+
+.planes-event.is-boss h3 {
+  font-size: 24px;
+}
+
+.planes-event-desc {
+  font-size: 14px;
+  color: var(--tx2);
+}
+
+.planes-event-meta {
+  font-size: 14px;
+  color: var(--hot);
+  margin-top: 3px;
+}
+
+.planes-event-done {
+  margin-top: auto;
+  color: var(--dnt);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.planes-floor.is-ready .planes-event:not(.is-done),
+.planes-floor.is-ready .planes-hold {
+  border-color: var(--sel);
+  box-shadow: 0 0 0 1px var(--sel);
+}
+
+.planes-floor.is-ready .planes-event:not(.is-done) .planes-seats:empty::after,
+.planes-floor.is-ready .planes-hold .planes-seats:empty::after {
+  content: "Enviar para cá";
+  color: var(--sel);
+  font-size: 14px;
+  align-self: center;
+}
+
+.planes-event-hit {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  color: inherit;
+}
+
+.planes-event-hit:hover,
+.planes-event-hit:disabled,
+.planes-event-hit:disabled:hover {
+  background: transparent;
+}
+
+.planes-event-hit:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: -3px;
+}
+
+.planes-seats {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  min-height: 40px;
+  gap: 2px;
+}
+
+.planes-seats .planes-meeple {
+  width: 46px;
+  height: 50px;
+}
+
+.planes-hold .planes-seats .planes-meeple {
+  width: 40px;
+  height: 40px;
+}
+
+.planes-go {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  margin-top: 6px;
+  background: var(--act);
+  border: 1px solid var(--actb);
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.planes-go:hover {
+  background: var(--act-hover);
+}
+
+.planes-go:disabled,
+.planes-go:disabled:hover {
+  background: var(--btn);
+  color: var(--tx2);
+  opacity: 0.55;
+}
+
+.planes-hold .planes-go {
+  align-self: auto;
+  margin: 0 0 0 auto;
+  padding: 0 14px;
+}
+
+.planes-meeple {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.planes-meeple:hover,
+.planes-meeple:disabled,
+.planes-meeple:disabled:hover {
+  background: transparent;
+  opacity: 1;
+}
+
+.planes-meeple svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 1px #000a);
+}
+
+.planes-meeple:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
+
+.planes-tray {
+  grid-area: tray;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  min-width: 0;
+}
+
+.planes-meeples {
+  display: flex;
+  gap: 4px;
+}
+
+.planes-tray .planes-meeple {
+  width: 62px;
+  height: 72px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.planes-tray .planes-meeple:hover {
+  background: color-mix(in srgb, var(--selbg) 45%, transparent);
+}
+
+.planes-tray .planes-meeple.is-selected {
+  border-color: var(--sel);
+  background: var(--selbg);
+}
+
+.planes-tray .planes-meeple.is-selected:hover {
+  background: var(--selbg);
+}
+
+.planes-tray .planes-meeple.is-away {
+  opacity: 0.16;
+}
+
+.planes-tray .planes-meeple.is-tired {
+  cursor: default;
+}
+
+.planes-tray .planes-meeple.is-tired:hover {
+  background: transparent;
+}
+
+.planes-tray .planes-meeple.is-tired svg {
+  transform: rotate(80deg) scale(0.78);
+  opacity: 0.5;
+}
+
+.planes-say {
+  font-size: 14px;
+  color: var(--tx2);
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.planes-end {
+  min-height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--tx);
+  padding: 0 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.planes-end:hover {
+  background: var(--btn-hover);
+}
+
+.planes-end:disabled,
+.planes-end:disabled:hover {
+  background: var(--btn);
+  opacity: 0.45;
+}
+
+.planes-end.planes-end-down {
+  background: #2f6b44;
+  border-color: #86d09f;
+  color: #fff;
+}
+
+.planes-end.planes-end-down:hover {
+  background: #387d50;
+}
+
+/* Janelas de diálogo do andar */
+dialog.planes-dialog {
+  margin: auto;
+  width: min(820px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px 28px;
+  border: 1px solid #8a4a31;
+  border-radius: 12px;
+  background: #17100d;
+  color: #f7eae0;
+  overflow: auto;
+}
+
+dialog.planes-dialog::backdrop {
+  background: rgba(5, 3, 2, 0.78);
+}
+
+.planes-dialog-in svg {
+  margin: 0;
+}
+
+.planes-dialog-in h2 {
+  font-size: 24px;
+  margin: 4px 0 12px;
+}
+
+.planes-dialog-in p {
+  font-size: 16px;
+  margin: 8px 0;
+  line-height: 1.5;
+}
+
+.planes-dialog-close {
+  float: right;
+  min-height: 44px;
+  padding: 0 14px;
+  background: #241813;
+  color: #f7eae0;
+  border: 1px solid #8a4a31;
+  border-radius: 8px;
+}
+
+.planes-dialog-close:hover {
+  background: #3a2118;
+}
+
+.planes-dialog-who {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.planes-dialog-who .planes-meeple {
+  width: 40px;
+  height: 48px;
+}
+
+.planes-dialog-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.planes-dialog-actions button {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid #8a4a31;
+  background: #3a2118;
+  color: #f7eae0;
+  font-weight: 700;
+}
+
+.planes-dialog-actions button:hover {
+  background: #4d2c20;
+}
+
+.planes-dialog-actions button.is-primary {
+  background: #2f6b44;
+  border-color: #86d09f;
+  color: #fff;
+}
+
+.planes-dialog-actions button.is-primary:hover {
+  background: #387d50;
+}
+
+@media (max-width: 900px) {
+  .planes-floor {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 16px;
+  }
+
+  .planes-floor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .planes-floor-side {
+    width: 100%;
+  }
+
+  .planes-tray {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  .planes-meeples {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .planes-day-pill {
+    padding: 0 8px;
+    font-size: 11px;
+    line-height: 1.15;
+  }
+
+  .planes-floor-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .planes-say {
+    flex-basis: 100%;
+    padding: 4px 0;
   }
 }
