@@ -529,6 +529,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   if (!tacticalMap) return;
   const isPlayers = mode === "players";
   const overlay = createElement("dialog", "tactical-fullscreen tactical-map-fullscreen");
+  if (tacticalMap.theme === "fogo") overlay.dataset.mapTheme = "fogo";
   const panel = createElement("div", "tactical-fullscreen-panel tactical-map-fullscreen-panel");
   const header = createElement("div", "tactical-map-header");
   const content = createElement("div", "tactical-map-content");

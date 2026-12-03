@@ -5,7 +5,10 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 import { encodeSessionCode } from "../src/sessionCode.js";
+import { decodeSessionCode } from "../src/sessionCode.js";
 import { PLANE_DOORS } from "../src/planes/planesContent.js";
+import { createPlanesState } from "../src/planes/planesState.js";
+import { createFireTacticalMap, getFireVariation } from "../src/planes/fireMaps.js";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const PREVIEW_URL = APP_URL.includes("?") ? `${APP_URL}&planos=1` : `${APP_URL}?planos=1`;
@@ -136,6 +139,130 @@ async function checkRangeCardSymbols(page) {
   await page.setViewportSize(VIEWPORT);
   await dungeonCard.click();
   check(await startBackground() === "none", "Iniciar volta à cor sólida com Masmorra selecionada");
+}
+
+const FIRE_MAPS = {
+  "Margem do lago de lava": ["Basalto à beira da lava", 30, 20],
+  "Escadaria de obsidiana": ["Escadaria de obsidiana", 30, 20],
+  "Pátio das cinzas": ["Pátio em ruínas", 26, 18],
+  "Ninho na rocha quente": ["Ninho na rocha quente", 26, 18],
+  "Corredor de basalto": ["Corredor de basalto", 20, 14],
+  "Fornalha vazia": ["Fornalha apagada", 20, 14]
+};
+
+function readPiecePositions(map) {
+  return map.locator(".tactical-piece[data-piece-id]").evaluateAll((pieces) =>
+    pieces.map((piece) => [
+      piece.dataset.pieceId,
+      piece.style.getPropertyValue("--piece-x"),
+      piece.style.getPropertyValue("--piece-y")
+    ]).sort(([left], [right]) => left.localeCompare(right))
+  );
+}
+
+async function checkFireMap(map, [name, width, height]) {
+  check(await map.getAttribute("data-map-theme") === "fogo", `${name}: janela marcada com o tema do fogo`);
+  const environment = await map.locator(".tactical-environment-panel li strong").first().textContent();
+  check(environment === name, `Painel mostra ${name} (achou ${environment})`);
+  const columns = await map.locator(".tactical-ruler-cols span").count();
+  const rows = await map.locator(".tactical-ruler-rows span").count();
+  check(columns === width && rows === height, `${name}: grade ${width}x${height} (achou ${columns}x${rows})`);
+}
+
+async function checkImportedFireBosses(browser) {
+  const { context, page } = await openFreshContext(browser);
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+    for (const [floor, mapInfo] of [[35, ["Pátio do portão", 24, 16]], [40, ["Ilha da lâmpada", 26, 18]]]) {
+      const session = decodeSessionCode(buildPlanesSessionCode());
+      const state = createPlanesState();
+      state.initialize({}, { ...session.planesState, floor });
+      state.enterPlane("fogo");
+      state.send(["azul"], `floor-${floor}-boss`);
+      await page.goto(PREVIEW_URL);
+      await page.locator("#rangeDialog[open]").waitFor();
+      await importSessionViaFile(page, encodeSessionCode({ ...session, floor, planesState: state.exportSessionState() }));
+      await page.locator(".planes-event.is-boss .planes-go").click();
+      await page.getByRole("button", { name: "Abrir mapa tático" }).click();
+      const map = page.locator(".tactical-map-fullscreen[open]");
+      await map.waitFor();
+      await checkFireMap(map, mapInfo);
+      if (floor === 35) {
+        check(await map.locator(".tactical-legend").getByText("Lava rasa", { exact: true }).isVisible(),
+          "Legenda do chefe 35 tem Lava rasa");
+        await map.getByRole("button", { name: "Exportar para os jogadores" }).click();
+        const linkDialog = page.locator(".tactical-share-dialog[open][data-player-link]");
+        const link = await linkDialog.getAttribute("data-player-link");
+        check(!new URL(link).searchParams.has("planos"), "Link dos jogadores abre sem ?planos=1");
+
+        const player = await openFreshContext(browser);
+        try {
+          await player.page.setViewportSize({ width: 390, height: 844 });
+          await player.page.goto(link);
+          const playerMap = player.page.locator(".tactical-map-fullscreen[open]");
+          await playerMap.waitFor();
+          check(await playerMap.getAttribute("data-map-theme") === "fogo", "Mapa dos jogadores usa o tema do fogo");
+          check(await playerMap.locator(".tactical-legend").getByText("Lava rasa", { exact: true }).isVisible(),
+            "Legenda dos jogadores tem Lava rasa");
+          const fits = await playerMap.evaluate((map) =>
+            [document.documentElement, map, map.querySelector(".tactical-map-fullscreen-panel"),
+              map.querySelector(".tactical-map-content")].every((element) => element.scrollWidth <= element.clientWidth)
+          );
+          check(fits, "Mapa dos jogadores sem rolagem horizontal em 390x844");
+        } finally {
+          await player.context.close();
+        }
+      }
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkImportedFireCombatSeeds(browser) {
+  const session = decodeSessionCode(buildPlanesSessionCode());
+  const state = createPlanesState();
+  state.initialize({}, session.planesState);
+  state.enterPlane("fogo");
+  const { id, title } = state.getSnapshot().events.find((event) => event.kind === "combat");
+  state.send(["azul", "cinza", "amarelo"], id);
+  state.startEvent(id);
+  const planesState = state.exportSessionState();
+  const combat = planesState.events.find((event) => event.id === id);
+  const seeds = ["qa-fogo-a", "qa-fogo-b"];
+  const [firstVariation, secondVariation] = seeds.map((seed) => JSON.stringify(getFireVariation(seed, id)));
+  check(firstVariation !== secondVariation, `As seeds de teste variam o mesmo combate ${id} (${title})`);
+  const actualPositions = [];
+
+  for (const seed of seeds) {
+    const { context, page } = await openFreshContext(browser);
+    try {
+      const expected = createFireTacticalMap(combat, { seed, river: false }).scene.pieces
+        .filter((piece) => piece.kind === "party")
+        .slice(0, combat.sent.length)
+        .map(({ id, x, y }) => [id, String(x), String(y)]);
+      page.on("dialog", (dialog) => dialog.accept());
+      await page.goto(PREVIEW_URL);
+      await page.locator("#rangeDialog[open]").waitFor();
+      await importSessionViaFile(page, encodeSessionCode({
+        ...session,
+        mapSeed: seed,
+        planesState: { ...planesState, seed }
+      }));
+      const card = page.locator(".planes-event").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+      await card.getByRole("button", { name: "Continuar", exact: true }).click();
+      await page.getByRole("button", { name: "Abrir mapa tático" }).click();
+      const map = page.locator(".tactical-map-fullscreen[open]");
+      await map.waitFor();
+      const positions = (await readPiecePositions(map)).filter(([pieceId]) => pieceId.startsWith("party:"));
+      actualPositions.push(JSON.stringify(positions));
+      check(JSON.stringify(positions) === JSON.stringify(expected),
+        `${id} (${title}): posições da seed ${seed} devem ser ${JSON.stringify(expected)} (achou ${JSON.stringify(positions)})`);
+    } finally {
+      await context.close();
+    }
+  }
+  check(actualPositions[0] !== actualPositions[1], `${id} (${title}): seeds importadas dão posições iniciais diferentes ao grupo`);
 }
 
 async function main() {
@@ -370,6 +497,10 @@ async function main() {
 
     // Tarefa 3.6: sessão montada com 6 eventos e 8 personagens em 1138x712
     const layoutPage = await context.newPage();
+    layoutPage.on("pageerror", (error) => pageErrors.push(error.message));
+    layoutPage.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
     layoutPage.on("dialog", (dialog) => dialog.accept());
     await layoutPage.setViewportSize({ width: 1138, height: 712 });
     await layoutPage.goto(PREVIEW_URL);
@@ -534,6 +665,16 @@ async function main() {
     const enemyPieces = await tacMap.locator('.tactical-piece[data-piece-id^="creature:"]').count();
     check(partyPieces === 3, `Mapa tático do combate com 3 enviados mostra 3 jogadores (achou ${partyPieces})`);
     check(enemyPieces >= 2, `Mapa tático mostra os inimigos do combate (achou ${enemyPieces})`);
+    const firePlace = await combat1.locator("h3").textContent();
+    await checkFireMap(runPage.locator(".tactical-map-fullscreen[open]"), FIRE_MAPS[firePlace]);
+    const initialPieces = JSON.stringify(await readPiecePositions(tacMap));
+    await runPage.keyboard.press("Escape");
+    await tacMap.waitFor({ state: "hidden" });
+
+    await combatDialog.getByRole("button", { name: "Abrir mapa tático" }).click();
+    await tacMap.waitFor();
+    check(JSON.stringify(await readPiecePositions(tacMap)) === initialPieces,
+      "Fechar e reabrir mantém a posição de todas as peças no andar 31");
     await runPage.keyboard.press("Escape");
     await tacMap.waitFor({ state: "hidden" });
 
@@ -591,6 +732,13 @@ async function main() {
     const hp1AfterReload = await combatDialog.locator(".creature-health-unit").nth(1).innerText();
     check(hp0AfterReload.split("\n")[0] === hp0Damaged.split("\n")[0], `Recarregar mantém dano no inimigo 1 (${hp0Damaged} vs ${hp0AfterReload})`);
     check(hp1AfterReload.split("\n")[0] === hp1Damaged.split("\n")[0], `Recarregar mantém dano no inimigo 2 (${hp1Damaged} vs ${hp1AfterReload})`);
+
+    await combatDialog.getByRole("button", { name: "Abrir mapa tático" }).click();
+    await tacMap.waitFor();
+    check(JSON.stringify(await readPiecePositions(tacMap)) === initialPieces,
+      "Recarregar e continuar mantém a posição de todas as peças no andar 31");
+    await runPage.keyboard.press("Escape");
+    await tacMap.waitFor({ state: "hidden" });
 
     // Não venceram mantém dano e deixa enviados exaustos
     await combatDialog.getByRole("button", { name: "Não venceram" }).click();
@@ -820,11 +968,18 @@ async function main() {
       await routeBtn.click();
     }
     const forestMapToggle = runPage.locator("#nodeDialog [aria-label='Abrir mapa tático']");
+    check(await forestMapToggle.count() > 0, "Mapa da Floresta disponível para verificar o isolamento do tema");
     if ((await forestMapToggle.count()) > 0) {
       await forestMapToggle.click();
       await tacMap.waitFor();
       const forestPartyCount = await tacMap.locator('.tactical-piece[data-piece-id^="party"]').count();
       check(forestPartyCount === 6, `Mapa tático após sair dos Planos usa 6 jogadores do campo (achou ${forestPartyCount})`);
+      const forestMap = runPage.locator(".tactical-map-fullscreen[open]");
+      check(await forestMap.getAttribute("data-map-theme") === null, "Mapa da Floresta sem tema do fogo");
+      const floorColor = await forestMap.locator(".tactical-cell.is-floor").first().evaluate((cell) =>
+        getComputedStyle(cell).backgroundColor
+      );
+      check(floorColor === "rgb(142, 150, 106)", `Chão da Floresta mantém a cor original (${floorColor})`);
       await runPage.keyboard.press("Escape");
       await tacMap.waitFor({ state: "hidden" });
     }
@@ -857,6 +1012,9 @@ async function main() {
     check(await page.locator("#missionButton").isVisible(), "Missões volta a ficar visível na Floresta");
     check(await page.locator("#timeTracker").isVisible(), "Tempo de exploração volta a ficar visível na Floresta");
     check((await page.locator(".header-main h1").innerText()).includes("Mapa Aleatório de Encontros -"), "Título completo volta na Floresta");
+
+    await checkImportedFireBosses(browser);
+    await checkImportedFireCombatSeeds(browser);
 
     await context.close();
   } finally {

@@ -140,6 +140,7 @@ export async function openExportDialog({ tacticalMap, pieces, trigger } = {}) {
 
 export function openPlayerMap(playerScene) {
   const tacticalMap = {
+    theme: playerScene.theme,
     scene: {
       width: playerScene.width,
       height: playerScene.height,

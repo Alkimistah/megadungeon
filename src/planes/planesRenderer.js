@@ -2,6 +2,7 @@ import { assetUrl } from "../assetUrl.js";
 import { getCreatureById } from "../creatureCatalog/index.js";
 import { createEncounterCombatPage } from "../nodeDialog.js";
 import { createNodeTacticalMap } from "../nodeTacticalMap.js";
+import { createFireTacticalMap } from "./fireMaps.js";
 import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
 import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { firePlane } from "./firePlane.js";
@@ -605,7 +606,8 @@ export function createPlanesRenderer({
       mapBtn.append(mapIcon, mapSpan);
       mapBtn.addEventListener("click", () => {
         tacticalEncounterSession.setPartySize(ev.sent.length);
-        const map = createNodeTacticalMap(ev.node);
+        const map = createFireTacticalMap(ev, { seed: actions.exportSessionState().seed, river: false })
+          ?? createNodeTacticalMap(ev.node);
         openTacticalMapFullscreen(map, {
           state: tacticalEncounterSession.openMap(mapKey, map)
         });

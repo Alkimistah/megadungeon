@@ -323,6 +323,25 @@ test("cena real continua passando depois das validações novas", async () => {
   assert.deepEqual(await unpackPlayerScene(await packPlayerScene(scene)), scene);
 });
 
+test("mapa do fogo preserva tema e lava rasa no compartilhamento v1", async () => {
+  const map = {
+    theme: "fogo",
+    scene: { width: 2, height: 1, terrain: ["floor", "shallow-lava"], pieces: [] }
+  };
+  const scene = toPlayerScene(map, []);
+  assert.equal(scene.v, 1);
+  assert.equal(scene.theme, "fogo");
+  assert.deepEqual(scene.terrain, ["floor", "shallow-lava"]);
+  assert.deepEqual(await unpackPlayerScene(await packPlayerScene(scene)), scene);
+});
+
+test("mapa sem tema mantém o formato antigo e tema desconhecido é recusado", async () => {
+  const scene = await realForestScene();
+  assert.equal(Object.hasOwn(scene, "theme"), false);
+  assert.equal(Object.hasOwn(await unpackPlayerScene(await packPlayerScene(scene)), "theme"), false);
+  await rejects(scene => { scene.theme = "x"; });
+});
+
 test("só as mensagens da spec chegam ao usuário", async () => {
   const { playerMapErrorMessage, PLAYER_MAP_ERRORS } = await import("../src/tacticalShare.js");
   for (const message of PLAYER_MAP_ERRORS) assert.equal(playerMapErrorMessage(new Error(message)), message);

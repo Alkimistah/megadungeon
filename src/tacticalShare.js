@@ -113,6 +113,7 @@ export function toPlayerScene(tacticalMap, pieces) {
 
   return {
     v: 1,
+    ...(tacticalMap.theme === "fogo" ? { theme: "fogo" } : {}),
     width: scene.width,
     height: scene.height,
     terrain: [...scene.terrain],
@@ -208,7 +209,8 @@ function isValidPiece(piece, width, height) {
 function isValidPlayerScene(data) {
   if (!isGridSide(data.width) || !isGridSide(data.height)) return false;
   const cellCount = data.width * data.height;
-  return Array.isArray(data.terrain)
+  return (data.theme === undefined || data.theme === "fogo")
+    && Array.isArray(data.terrain)
     && data.terrain.length === cellCount
     && data.terrain.every(isTerrainType)
     && (data.terrainBase === undefined || (
