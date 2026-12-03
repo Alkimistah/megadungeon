@@ -3,7 +3,7 @@ import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
 
 const MAX_PARTY_SIZE = 8;
 const DEFAULT_PARTY_SIZE = 4;
-const partyBlocked = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava"]);
+const partyBlocked = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", "shallow-lava"]);
 
 function abbreviation(name) {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -57,7 +57,7 @@ function withParty(scene, count) {
   })), ...otherPieces];
 }
 
-const difficultTerrain = new Set(["difficult", "foliage", "swamp", "wet"]);
+const difficultTerrain = new Set(["difficult", "foliage", "swamp", "wet", "water", "shallow-lava"]);
 
 function footprintIndices(piece, boardWidth) {
   const indices = [];

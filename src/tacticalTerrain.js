@@ -22,6 +22,7 @@ export const TACTICAL_TERRAIN_LABELS = {
   cliff: "Penhasco",
   pit: "Fosso/vão",
   lava: "Lava intransitável",
+  "shallow-lava": "Lava rasa",
   trench: "Trincheira",
   wall: "Parede",
   door: "Porta (entrada/saída)",

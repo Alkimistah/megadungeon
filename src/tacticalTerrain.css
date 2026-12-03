@@ -196,6 +196,13 @@
 }
 .tactical-canopy-cell { position: relative; opacity: 0.7; pointer-events: none; }
 
+.tactical-sprite[class*="is-"].is-shallow-lava {
+  background:
+    radial-gradient(circle at 30% 35%, #ffb04a 0 9%, transparent 10%),
+    radial-gradient(circle at 70% 65%, #ffb04a 0 7%, transparent 8%),
+    repeating-linear-gradient(115deg, #7a3420 0 5px, #4b2a22 5px 9px);
+}
+
 .tactical-sprite[class*="is-"].is-polished-crystal {
   background: linear-gradient(155deg, #8ed4e1 0%, #68a9c5 37%, #d2f5ec 44%, #74a0c6 53%, #689ba9 100%);
 }

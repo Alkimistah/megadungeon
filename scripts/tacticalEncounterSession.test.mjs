@@ -97,3 +97,43 @@ test("doubles diagonal steps into difficult terrain once even when effects overl
   state.selectPiece(player.id);
   assert.equal(state.previewMovement(2, 2), 4);
 });
+
+test("água rasa e lava rasa contam em dobro", () => {
+  const moves = [
+    { type: "deep-water", x: 2, y: 1, cost: 1 },
+    { type: "current", x: 2, y: 1, cost: 1 },
+    { type: "water", x: 2, y: 1, cost: 2 },
+    { type: "shallow-lava", x: 2, y: 1, cost: 2 },
+    { type: "shallow-lava", x: 2, y: 2, cost: 4 }
+  ];
+  const smallEnemy = { ...enemy, x: 1, y: 1, width: 1, height: 1 };
+  for (const piece of [player, smallEnemy]) {
+    for (const { type, x, y, cost } of moves) {
+      const terrain = [...scene.terrain];
+      terrain[y * scene.width + x] = type;
+      const session = createTacticalEncounterSession();
+      session.setPartySize(1);
+      const state = session.openMap("a", { scene: { ...scene, terrain, pieces: [piece] } });
+      state.selectPiece(piece.id);
+      assert.equal(state.previewMovement(x, y), cost, `${piece.side} entrando em ${type} em (${x}, ${y})`);
+      state.movePiece(piece.id, x, y);
+      assert.equal(state.movementSquares, cost);
+    }
+  }
+});
+
+test("ninguém começa na lava rasa", () => {
+  const terrain = [
+    "floor", "shallow-lava", "floor",
+    "shallow-lava", "shallow-lava", "floor",
+    "floor", "floor", "floor"
+  ];
+  const session = createTacticalEncounterSession();
+  session.setPartySize(4);
+  const state = session.openMap("a", {
+    scene: { ...scene, width: 3, height: 3, terrain, pieces: [{ ...player, x: 0, y: 0 }] }
+  });
+  const party = state.pieces.filter(piece => piece.kind === "party");
+  assert.equal(party.length, 4);
+  assert.deepEqual(party.map(({ x, y }) => terrain[y * 3 + x]), Array(4).fill("floor"));
+});
