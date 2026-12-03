@@ -1,4 +1,9 @@
 import { assetUrl } from "../assetUrl.js";
+import { getCreatureById } from "../creatureCatalog/index.js";
+import { createEncounterCombatPage } from "../nodeDialog.js";
+import { createNodeTacticalMap } from "../nodeTacticalMap.js";
+import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
+import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { firePlane } from "./firePlane.js";
 import { createMeeple, MEEPLE_SPECS } from "./meeples.js";
 import { getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
@@ -93,6 +98,7 @@ export function createPlanesRenderer({
   getRangeTitleElements,
   getPartySize,
   onChanged,
+  onEncounterAdjusted,
   onThemeChange,
   onFinish
 }) {
@@ -332,6 +338,353 @@ export function createPlanesRenderer({
     });
   }
 
+  function buildSentMeeplesRow(sentIds) {
+    const who = document.createElement("div");
+    who.className = "planes-dialog-who";
+    for (const charId of sentIds) {
+      who.appendChild(createMeeple(charId, { disabled: true }));
+    }
+    return who;
+  }
+
+  function openChallengeDialog(eventId, tier, trigger) {
+    const initial = getSnapshot()?.events.find((e) => e.id === eventId);
+    if (!initial || !initial.challenge?.progress) return;
+
+    const dialog = document.createElement("dialog");
+    dialog.className = "planes-dialog planes-challenge-dialog";
+
+    const inner = document.createElement("div");
+    inner.className = "planes-dialog-in";
+
+    const close = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+    });
+
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (trigger && trigger.isConnected) {
+        trigger.focus();
+      } else {
+        container.querySelector(`.planes-go[data-event-go="${eventId}"]`)?.focus() ||
+          container.querySelector("button:not(:disabled)")?.focus();
+      }
+    });
+
+    function renderChallengeContent(focusTarget = null) {
+      const ev = getSnapshot()?.events.find((e) => e.id === eventId);
+      const progress = ev?.challenge?.progress;
+      if (!ev || !progress) return;
+
+      const title = document.createElement("h2");
+      title.textContent = ev.title;
+
+      const who = buildSentMeeplesRow(ev.sent);
+
+      const desc = document.createElement("p");
+      desc.textContent = `${ev.text} CD ${tier?.dc ?? 24} em todos.`;
+
+      const testsWrap = document.createElement("div");
+      testsWrap.className = "planes-tests";
+
+      progress.rows.forEach((row, index) => {
+        const line = document.createElement("div");
+        line.className = "planes-test";
+
+        const skillLabel = document.createElement("span");
+        skillLabel.textContent = row.skill;
+
+        const yesBtn = document.createElement("button");
+        yesBtn.type = "button";
+        yesBtn.className = "planes-test-yes";
+        yesBtn.dataset.rowIndex = String(index);
+        yesBtn.dataset.markKind = "success";
+        yesBtn.setAttribute("aria-pressed", String(row.mark === "success"));
+        yesBtn.textContent = "Sucesso";
+        yesBtn.addEventListener("click", () => {
+          const nextMark = row.mark === "success" ? null : "success";
+          if (actions.setChallengeMark(eventId, index, nextMark)) {
+            onEncounterAdjusted?.();
+            renderChallengeContent({ index, kind: "success" });
+          }
+        });
+
+        const noBtn = document.createElement("button");
+        noBtn.type = "button";
+        noBtn.className = "planes-test-no";
+        noBtn.dataset.rowIndex = String(index);
+        noBtn.dataset.markKind = "failure";
+        noBtn.setAttribute("aria-pressed", String(row.mark === "failure"));
+        noBtn.textContent = "Falha";
+        noBtn.addEventListener("click", () => {
+          const nextMark = row.mark === "failure" ? null : "failure";
+          if (actions.setChallengeMark(eventId, index, nextMark)) {
+            onEncounterAdjusted?.();
+            renderChallengeContent({ index, kind: "failure" });
+          }
+        });
+
+        line.append(skillLabel, yesBtn, noBtn);
+        testsWrap.appendChild(line);
+      });
+
+      const countEl = document.createElement("p");
+      countEl.className = "planes-challenge-count";
+      const sStrong = document.createElement("strong");
+      sStrong.textContent = `${progress.successes} de 3`;
+      const fStrong = document.createElement("strong");
+      fStrong.textContent = `${progress.failures} de 2`;
+      countEl.append(sStrong, document.createTextNode(" sucessos · "), fStrong, document.createTextNode(" falhas"));
+
+      const actionsWrap = document.createElement("div");
+      actionsWrap.className = "planes-dialog-actions";
+
+      if (progress.outcome === "won" || progress.outcome === "lost") {
+        const finishBtn = document.createElement("button");
+        finishBtn.type = "button";
+        if (progress.outcome === "won") {
+          finishBtn.className = "is-primary";
+          finishBtn.textContent = "Desafio vencido: voltar ao andar";
+        } else {
+          finishBtn.textContent = "O desafio falhou: voltar ao andar";
+        }
+        finishBtn.addEventListener("click", () => {
+          if (actions.finishChallenge(eventId)) {
+            close();
+            onChanged?.();
+          }
+        });
+        actionsWrap.appendChild(finishBtn);
+      }
+
+      inner.replaceChildren(title, who, desc, testsWrap, countEl, actionsWrap);
+
+      if (focusTarget) {
+        inner
+          .querySelector(`button[data-row-index="${focusTarget.index}"][data-mark-kind="${focusTarget.kind}"]`)
+          ?.focus();
+      }
+    }
+
+    renderChallengeContent();
+    dialog.appendChild(inner);
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    dialog.querySelector("button:not(:disabled)")?.focus();
+  }
+
+  function captureSheetFocus(sheet) {
+    const active = document.activeElement;
+    if (!active || !sheet.contains(active)) return null;
+    if (active.dataset.unitKey) return `.creature-health-unit[data-unit-key="${active.dataset.unitKey}"]`;
+    if (active.dataset.encounterSelect) return `[data-encounter-select="${active.dataset.encounterSelect}"]`;
+    if (active.id) return `#${active.id}`;
+    if (active.dataset.encounterDamage !== undefined) return "[data-encounter-damage]";
+    const label = active.textContent?.trim();
+    if (active.tagName === "BUTTON" && label) {
+      return { buttonText: label };
+    }
+    return null;
+  }
+
+  function restoreSheetFocus(sheet, target) {
+    if (!target) return;
+    if (typeof target === "string") {
+      sheet.querySelector(target)?.focus({ preventScroll: true });
+      return;
+    }
+    if (target.buttonText) {
+      const btn = [...sheet.querySelectorAll("button")].find((b) => b.textContent?.trim() === target.buttonText);
+      btn?.focus({ preventScroll: true });
+    }
+  }
+
+  function openCombatDialog(eventId, trigger) {
+    const ev = getSnapshot()?.events.find((e) => e.id === eventId);
+    if (!ev || !ev.node) return;
+
+    const mapKey = `planes:${ev.node.id}`;
+    tacticalEncounterSession.activate(mapKey);
+    tacticalEncounterSession.setPartySize(ev.sent.length);
+
+    const dialog = document.createElement("dialog");
+    dialog.className = "archipelago-dialog archipelago-encounter-dialog planes-combat-dialog";
+
+    const layout = document.createElement("div");
+    layout.className = "archipelago-encounter-layout";
+
+    const close = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    const header = document.createElement("header");
+    header.className = "planes-combat-header";
+
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "planes-combat-title-wrap";
+    const title = document.createElement("h2");
+    title.textContent = ev.title;
+    titleWrap.append(title, buildSentMeeplesRow(ev.sent));
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "planes-dialog-close";
+    closeBtn.textContent = "Voltar ao andar";
+    closeBtn.addEventListener("click", close);
+
+    header.append(titleWrap, closeBtn);
+
+    const body = document.createElement("div");
+    body.className = "archipelago-encounter-body";
+    if (!ev.node.resolvedEncounter) {
+      body.classList.add("is-text-encounter");
+    }
+
+    if (ev.kind === "boss") {
+      const narration = document.createElement("div");
+      narration.className = "archipelago-encounter-briefing planes-boss-narration";
+      const p = document.createElement("p");
+      p.textContent = ev.text;
+      narration.appendChild(p);
+      body.appendChild(narration);
+    }
+
+    const sheet = document.createElement("section");
+    sheet.className = "planes-combat-sheet";
+
+    if (!ev.node.resolvedEncounter) {
+      const fallback = document.createElement("p");
+      fallback.textContent = "Nenhuma composição elegível para o ND do encontro. Conduza o combate manualmente.";
+      sheet.appendChild(fallback);
+    } else {
+      function showSheet(selectedKey) {
+        const bodyScrollTop = body.scrollTop;
+        const detailPanel = sheet.querySelector(".encounter-detail-panel");
+        const detailScrollTop = detailPanel ? detailPanel.scrollTop : 0;
+        const focusTarget = captureSheetFocus(sheet);
+
+        sheet.replaceChildren(
+          createEncounterCombatPage(ev.node, selectedKey, (key) => showSheet(key), [], null, {
+            onEncounterAdjusted: () => {
+              onEncounterAdjusted?.();
+              showSheet(selectedKey);
+            }
+          })
+        );
+
+        body.scrollTop = bodyScrollTop;
+        const nextDetailPanel = sheet.querySelector(".encounter-detail-panel");
+        if (nextDetailPanel) nextDetailPanel.scrollTop = detailScrollTop;
+        restoreSheetFocus(sheet, focusTarget);
+      }
+      showSheet();
+    }
+
+    body.appendChild(sheet);
+
+    const footer = document.createElement("footer");
+    footer.className = "archipelago-encounter-footer";
+
+    const mapControl = document.createElement("div");
+    mapControl.className = "archipelago-map-control";
+    if (ev.node.resolvedEncounter) {
+      const mapBtn = document.createElement("button");
+      mapBtn.type = "button";
+      mapBtn.className = "icon-button modal-tactical-map-toggle";
+      mapBtn.setAttribute("aria-label", "Abrir mapa tático");
+      const mapIcon = document.createElement("img");
+      mapIcon.src = assetUrl("/assets/icons/game-icons--treasure-map.svg");
+      mapIcon.alt = "";
+      mapIcon.setAttribute("aria-hidden", "true");
+      const mapSpan = document.createElement("span");
+      mapSpan.textContent = "Mapa tático";
+      mapBtn.append(mapIcon, mapSpan);
+      mapBtn.addEventListener("click", () => {
+        tacticalEncounterSession.setPartySize(ev.sent.length);
+        const map = createNodeTacticalMap(ev.node);
+        openTacticalMapFullscreen(map, {
+          state: tacticalEncounterSession.openMap(mapKey, map)
+        });
+      });
+      mapControl.appendChild(mapBtn);
+    }
+
+    const outcomes = document.createElement("div");
+    outcomes.className = "planes-combat-outcomes";
+
+    const loseBtn = document.createElement("button");
+    loseBtn.type = "button";
+    loseBtn.className = "planes-combat-lose";
+    loseBtn.textContent = "Não venceram";
+    loseBtn.addEventListener("click", () => {
+      if (actions.resolveCombat(eventId, false)) {
+        close();
+        onChanged?.();
+      }
+    });
+
+    const winBtn = document.createElement("button");
+    winBtn.type = "button";
+    winBtn.className = "planes-combat-win is-primary";
+    winBtn.textContent = "Venceram";
+    winBtn.addEventListener("click", () => {
+      if (ev.kind === "boss") {
+        const victory = document.createElement("div");
+        victory.className = "planes-boss-victory";
+        const vTitle = document.createElement("h2");
+        vTitle.textContent = "O plano foi vencido";
+        const vText = document.createElement("p");
+        vText.textContent = "O grupo pode voltar ao salão das portas para seguir adiante.";
+        const vActions = document.createElement("div");
+        vActions.className = "planes-dialog-actions";
+        const backHallBtn = document.createElement("button");
+        backHallBtn.type = "button";
+        backHallBtn.className = "is-primary";
+        backHallBtn.textContent = "Voltar ao salão";
+        backHallBtn.addEventListener("click", () => {
+          if (actions.resolveCombat(eventId, true)) {
+            close();
+            onChanged?.();
+          }
+        });
+        vActions.appendChild(backHallBtn);
+        victory.append(vTitle, vText, vActions);
+        layout.replaceChildren(victory);
+        backHallBtn.focus();
+        return;
+      }
+
+      if (actions.resolveCombat(eventId, true)) {
+        close();
+        onChanged?.();
+      }
+    });
+
+    outcomes.append(loseBtn, winBtn);
+    footer.append(mapControl, outcomes);
+    layout.append(header, body, footer);
+    dialog.appendChild(layout);
+
+    dialog.addEventListener("close", () => {
+      tacticalEncounterSession.setPartySize(getPartySize?.());
+      dialog.remove();
+      if (trigger && trigger.isConnected) {
+        trigger.focus();
+      } else {
+        container.querySelector(`.planes-go[data-event-go="${eventId}"]`)?.focus() ||
+          container.querySelector("button:not(:disabled)")?.focus();
+      }
+    });
+
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    closeBtn.focus();
+  }
+
   function renderHall(snapshot) {
     onThemeChange?.(null);
 
@@ -539,20 +892,35 @@ export function createPlanesRenderer({
       title.textContent = ev.title;
       card.appendChild(title);
 
-      const desc = document.createElement("p");
-      desc.className = "planes-event-desc";
-      desc.textContent = ev.text;
-      card.appendChild(desc);
-
-      const meta = document.createElement("p");
-      meta.className = "planes-event-meta";
-      if (ev.kind === "challenge") {
-        meta.textContent = "3 sucessos antes de 2 falhas";
-      } else {
+      if (ev.kind === "boss") {
+        const bossCreatureId = ev.node?.fixedComposition?.creatures?.[0]?.id;
+        const bossCreature = bossCreatureId ? getCreatureById(bossCreatureId) : null;
         const nd = ev.node?.challenge?.total ?? tier?.challenge ?? "";
-        meta.textContent = `ND ${nd}`;
+        const bookMeta = document.createElement("p");
+        bookMeta.className = "planes-boss-book";
+        bookMeta.textContent = bossCreature ? `${bossCreature.name} · ND ${nd}` : `ND ${nd}`;
+        card.appendChild(bookMeta);
+
+        const desc = document.createElement("p");
+        desc.className = "planes-event-desc";
+        desc.textContent = ev.text;
+        card.appendChild(desc);
+      } else {
+        const desc = document.createElement("p");
+        desc.className = "planes-event-desc";
+        desc.textContent = ev.text;
+        card.appendChild(desc);
+
+        const meta = document.createElement("p");
+        meta.className = "planes-event-meta";
+        if (ev.kind === "challenge") {
+          meta.textContent = "3 sucessos antes de 2 falhas";
+        } else {
+          const nd = ev.node?.challenge?.total ?? tier?.challenge ?? "";
+          meta.textContent = `ND ${nd}`;
+        }
+        card.appendChild(meta);
       }
-      card.appendChild(meta);
 
       if (ev.status === "done") {
         const doneEl = document.createElement("p");
@@ -583,6 +951,17 @@ export function createPlanesRenderer({
           goBtn.className = "planes-go";
           goBtn.dataset.eventGo = ev.id;
           goBtn.textContent = ev.status === "started" ? "Continuar" : "Começar";
+          goBtn.addEventListener("click", () => {
+            if (ev.status === "open") {
+              if (!actions.startEvent(ev.id)) return;
+              onChanged?.();
+            }
+            if (ev.kind === "challenge") {
+              openChallengeDialog(ev.id, tier, goBtn);
+            } else {
+              openCombatDialog(ev.id, goBtn);
+            }
+          });
           card.appendChild(goBtn);
         }
       }

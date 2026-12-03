@@ -857,6 +857,202 @@ dialog.planes-dialog::backdrop {
   background: #387d50;
 }
 
+.planes-dialog-actions button:disabled,
+.planes-dialog-actions button:disabled:hover {
+  background: #241813;
+  color: #a79f94;
+  opacity: 0.6;
+}
+
+.planes-boss-book {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe08a;
+}
+
+/* Desafio de perícias */
+.planes-tests {
+  margin: 12px 0;
+}
+
+.planes-test {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #553024;
+  font-size: 17px;
+}
+
+.planes-test span {
+  flex: 1;
+  min-width: 0;
+}
+
+.planes-test button {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid #8a4a31;
+  background: #3a2118;
+  color: #f7eae0;
+  font-weight: 700;
+}
+
+.planes-test button:hover {
+  background: #4d2c20;
+}
+
+.planes-test button:disabled,
+.planes-test button:disabled:hover {
+  background: #241813;
+  color: #a79f94;
+  opacity: 0.6;
+}
+
+.planes-test button[aria-pressed="true"].planes-test-yes {
+  background: #2f6b44;
+  border-color: #86d09f;
+  color: #fff;
+}
+
+.planes-test button[aria-pressed="true"].planes-test-yes:hover {
+  background: #387d50;
+}
+
+.planes-test button[aria-pressed="true"].planes-test-no {
+  background: #8c2f2f;
+  border-color: #e08a8a;
+  color: #fff;
+}
+
+.planes-test button[aria-pressed="true"].planes-test-no:hover {
+  background: #a33939;
+}
+
+.planes-challenge-count {
+  margin-top: 12px;
+}
+
+/* Janela de combate e chefe */
+dialog.planes-combat-dialog {
+  background: #17100d;
+  color: #f7eae0;
+  border-color: #8a4a31;
+}
+
+/* A ficha do app tem fundos esverdeados; aqui ela usa as cores do plano. */
+.planes-combat-dialog .encounter-list-panel,
+.planes-combat-dialog .group-health-bar-wrap,
+.planes-combat-dialog .group-health-bar,
+.planes-combat-dialog .encounter-detail-card {
+  background: #1d130f;
+}
+
+.planes-combat-dialog .encounter-list button:not(.creature-health-unit[aria-pressed="true"]):not(:hover) {
+  background-color: #2a1a14;
+}
+
+.planes-combat-dialog .planes-dialog-who svg {
+  margin: 0;
+}
+
+.planes-combat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #553024;
+  background: #241813;
+}
+
+.planes-combat-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.planes-combat-title-wrap h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.planes-combat-header .planes-dialog-close {
+  float: none;
+  flex-shrink: 0;
+}
+
+.planes-boss-narration {
+  margin-bottom: 12px;
+  border-color: #8a4a31;
+  background: #241813;
+}
+
+.planes-combat-outcomes {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.planes-combat-outcomes button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #8a4a31;
+  background: #3a2118;
+  color: #f7eae0;
+  font-weight: 700;
+}
+
+.planes-combat-outcomes button:hover {
+  background: #4d2c20;
+}
+
+.planes-combat-outcomes button:disabled,
+.planes-combat-outcomes button:disabled:hover {
+  background: #241813;
+  color: #a79f94;
+  opacity: 0.6;
+}
+
+.planes-combat-outcomes button.is-primary {
+  background: #2f6b44;
+  border-color: #86d09f;
+  color: #fff;
+}
+
+.planes-combat-outcomes button.is-primary:hover {
+  background: #387d50;
+}
+
+.planes-boss-victory {
+  grid-row: 1 / -1;
+  margin: auto;
+  max-width: 560px;
+  padding: 28px;
+  border: 1px solid #8a4a31;
+  border-radius: 12px;
+  background: #241813;
+  color: #f7eae0;
+}
+
+.planes-boss-victory h2 {
+  margin: 0 0 10px;
+  font-size: 26px;
+}
+
+.planes-boss-victory p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
 @media (max-width: 900px) {
   .planes-floor {
     display: flex;

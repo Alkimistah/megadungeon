@@ -654,6 +654,9 @@ const planesRenderer = createPlanesRenderer({
     refreshExplorationDisplay();
     updateInfo();
   },
+  onEncounterAdjusted: () => {
+    if (autosaveActive) void saveCurrentExpedition();
+  },
   onThemeChange: (theme) => {
     applyTheme(theme || activeFloorRange.theme);
   },

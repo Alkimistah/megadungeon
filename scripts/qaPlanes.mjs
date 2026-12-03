@@ -442,6 +442,356 @@ async function main() {
     }
     await layoutPage.close();
 
+    // Tarefa 4: Combates, desafios, chefes e percurso completo 31 a 40
+    const runPage = await context.newPage();
+    runPage.on("pageerror", (error) => pageErrors.push(error.message));
+    runPage.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    await runPage.setViewportSize(VIEWPORT);
+    await runPage.goto(PREVIEW_URL);
+    await runPage.locator("#rangeDialog[open]").waitFor();
+    runPage.once("dialog", (dialog) => dialog.accept());
+    await runPage.locator('[data-range="planes-31-50"]').click();
+    await runPage.locator("#rangeConfirm").click();
+    await runPage.locator("#rangeDialog").waitFor({ state: "hidden" });
+    await runPage.locator(".planes-hall").waitFor();
+
+    // Garantir 6 jogadores no campo
+    await runPage.locator("#settingsToggle").click();
+    await runPage.locator("#tacticalPartySizeInput").fill("6");
+    await runPage.locator("#tacticalPartySizeInput").dispatchEvent("change");
+    await runPage.locator("#settingsToggle").click();
+
+    await runPage.getByRole("button", { name: "Porta do Plano do Fogo" }).click();
+    await runPage.getByRole("button", { name: "Atravessar: andar 31" }).click();
+    await runPage.locator(".planes-floor").waitFor();
+
+    const combatCards = runPage.locator(".planes-event").filter({ hasText: "Combate" });
+    const challengeCards = runPage.locator(".planes-event").filter({ hasText: "Desafio de perícias" });
+    const combat1 = combatCards.nth(0);
+    const combat2 = combatCards.nth(1);
+    const challenge1 = challengeCards.nth(0);
+
+    // 4.1 Combate com 3 enviados: mapa com 3 jogadores e todos inimigos, dano em 2, rolagem mantida, recarregar, Não venceram, encerrar dia zera PV
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="azul"]').click();
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="cinza"]').click();
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="amarelo"]').click();
+    await combat1.locator(".planes-event-hit").click();
+    await combat1.locator(".planes-go").click();
+
+    const combatDialog = runPage.locator("dialog.archipelago-dialog.archipelago-encounter-dialog[open]");
+    await combatDialog.waitFor();
+    check((await combatDialog.locator(".archipelago-encounter-layout").count()) === 1, "Combate usa archipelago-encounter-layout");
+    check((await combatDialog.locator(".archipelago-encounter-body").count()) === 1, "Combate usa archipelago-encounter-body");
+    check((await combatDialog.locator(".archipelago-encounter-footer").count()) === 1, "Combate usa archipelago-encounter-footer");
+    check((await combatDialog.locator(".planes-dialog-who .planes-meeple").count()) === 3, "Cabeçalho do combate mostra 3 meeples enviados");
+    check((await combatDialog.locator("[data-encounter-reroll]").count()) === 0, "Combate dos Planos não tem botão de rerrolar");
+
+    // Mapa tático tem 3 jogadores e todos os inimigos
+    await combatDialog.getByRole("button", { name: "Abrir mapa tático" }).click();
+    const tacMap = runPage.locator(".tactical-map-fullscreen-panel");
+    await tacMap.waitFor();
+    const partyPieces = await tacMap.locator('.tactical-piece[data-piece-id^="party"]').count();
+    const enemyPieces = await tacMap.locator('.tactical-piece[data-piece-id^="creature:"]').count();
+    check(partyPieces === 3, `Mapa tático do combate com 3 enviados mostra 3 jogadores (achou ${partyPieces})`);
+    check(enemyPieces >= 2, `Mapa tático mostra os inimigos do combate (achou ${enemyPieces})`);
+    await runPage.keyboard.press("Escape");
+    await tacMap.waitFor({ state: "hidden" });
+
+    // Rolar ficha e aplicar dano em dois inimigos sem perder a rolagem
+    const hp0Before = await combatDialog.locator(".creature-health-unit").nth(0).innerText();
+    const hp1Before = await combatDialog.locator(".creature-health-unit").nth(1).innerText();
+    const scrollInfo = await combatDialog.evaluate((dlg) => {
+      const candidates = [
+        dlg.querySelector(".archipelago-encounter-body"),
+        dlg.querySelector(".encounter-detail-panel"),
+        dlg.querySelector(".encounter-list-panel")
+      ].filter(Boolean);
+      const target = candidates.find((el) => el.scrollHeight > el.clientHeight);
+      if (!target) return { found: false, before: 0 };
+      target.scrollTop = 45;
+      return { found: true, className: target.className, before: target.scrollTop };
+    });
+    await combatDialog.locator(".creature-health-unit").nth(0).click();
+    await combatDialog.getByLabel("Quantidade de PV").fill("10");
+    await combatDialog.getByRole("button", { name: "Aplicar dano" }).click();
+    if (scrollInfo.found) {
+      const scrollAfter = await combatDialog.evaluate((dlg) => {
+        const candidates = [
+          dlg.querySelector(".archipelago-encounter-body"),
+          dlg.querySelector(".encounter-detail-panel"),
+          dlg.querySelector(".encounter-list-panel")
+        ].filter(Boolean);
+        const target = candidates.find((el) => el.scrollHeight > el.clientHeight);
+        return target ? target.scrollTop : 0;
+      });
+      check(Math.abs(scrollAfter - scrollInfo.before) <= 2, `Aplicar dano mantém a rolagem da ficha (${scrollInfo.before} -> ${scrollAfter})`);
+    }
+
+    await combatDialog.locator(".creature-health-unit").nth(1).click();
+    await combatDialog.getByLabel("Quantidade de PV").fill("10");
+    await combatDialog.getByRole("button", { name: "Aplicar dano" }).click();
+    const hp0Damaged = await combatDialog.locator(".creature-health-unit").nth(0).innerText();
+    const hp1Damaged = await combatDialog.locator(".creature-health-unit").nth(1).innerText();
+    check(hp0Damaged !== hp0Before && hp1Damaged !== hp1Before, "Dano aplicado em dois inimigos do combate");
+
+    // Voltar ao andar -> Continuar -> recarregar -> Continuar mantém dano
+    await combatDialog.getByRole("button", { name: "Voltar ao andar" }).click();
+    await combatDialog.waitFor({ state: "detached" });
+    check((await combat1.locator(".planes-go").textContent()) === "Continuar", "Voltar ao andar mantém combate com Continuar");
+
+    await runPage.waitForTimeout(250);
+    await runPage.reload();
+    await runPage.locator("#rangeDialog[open]").waitFor();
+    await runPage.locator("#resumeExpedition").click();
+    await runPage.locator("#rangeDialog").waitFor({ state: "hidden" });
+    await runPage.locator(".planes-floor").waitFor();
+    await combat1.locator(".planes-go").click();
+    await combatDialog.waitFor();
+    const hp0AfterReload = await combatDialog.locator(".creature-health-unit").nth(0).innerText();
+    const hp1AfterReload = await combatDialog.locator(".creature-health-unit").nth(1).innerText();
+    check(hp0AfterReload.split("\n")[0] === hp0Damaged.split("\n")[0], `Recarregar mantém dano no inimigo 1 (${hp0Damaged} vs ${hp0AfterReload})`);
+    check(hp1AfterReload.split("\n")[0] === hp1Damaged.split("\n")[0], `Recarregar mantém dano no inimigo 2 (${hp1Damaged} vs ${hp1AfterReload})`);
+
+    // Não venceram mantém dano e deixa enviados exaustos
+    await combatDialog.getByRole("button", { name: "Não venceram" }).click();
+    await combatDialog.waitFor({ state: "detached" });
+    check((await runPage.locator(".planes-tray .planes-meeple.is-tired").count()) === 3, "Não venceram deixa os 3 enviados exaustos");
+
+    // Encerrar o dia recupera PV dos inimigos
+    await runPage.getByRole("button", { name: "Encerrar o dia" }).click();
+    await runPage.locator("dialog.planes-dialog[open]").waitFor();
+    await runPage.locator("dialog.planes-dialog").getByRole("button", { name: "Encerrar o dia" }).click();
+    await runPage.locator("dialog.planes-dialog[open]").waitFor({ state: "detached" });
+
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="azul"]').click();
+    await combat1.locator(".planes-event-hit").click();
+    await combat1.locator(".planes-go").click();
+    await combatDialog.waitFor();
+    check((await combatDialog.locator(".creature-health-unit").nth(0).innerText()) === hp0Before, "Encerrar o dia restaura PV dos inimigos");
+    await combatDialog.locator(".creature-health-unit").nth(0).click();
+    await combatDialog.getByLabel("Quantidade de PV").fill("10");
+    await combatDialog.getByRole("button", { name: "Aplicar dano" }).click();
+    const c1Damaged = await combatDialog.locator(".creature-health-unit").nth(0).innerText();
+    await combatDialog.getByRole("button", { name: "Voltar ao andar" }).click();
+    await combatDialog.waitFor({ state: "detached" });
+
+    // 4.2 Dois combates começados ao mesmo tempo sem misturar dano nem peças
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="cinza"]').click();
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="amarelo"]').click();
+    await combat2.locator(".planes-event-hit").click();
+    await combat2.locator(".planes-go").click();
+    await combatDialog.waitFor();
+    const c2Before = await combatDialog.locator(".creature-health-unit").nth(0).innerText();
+    await combatDialog.locator(".creature-health-unit").nth(0).click();
+    await combatDialog.getByLabel("Quantidade de PV").fill("10");
+    await combatDialog.getByRole("button", { name: "Aplicar dano" }).click();
+    const c2Damaged = await combatDialog.locator(".creature-health-unit").nth(0).innerText();
+    await combatDialog.getByRole("button", { name: "Abrir mapa tático" }).click();
+    await tacMap.waitFor();
+    check((await tacMap.locator('.tactical-piece[data-piece-id^="party"]').count()) === 2, "Segundo combate tem 2 jogadores no mapa");
+    await runPage.keyboard.press("Escape");
+    await tacMap.waitFor({ state: "hidden" });
+    await combatDialog.getByRole("button", { name: "Voltar ao andar" }).click();
+    await combatDialog.waitFor({ state: "detached" });
+
+    // Reabrir combate 1 e verificar que dano e peças não misturaram
+    await combat1.locator(".planes-go").click();
+    await combatDialog.waitFor();
+    check((await combatDialog.locator(".creature-health-unit").nth(0).innerText()) === c1Damaged, "Combate 1 mantém seu próprio dano");
+    await combatDialog.getByRole("button", { name: "Abrir mapa tático" }).click();
+    await tacMap.waitFor();
+    check((await tacMap.locator('.tactical-piece[data-piece-id^="party"]').count()) === 1, "Combate 1 mantém 1 jogador no mapa");
+    await runPage.keyboard.press("Escape");
+    await tacMap.waitFor({ state: "hidden" });
+    await combatDialog.getByRole("button", { name: "Venceram", exact: true }).click();
+    await combatDialog.waitFor({ state: "detached" });
+
+    // Vencer combate 2 também
+    await combat2.locator(".planes-go").click();
+    await combatDialog.waitFor();
+    check((await combatDialog.locator(".creature-health-unit").nth(0).innerText()) === c2Damaged, "Combate 2 mantém seu próprio dano");
+    await combatDialog.getByRole("button", { name: "Venceram", exact: true }).click();
+    await combatDialog.waitFor({ state: "detached" });
+
+    // 4.3 Verificar que o campo de jogadores continua 6 após sair do evento
+    const partyFieldVal = await runPage.locator("#tacticalPartySizeInput").inputValue();
+    check(partyFieldVal === "6", `Campo de jogadores mantém 6 após evento dos Planos (${partyFieldVal})`);
+
+    // 4.4 Desafio: Esc não fecha, clique fora não fecha, perder e recomeçar, 4ª linha, corrigir marca, recarregar no meio, vencer
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="preto"]').click();
+    await challenge1.locator(".planes-event-hit").click();
+    await challenge1.locator(".planes-go").click();
+    const chDialog = runPage.locator("dialog.planes-dialog[open]");
+    await chDialog.waitFor();
+    await runPage.keyboard.press("Escape");
+    check(await chDialog.isVisible(), "Esc não fecha a janela do desafio");
+    await runPage.mouse.click(5, 5);
+    check(await chDialog.isVisible(), "Clique fora não fecha a janela do desafio");
+
+    // Perder com 2 falhas e recomeçar
+    await chDialog.locator(".planes-test").nth(0).getByRole("button", { name: "Falha" }).click();
+    await chDialog.locator(".planes-test").nth(1).getByRole("button", { name: "Falha" }).click();
+    await chDialog.getByRole("button", { name: "O desafio falhou: voltar ao andar" }).click();
+    await chDialog.waitFor({ state: "detached" });
+    check(!(await challenge1.evaluate((el) => el.classList.contains("is-done"))), "Desafio perdido volta para aberto");
+
+    // Recomeçar desafio, testar 4ª linha, corrigir marca, recarregar no meio e vencer
+    await runPage.locator('.planes-tray .planes-meeple[data-character-id="verde"]').click();
+    await challenge1.locator(".planes-event-hit").click();
+    await challenge1.locator(".planes-go").click();
+    await chDialog.waitFor();
+    await chDialog.locator(".planes-test").nth(0).getByRole("button", { name: "Sucesso" }).click();
+    await chDialog.locator(".planes-test").nth(1).getByRole("button", { name: "Falha" }).click();
+    await chDialog.locator(".planes-test").nth(2).getByRole("button", { name: "Sucesso" }).click();
+    check((await chDialog.locator(".planes-test").count()) === 4, "Sucesso, falha e sucesso abrem a 4ª linha");
+
+    // Tocar de novo limpa e fecha a 4ª linha; marcar de novo reabre
+    await chDialog.locator(".planes-test").nth(2).getByRole("button", { name: "Sucesso" }).click();
+    check((await chDialog.locator(".planes-test").nth(2).getByRole("button", { name: "Sucesso" }).getAttribute("aria-pressed")) === "false", "Tocar de novo limpa marca no desafio");
+    check((await chDialog.locator(".planes-test").count()) === 3, "Limpar a 3ª marca remove a 4ª linha");
+    await chDialog.locator(".planes-test").nth(2).getByRole("button", { name: "Sucesso" }).click();
+    check((await chDialog.locator(".planes-test").count()) === 4, "Remarcar reabre a 4ª linha");
+
+    // Recarregar no meio do desafio e continuar
+    await runPage.waitForTimeout(250);
+    await runPage.reload();
+    await runPage.locator("#rangeDialog[open]").waitFor();
+    await runPage.locator("#resumeExpedition").click();
+    await runPage.locator("#rangeDialog").waitFor({ state: "hidden" });
+    await runPage.locator(".planes-floor").waitFor();
+    check((await challenge1.locator(".planes-go").textContent()) === "Continuar", "Desafio em andamento mostra Continuar após recarregar");
+    await challenge1.locator(".planes-go").click();
+    await chDialog.waitFor();
+    check((await chDialog.locator(".planes-test").count()) === 4, "Continuar desafio mantém as marcas e a 4ª linha");
+    await chDialog.locator(".planes-test").nth(3).getByRole("button", { name: "Sucesso" }).click();
+    await chDialog.getByRole("button", { name: "Desafio vencido: voltar ao andar" }).click();
+    await chDialog.waitFor({ state: "detached" });
+    check(await challenge1.evaluate((el) => el.classList.contains("is-done")), "Desafio vencido fica resolvido");
+
+    // 4.5 Percurso completo de 31 a 40 com a mesma seed
+    async function finishOpenEventsOnFloor(targetPage) {
+      while (true) {
+        const openCards = targetPage.locator(".planes-event:not(.is-done)");
+        if ((await openCards.count()) === 0) break;
+        const card = openCards.first();
+        const goCount = await card.locator(".planes-go").count();
+        if (goCount === 0) {
+          const freeMeeple = targetPage.locator(".planes-tray .planes-meeple:not(.is-away):not(.is-tired)").first();
+          if ((await freeMeeple.count()) === 0) {
+            await targetPage.getByRole("button", { name: "Encerrar o dia" }).click();
+            const endDlg = targetPage.locator("dialog.planes-dialog[open]");
+            await endDlg.waitFor();
+            await endDlg.getByRole("button", { name: "Encerrar o dia" }).click();
+            await endDlg.waitFor({ state: "detached" });
+            continue;
+          }
+          await freeMeeple.click();
+          await card.locator(".planes-event-hit").click();
+        }
+        const isChallenge = (await card.textContent()).includes("Desafio de perícias");
+        await card.locator(".planes-go").click();
+        if (isChallenge) {
+          const dlg = targetPage.locator("dialog.planes-dialog[open]");
+          await dlg.waitFor();
+          for (let r = 0; r < 3; r += 1) {
+            await dlg.locator(".planes-test").nth(r).getByRole("button", { name: "Sucesso" }).click();
+          }
+          await dlg.getByRole("button", { name: "Desafio vencido: voltar ao andar" }).click();
+          await dlg.waitFor({ state: "detached" });
+        } else {
+          const dlg = targetPage.locator("dialog.archipelago-dialog.archipelago-encounter-dialog[open]");
+          await dlg.waitFor();
+          await dlg.getByRole("button", { name: "Venceram", exact: true }).click();
+          await dlg.waitFor({ state: "detached" });
+        }
+      }
+    }
+
+    for (let floor = 31; floor <= 34; floor += 1) {
+      await finishOpenEventsOnFloor(runPage);
+      await runPage.getByRole("button", { name: `Descer ao andar ${floor + 1}` }).click();
+      const downDlg = runPage.locator("dialog.planes-dialog[open]");
+      await downDlg.waitFor();
+      await downDlg.getByRole("button", { name: `Descer ao andar ${floor + 1}` }).click();
+      await downDlg.waitFor({ state: "detached" });
+    }
+
+    // Andar 35: Chefe O Cão do Portão (Rhayrachay, ND 11)
+    check((await runPage.locator(".header-main h1").innerText()).includes("Andar 35"), "Chegou ao andar 35");
+    const boss35Text = await runPage.locator(".planes-event.is-boss").textContent();
+    check(boss35Text.includes("O Cão do Portão") && boss35Text.includes("Rhayrachay") && boss35Text.includes("ND 11") && boss35Text.includes("A cota de malha negra"), "Cartão do chefe 35 mostra título, livro, ND e narração");
+    await runPage.locator(".planes-tray .planes-meeple:not(.is-away):not(.is-tired)").first().click();
+    await runPage.locator(".planes-event.is-boss .planes-event-hit").click();
+    await runPage.locator(".planes-event.is-boss .planes-go").click();
+    await combatDialog.waitFor();
+    check((await combatDialog.locator(".archipelago-encounter-body").textContent()).includes("A cota de malha negra"), "Janela do chefe mostra narração no alto");
+    await combatDialog.getByRole("button", { name: "Venceram", exact: true }).click();
+    check((await combatDialog.textContent()).includes("O plano foi vencido"), "Venceram no chefe mostra O plano foi vencido");
+    check((await runPage.locator(".header-main h1").innerText()).includes("Andar 35"), "Estado só muda ao clicar em Voltar ao salão");
+    await combatDialog.getByRole("button", { name: "Voltar ao salão" }).click();
+    await combatDialog.waitFor({ state: "detached" });
+
+    // Salão em 36 -> atravessar fogo -> andares 36..40
+    await runPage.locator(".planes-hall").waitFor();
+    check((await runPage.locator(".planes-hall-floor").textContent()).includes("Andares 36 a 40"), "Salão após 35 mostra Andares 36 a 40");
+    await runPage.getByRole("button", { name: "Porta do Plano do Fogo" }).click();
+    await runPage.getByRole("button", { name: "Atravessar: andar 36" }).click();
+    await runPage.locator(".planes-floor").waitFor();
+
+    for (let floor = 36; floor <= 39; floor += 1) {
+      await finishOpenEventsOnFloor(runPage);
+      await runPage.getByRole("button", { name: `Descer ao andar ${floor + 1}` }).click();
+      const downDlg = runPage.locator("dialog.planes-dialog[open]");
+      await downDlg.waitFor();
+      await downDlg.getByRole("button", { name: `Descer ao andar ${floor + 1}` }).click();
+      await downDlg.waitFor({ state: "detached" });
+    }
+
+    // Andar 40: Chefe O Gênio sem Amo (Gizzehi, ND 12)
+    check((await runPage.locator(".header-main h1").innerText()).includes("Andar 40"), "Chegou ao andar 40");
+    const boss40Text = await runPage.locator(".planes-event.is-boss").textContent();
+    check(boss40Text.includes("O Gênio sem Amo") && boss40Text.includes("Gizzehi") && boss40Text.includes("ND 12") && boss40Text.includes("Uma figura de fogo flutua"), "Cartão do chefe 40 mostra título, livro, ND e narração");
+    await runPage.locator(".planes-tray .planes-meeple:not(.is-away):not(.is-tired)").first().click();
+    await runPage.locator(".planes-event.is-boss .planes-event-hit").click();
+    await runPage.locator(".planes-event.is-boss .planes-go").click();
+    await combatDialog.waitFor();
+    await combatDialog.getByRole("button", { name: "Venceram", exact: true }).click();
+    await combatDialog.getByRole("button", { name: "Voltar ao salão" }).click();
+    await combatDialog.waitFor({ state: "detached" });
+
+    // Salão em 41 e Encerrar expedição
+    await runPage.locator(".planes-hall").waitFor();
+    check((await runPage.locator(".planes-hall-floor").textContent()).includes("Os andares 41 a 50 ainda estão em construção."), "Salão em 41 avisa que 41 a 50 estão em construção");
+    runPage.once("dialog", (dialog) => dialog.accept());
+    await runPage.getByRole("button", { name: "Encerrar expedição" }).click();
+    await runPage.locator("#rangeDialog[open]").waitFor();
+    check(await runPage.locator("#resumeSection").isHidden(), "Encerrar expedição limpa o salvamento de teste");
+
+    // Na mesma sessão, abrir uma faixa normal e conferir que o mapa tático usa o número de jogadores do campo (6), e não o do último evento
+    await runPage.locator('[data-range="forest-11-20"]').click();
+    await runPage.locator("#rangeConfirm").click();
+    await runPage.locator("#missionDialog[open]").waitFor();
+    await runPage.locator("#missionDialog .mission-dialog-actions button").first().click();
+    await runPage.locator("#missionDialog").waitFor({ state: "hidden" });
+    await runPage.locator(".node").first().click();
+    await runPage.locator("#nodeDialog[open]").waitFor();
+    const routeBtn = runPage.locator("#nodeDialog .route-choice");
+    if ((await routeBtn.count()) > 0 && !(await routeBtn.isDisabled())) {
+      await routeBtn.click();
+    }
+    const forestMapToggle = runPage.locator("#nodeDialog [aria-label='Abrir mapa tático']");
+    if ((await forestMapToggle.count()) > 0) {
+      await forestMapToggle.click();
+      await tacMap.waitFor();
+      const forestPartyCount = await tacMap.locator('.tactical-piece[data-piece-id^="party"]').count();
+      check(forestPartyCount === 6, `Mapa tático após sair dos Planos usa 6 jogadores do campo (achou ${forestPartyCount})`);
+      await runPage.keyboard.press("Escape");
+      await tacMap.waitFor({ state: "hidden" });
+    }
+    await runPage.close();
+
     // Isolamento: current permanece idêntico ao da Floresta
     const savedCurrentDuringPlanes = await readAutosaveKey(page, "current");
     check(

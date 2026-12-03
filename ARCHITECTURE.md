@@ -762,3 +762,27 @@ Ferramenta rápida da tela inicial (`#quickDowntime` / `#downtimeDialog`), carre
   - `downtimeDialog.js`: modal em etapas com faixa fixa (`.downtime-strip`), rolagem sob demanda de tesouros via `renderSummary` (`treasureDialog.js`) e cópia do resumo.
 - **Sem memória:** nenhum estado do Tempo entre aventuras vai para `localStorage` ou código de sessão. O botão "Voltar ao início" mantém apenas nível, ação e opções da ação em memória, limpando 3ª perícia, sucessos, rolagens e resultado.
 - **Testes e QA:** `npm run test:downtime` e `npm run qa:downtime`.
+
+---
+
+## Planos Elementais (31–50)
+
+Modo próprio (`mode: "planes"`) para a faixa 31–50, atualmente na **etapa 1** (percurso jogável com o Plano do Fogo nos andares 31–40).
+
+- **Acesso e isolamento:** a faixa fica oculta no uso normal (`preview: true` em `src/floorProfiles/planes31to50.js`, excluída dos cartões iniciais e de `getNextFloorRange`). Só aparece quando o app é aberto com `?planos=1`, que ativa um espaço de salvamento separado (`planes-preview` em `src/sessionAutosave.js`) sem ler nem alterar a expedição real (`current`). As imagens de `public/assets/planes/` ficam fora da pré-carga até entrar na faixa.
+- **Arquivos principais:**
+  - `src/floorProfiles/planes31to50.js`: perfil da faixa (níveis 10 a 14, tema base e `mode: "planes"`).
+  - `src/planes/planesContent.js`: definição das seis portas e escala de pressão.
+  - `src/planes/firePlane.js`: cenas de desafio, lugares, elenco de criaturas, perícias de conter, chefes (35 e 40) e paleta do Plano do Fogo.
+  - `src/planes/planesState.js`: máquina de estado pura (salão ou andar, sorteio determinístico por seed, envios, exaustão, pressão, dias, progresso de desafios e combates em andamento).
+  - `src/planes/planesRenderer.js`, `src/planes/meeples.js`, `src/planes/planes.css`: telas do salão, andar, janelas de combate/chefe/desafio/conter/encerrar dia/descer e miniaturas SVG.
+  - `scripts/buildPlanesImages.mjs`: gera os WebP do salão e da paisagem em `public/assets/planes/`.
+- **Regras do estado:**
+  - O grupo parte do salão das portas (`location: "hall"`), escolhe uma porta jogável (atualmente Fogo) e desce cinco andares (`step` 1 a 5), enfrentando o chefe no 5º andar (35 e 40).
+  - Personagens disponíveis são enviados para eventos ou para "Conter o plano" (1 por vez), ficam exaustos ao resolver um evento e descansam só ao encerrar o dia (que recupera os PV de combates não vencidos e sobe a pressão em 1, até Extrema).
+  - Combates e chefes reutilizam `createEncounterCombatPage`, `createNodeTacticalMap`, `openTacticalMapFullscreen` e `tacticalEncounterSession` (chave `planes:${node.id}` e tamanho do grupo ajustado para os enviados enquanto a janela está aberta).
+  - Descer de andar não descansa ninguém; vencer o chefe devolve o grupo ao salão com +1 dia e pressão zerada. A partir do 41, o salão avisa que 41–50 estão em construção e oferece "Encerrar expedição".
+- **Etapas seguintes (o que falta para abrir ao grupo):**
+  - **Etapa 2 (Fogo completo):** fenômenos diários, "algo suspeito", tesouro guardado, mapas táticos próprios do fogo, criaturas com ND ajustado e chefes de 45 e 50.
+  - **Etapa 3 (Demais planos):** Água, Terra, Ar, Trevas e Luz, um por vez.
+  - **Etapa 4 (Missões e abertura):** missões, entradas em 31/36/41/46, custos, avisos e remoção de `preview: true` para liberar a faixa ao grupo.
