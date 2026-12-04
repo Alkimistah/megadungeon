@@ -462,6 +462,88 @@
   color: var(--tx2);
 }
 
+.planes-phen {
+  flex: 1 0 auto;
+}
+
+.planes-phen h2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.planes-phen h2 span {
+  color: var(--hot);
+}
+
+.planes-phen-list {
+  display: grid;
+  gap: 6px;
+}
+
+.planes-phen-item {
+  color: var(--tx);
+  border: 1px solid var(--soft);
+  border-radius: 8px;
+  background: var(--btn);
+}
+
+.planes-phen-toggle,
+.planes-phen-label {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.planes-phen-toggle {
+  min-height: 44px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+
+.planes-phen-toggle:hover {
+  background: var(--btn-hover);
+}
+
+.planes-phen-toggle:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: -2px;
+}
+
+.planes-phen-item strong {
+  font-size: 14px;
+}
+
+.planes-phen-item span,
+.planes-phen > p {
+  color: var(--tx2);
+}
+
+.planes-phen p {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.planes-phen-item p {
+  padding: 0 10px 9px;
+}
+
+.planes-event-river {
+  color: var(--hot);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
 .planes-hold {
   position: relative;
   display: flex;
@@ -989,6 +1071,30 @@ dialog.planes-combat-dialog {
   margin-bottom: 12px;
   border-color: #8a4a31;
   background: #241813;
+}
+
+.planes-combat-phenomena {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.planes-phen-notice {
+  padding: 8px 11px;
+  border: 1px solid #8a4a31;
+  border-radius: 8px;
+  background: #352018;
+  color: #f7eae0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.planes-phen-notice p {
+  margin: 3px 0 0;
+}
+
+p.planes-phen-notice {
+  margin: 0;
 }
 
 .planes-combat-outcomes {

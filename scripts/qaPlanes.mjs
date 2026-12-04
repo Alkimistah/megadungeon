@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,11 +9,15 @@ import { decodeSessionCode } from "../src/sessionCode.js";
 import { PLANE_DOORS } from "../src/planes/planesContent.js";
 import { createPlanesState } from "../src/planes/planesState.js";
 import { createFireTacticalMap, getFireVariation } from "../src/planes/fireMaps.js";
+import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
+import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const PREVIEW_URL = APP_URL.includes("?") ? `${APP_URL}&planos=1` : `${APP_URL}?planos=1`;
 const CHROME_PATH = process.env.CHROME_PATH || "/usr/bin/google-chrome";
 const VIEWPORT = { width: 1138, height: 712 };
+const CAPTURE_PHENOMENA = process.argv.includes("--capturas-etapa-2c");
+const PHENOMENA_PREVIEWS = "tmp/previas/planos-etapa-2c";
 
 const failures = [];
 const pageErrors = [];
@@ -26,38 +30,57 @@ function check(condition, message) {
   }
 }
 
-function buildPlanesSessionCode() {
+function buildPlanesSessionCode(state) {
+  if (!state) {
+    state = createPlanesState();
+    state.initialize({ seed: "qa-planes-import", partySize: 6 });
+  }
+  const snapshot = state.getSnapshot();
   return encodeSessionCode({
     v: 1,
-    tacticalPartySize: 6,
+    tacticalPartySize: snapshot.characters.length,
     mode: "planes",
     profile: "planes-31-50",
-    floor: 31,
-    mapSeed: "qa-planes-import",
+    floor: snapshot.floor,
+    mapSeed: snapshot.seed,
     missions: { profileId: "planes-31-50", selected: [], selectionLocked: false, history: [] },
-    planesState: {
-      version: 1,
-      location: "hall",
-      floor: 31,
-      step: null,
-      planeId: null,
-      seed: "qa-planes-import",
-      characters: [
-        { id: "azul", status: "free", target: null },
-        { id: "cinza", status: "free", target: null },
-        { id: "amarelo", status: "free", target: null },
-        { id: "preto", status: "free", target: null },
-        { id: "verde", status: "free", target: null },
-        { id: "vermelho", status: "free", target: null }
-      ],
-      pressure: 0,
-      dayOnFloor: 1,
-      expeditionDays: 1,
-      containSkill: null,
-      containAttempt: 0,
-      containSent: null,
-      events: []
-    }
+    planesState: state.exportSessionState()
+  });
+}
+
+function createFireFloor(seed, floor, partySize) {
+  const state = createPlanesState();
+  state.initialize({ seed, partySize });
+  state.enterPlane("fogo");
+  while (state.getSnapshot().floor < floor) {
+    const { characters, events } = state.getSnapshot();
+    events.forEach(({ id, kind }, index) => {
+      state.send([characters[index].id], id);
+      state.startEvent(id);
+      if (kind === "challenge") {
+        const { challenge } = state.getSnapshot().events.find((event) => event.id === id);
+        for (const row of challenge.progress.rows.keys()) state.setChallengeMark(id, row, "success");
+        state.finishChallenge(id);
+      } else {
+        state.resolveCombat(id, true);
+      }
+    });
+    state.endDay();
+    state.descend();
+  }
+  return state;
+}
+
+function buildForestSessionCode(tacticalPartySize) {
+  const seed = "qa-planos-floresta-0";
+  const profile = forest11to20Profile;
+  const expedition = prepareForestExpedition({ seed, profile, startFloor: 11, missions: [] });
+  const [{ floor, depth, baseDc }] = expedition.floors;
+  return encodeSessionCode({
+    v: 1, tacticalPartySize, mode: "node-map", profile: profile.id, floor, depth, baseDc,
+    mapSeed: seed, unknownPaths: false, forestExpedition: serializeForestExpedition(expedition),
+    missions: { profileId: profile.id, selected: [], selectionLocked: true, history: [] },
+    state: { chosenByLevel: [], completed: [], attempted: [], explored: [], rested: [], elapsedMinutes: 0 }
   });
 }
 
@@ -84,8 +107,8 @@ async function readAutosaveKey(page, key) {
   }, key);
 }
 
-async function openFreshContext(browser) {
-  const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: "block" });
+async function openFreshContext(browser, options = {}) {
+  const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: "block", ...options });
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (msg) => {
@@ -263,6 +286,203 @@ async function checkImportedFireCombatSeeds(browser) {
     }
   }
   check(actualPositions[0] !== actualPositions[1], `${id} (${title}): seeds importadas dão posições iniciais diferentes ao grupo`);
+}
+
+function findFireDay(floor, day, matches) {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const state = createFireFloor(`qa-fenomenos-${attempt}`, floor, 8);
+    for (let current = 1; current < day; current += 1) state.endDay();
+    if (matches(state)) return state;
+  }
+  throw new Error(`Nenhuma sessão de QA para o andar ${floor}, dia ${day}.`);
+}
+
+async function capturePhenomena(page, name) {
+  if (CAPTURE_PHENOMENA) await page.screenshot({ path: join(PHENOMENA_PREVIEWS, name + ".png") });
+}
+
+async function loadFireDay(page, state) {
+  await page.goto(PREVIEW_URL);
+  await page.locator("#rangeDialog[open]").waitFor();
+  await importSessionViaFile(page, buildPlanesSessionCode(state));
+  await page.locator(".planes-floor").waitFor();
+}
+
+async function checkPhenomenaPanel(page) {
+  const panel = page.locator(".planes-phen");
+  await loadFireDay(page, createFireFloor("qa-sem-fenomenos", 31, 8));
+  check(await panel.getByText("Nenhum. O plano está quieto.", { exact: true }).isVisible(), "Pressão Nula mostra o painel sem fenômenos");
+
+  const one = findFireDay(31, 2, (state) => state.getSnapshot().phenomena[0].id !== "rio");
+  await loadFireDay(page, one);
+  const [phenomenon] = one.getSnapshot().phenomena;
+  check(await panel.getByRole("heading", { name: "Fenômeno de hoje", exact: true }).isVisible()
+    && await panel.getByText(phenomenon.text, { exact: true }).isVisible()
+    && await panel.getByRole("button").count() === 0, "Um fenômeno vem aberto, sem botão");
+  await capturePhenomena(page, "andar-1-fenomeno");
+
+  await loadFireDay(page, createFireFloor("qa-dois-fenomenos", 34, 8));
+  check(await panel.getByRole("button").count() === 2, "Dois fenômenos aparecem como botões");
+
+  const three = findFireDay(34, 2, (state) => state.getSnapshot().riverEventId !== null);
+  const snapshot = three.getSnapshot();
+  const { title } = snapshot.events.find(({ id }) => id === snapshot.riverEventId);
+  await loadFireDay(page, three);
+  const river = panel.getByRole("button", { name: /Rio de lava/ });
+  check(await panel.getByRole("button").count() === 3, "Três fenômenos aparecem como botões");
+  check(await panel.getByText(`Em "${title}"`, { exact: true }).isVisible(), "O rio no painel informa o nome do evento");
+  await capturePhenomena(page, "andar-3-fenomenos-lista");
+  if (!(await river.isVisible())) return;
+
+  const toggleState = () => river.evaluate((button) => ({
+    expanded: button.getAttribute("aria-expanded"), focused: document.activeElement === button
+  }));
+  await river.tap();
+  let state = await toggleState();
+  check(state.expanded === "true" && state.focused && await panel.locator("button:visible").count() === 1
+    && await panel.getByText("ver os 3", { exact: true }).isVisible(),
+  "Toque abre só o fenômeno selecionado e mantém o foco");
+  await river.tap();
+  state = await toggleState();
+  check(state.expanded === "false" && state.focused && await panel.locator("button:visible").count() === 3
+    && await panel.getByText("toque para ler", { exact: true }).isVisible(), "Novo toque volta à lista e mantém o foco");
+  await river.focus();
+  await river.press("Enter");
+  state = await toggleState();
+  check(state.expanded === "true" && state.focused, "Enter abre o fenômeno e mantém o foco");
+  await river.press("Space");
+  state = await toggleState();
+  check(state.expanded === "false" && state.focused, "Espaço volta à lista e mantém o foco");
+  await river.press("Enter");
+  await capturePhenomena(page, "andar-3-fenomenos-aberto");
+
+  for (const viewport of [VIEWPORT, { width: 1138, height: 640 }, { width: 1920, height: 945 },
+    { width: 712, height: 1138 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    const layout = await panel.evaluate((box) => {
+      const container = document.getElementById("container");
+      const hold = document.querySelector(".planes-hold").getBoundingClientRect();
+      const tray = document.querySelector(".planes-tray").getBoundingClientRect();
+      return {
+        horizontal: [document.documentElement, container, box].every((element) => element.scrollWidth <= element.clientWidth),
+        panelFits: box.scrollHeight <= box.clientHeight,
+        controlsVisible: [hold, tray].every((rect) => rect.top >= 0 && rect.bottom <= window.innerHeight),
+        targets: [...box.querySelectorAll("button")].filter((button) => button.offsetWidth)
+          .every((button) => button.offsetHeight >= 44)
+      };
+    });
+    const label = `${viewport.width}×${viewport.height}`;
+    check(layout.horizontal && layout.targets, `${label}: sem rolagem horizontal e com alvos de 44 px`);
+    if (viewport.width >= 1138) check(layout.panelFits && layout.controlsVisible,
+      `${label}: texto inteiro, Conter o plano e fila de peças visíveis`);
+  }
+  await page.setViewportSize(VIEWPORT);
+  await page.getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+  await page.locator("dialog.planes-dialog[open]").getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+  check(await panel.locator("button:visible").count() === 3 && await panel.locator('[aria-expanded="true"]').count() === 0,
+    "Um novo dia reabre a lista dos três fenômenos");
+}
+
+async function checkPhenomenaEvents(page) {
+  const both = findFireDay(31, 5, (state) => ["colunas", "fumaca"].every((id) => state.getSnapshot().phenomena.some((p) => p.id === id)));
+  const [first, second] = both.getSnapshot().events.filter(({ kind }) => kind === "combat");
+  both.send(["azul"], first.id);
+  both.startEvent(first.id);
+  both.send(["cinza"], second.id);
+  both.startEvent(second.id);
+  await loadFireDay(page, both);
+  const combat = page.locator("dialog.planes-combat-dialog[open]");
+  for (const [event, hasRules] of [[first, true], [second, false]]) {
+    await page.locator(`.planes-go[data-event-go="${event.id}"]`).click();
+    await combat.waitFor();
+    for (const rule of both.getSnapshot().phenomena.filter(({ combatText }) => combatText)) {
+      check(await combat.getByText(rule.name, { exact: true }).isVisible() === hasRules
+        && await combat.getByText(rule.combatText, { exact: true }).isVisible() === hasRules,
+      `${rule.name} aparece só na janela do primeiro combate`);
+    }
+    if (hasRules) await capturePhenomena(page, "combate-colunas-e-fumaca");
+    await combat.getByRole("button", { name: "Voltar ao andar" }).click();
+    await combat.waitFor({ state: "detached" });
+  }
+
+  const riverChallenge = findFireDay(31, 2, (state) => state.getSnapshot().events.some((ev) => ev.river && ev.kind === "challenge"));
+  const challengeId = riverChallenge.getSnapshot().riverEventId;
+  riverChallenge.send(["azul"], challengeId);
+  await loadFireDay(page, riverChallenge);
+  const challengeGo = page.locator(`.planes-go[data-event-go="${challengeId}"]`);
+  const challengeCard = challengeGo.locator("..");
+  check(await challengeCard.getByText("Rio de lava hoje", { exact: true }).isVisible()
+    && await challengeCard.getByText("4 sucessos antes de 2 falhas", { exact: true }).isVisible(),
+  "Cartão do desafio anuncia o rio e a meta de quatro sucessos");
+  await challengeGo.click();
+  const challenge = page.locator("dialog.planes-challenge-dialog[open]");
+  await challenge.waitFor();
+  const testRows = challenge.locator(".planes-test");
+  check(await testRows.count() === 4
+    && await testRows.last().getByText(/^(Acrobacia|Atletismo) \(rio de lava\)$/).isVisible()
+    && await challenge.getByText("Falhar no teste do rio causa 4d6 de fogo.", { exact: true }).isVisible(),
+  "Janela mostra a quarta perícia do rio e a consequência da falha");
+  check((await challenge.locator(".planes-challenge-count").innerText()).includes("0 de 4 sucessos"), "A contagem do desafio usa a meta de quatro");
+  await capturePhenomena(page, "desafio-com-rio");
+  const win = challenge.getByRole("button", { name: "Desafio vencido: voltar ao andar" });
+  for (const row of await testRows.all()) await row.getByRole("button", { name: "Sucesso" }).click();
+  check(await win.isVisible(), "Quatro sucessos vencem o desafio com rio");
+  await win.click();
+  check(await page.getByText("Rio de lava hoje", { exact: true }).count() === 0, "Após resolver o alvo, o aviso sai do cartão");
+
+  const riverCombat = findFireDay(31, 2, (state) => {
+    const initial = state.getSnapshot();
+    if (!initial.events.some((event) => event.river && event.kind === "combat")) return false;
+    const next = createPlanesState();
+    next.initialize({}, state.exportSessionState());
+    next.endDay();
+    return next.getSnapshot().riverEventId !== initial.riverEventId;
+  });
+  const riverId = riverCombat.getSnapshot().riverEventId;
+  riverCombat.send(["azul"], riverId);
+  await loadFireDay(page, riverCombat);
+  await page.locator(`.planes-go[data-event-go="${riverId}"]`).click();
+  check(await combat.getByText("Rio de lava: o mapa tático já mostra a lava rasa.", { exact: true }).isVisible(),
+    "Janela do combate avisa que a lava rasa está no mapa");
+  const map = page.locator(".tactical-map-fullscreen[open]");
+  const lava = map.locator(".tactical-legend").getByText("Lava rasa", { exact: true });
+  await combat.getByRole("button", { name: "Abrir mapa tático" }).click();
+  await map.waitFor();
+  check(await lava.isVisible(), "Legenda do combate com rio contém Lava rasa");
+  await capturePhenomena(page, "mapa-com-rio");
+  await page.keyboard.press("Escape");
+  await map.waitFor({ state: "hidden" });
+  await combat.getByRole("button", { name: "Não venceram", exact: true }).click();
+  await combat.waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+  await page.locator("dialog.planes-dialog[open]").getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+  await page.locator('.planes-tray .planes-meeple[data-character-id="azul"]').click();
+  await page.locator(`.planes-event-hit[data-event-hit="${riverId}"]`).click();
+  await page.locator(`.planes-go[data-event-go="${riverId}"]`).click();
+  await combat.getByRole("button", { name: "Abrir mapa tático" }).click();
+  await map.waitFor();
+  check(!(await lava.isVisible()), "No dia seguinte, o mapa do mesmo combate fica sem Lava rasa");
+}
+
+async function checkFirePhenomena(browser) {
+  if (CAPTURE_PHENOMENA) await mkdir(PHENOMENA_PREVIEWS, { recursive: true });
+  const { context, page } = await openFreshContext(browser, { hasTouch: true });
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+    await checkPhenomenaPanel(page);
+    await checkPhenomenaEvents(page);
+    const heat = findFireDay(31, 3, (state) => state.getSnapshot().phenomena.some(({ id }) => id === "calor"));
+    const { text } = heat.getSnapshot().phenomena.find(({ id }) => id === "calor");
+    await loadFireDay(page, heat);
+    await page.getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+    const dialog = page.locator("dialog.planes-dialog[open]");
+    check(await dialog.getByText("Depois do descanso: Calor extremo.", { exact: true }).isVisible()
+      && await dialog.getByText(text, { exact: true }).isVisible(), "Encerrar o dia mostra o texto de Calor extremo");
+    check(await dialog.getByText("Amanhã: 2 fenômenos.", { exact: true }).isVisible(), "Encerrar o dia antecipa a quantidade de amanhã");
+    await capturePhenomena(page, "encerrar-o-dia-calor-extremo");
+  } finally {
+    await context.close();
+  }
 }
 
 async function main() {
@@ -505,55 +725,8 @@ async function main() {
     await layoutPage.setViewportSize({ width: 1138, height: 712 });
     await layoutPage.goto(PREVIEW_URL);
     await layoutPage.locator("#rangeDialog[open]").waitFor();
-    const floor34Code = encodeSessionCode({
-      v: 1,
-      tacticalPartySize: 8,
-      mode: "planes",
-      profile: "planes-31-50",
-      floor: 34,
-      mapSeed: "qa-floor-34",
-      missions: { profileId: "planes-31-50", selected: [], selectionLocked: false, history: [] },
-      planesState: {
-        version: 1,
-        location: "floor",
-        floor: 34,
-        step: 4,
-        planeId: "fogo",
-        seed: "qa-floor-34",
-        characters: [
-          { id: "azul", status: "free", target: null },
-          { id: "cinza", status: "free", target: null },
-          { id: "amarelo", status: "free", target: null },
-          { id: "preto", status: "free", target: null },
-          { id: "verde", status: "free", target: null },
-          { id: "vermelho", status: "free", target: null },
-          { id: "roxo", status: "free", target: null },
-          { id: "branco", status: "free", target: null }
-        ],
-        pressure: 3,
-        dayOnFloor: 1,
-        expeditionDays: 4,
-        containSkill: "Ofício",
-        containAttempt: 0,
-        containSent: null,
-        events: [
-          { id: "e1", kind: "combat", title: "Pátio das cinzas", text: "2× Salamandra Guerreira, 1× Dracomante", status: "open", sent: [], node: { id: "n1", type: "normal", challenge: { total: 9 } } },
-          { id: "e2", kind: "challenge", title: "A forja parada", text: "Um zigurate das salamandras está sem fogo, e a porta só abre com a fornalha acesa.", status: "open", sent: [] },
-          { id: "e3", kind: "combat", title: "Ninho na rocha quente", text: "1× Uraghian Adulto, 1× Dracomante", status: "open", sent: [], node: { id: "n3", type: "normal", challenge: { total: 9 } } },
-          { id: "e4", kind: "challenge", title: "A ponte que esfria", text: "A crosta sobre o rio de lava só aguenta enquanto está escura.", status: "open", sent: [] },
-          { id: "e5", kind: "combat", title: "Corredor de basalto", text: "1× Centopeia-dragão, 1× Salamandra Guerreira", status: "open", sent: [], node: { id: "n5", type: "normal", challenge: { total: 9 } } },
-          { id: "e6", kind: "combat", title: "Fornalha vazia", text: "1× Ber-baram, 1× Uraghian Jovem", status: "open", sent: [], node: { id: "n6", type: "normal", challenge: { total: 9 } } }
-        ]
-      }
-    });
-    const dir34 = await mkdtemp(join(tmpdir(), "md-qa-34-"));
-    const file34 = join(dir34, "sessao34.txt");
-    await writeFile(file34, floor34Code);
-    try {
-      await layoutPage.locator("#sessionFile").setInputFiles(file34);
-    } finally {
-      await rm(dir34, { recursive: true, force: true });
-    }
+    const floor34Code = buildPlanesSessionCode(createFireFloor("qa-floor-34", 34, 8));
+    await importSessionViaFile(layoutPage, floor34Code);
     await layoutPage.locator(".planes-floor").waitFor();
 
     const layoutMetrics = await layoutPage.evaluate(() => {
@@ -881,7 +1054,8 @@ async function main() {
         if (isChallenge) {
           const dlg = targetPage.locator("dialog.planes-dialog[open]");
           await dlg.waitFor();
-          for (let r = 0; r < 3; r += 1) {
+          const rows = await dlg.locator(".planes-test").count();
+          for (let r = 0; r < rows; r += 1) {
             await dlg.locator(".planes-test").nth(r).getByRole("button", { name: "Sucesso" }).click();
           }
           await dlg.getByRole("button", { name: "Desafio vencido: voltar ao andar" }).click();
@@ -956,11 +1130,9 @@ async function main() {
     check(await runPage.locator("#resumeSection").isHidden(), "Encerrar expedição limpa o salvamento de teste");
 
     // Na mesma sessão, abrir uma faixa normal e conferir que o mapa tático usa o número de jogadores do campo (6), e não o do último evento
-    await runPage.locator('[data-range="forest-11-20"]').click();
-    await runPage.locator("#rangeConfirm").click();
-    await runPage.locator("#missionDialog[open]").waitFor();
-    await runPage.locator("#missionDialog .mission-dialog-actions button").first().click();
-    await runPage.locator("#missionDialog").waitFor({ state: "hidden" });
+    const forestPartySize = Number(await runPage.locator("#tacticalPartySizeInput").inputValue());
+    await importSessionViaFile(runPage, buildForestSessionCode(forestPartySize));
+    await runPage.locator("#rangeDialog").waitFor({ state: "hidden" });
     await runPage.locator(".node").first().click();
     await runPage.locator("#nodeDialog[open]").waitFor();
     const routeBtn = runPage.locator("#nodeDialog .route-choice");
@@ -1015,6 +1187,7 @@ async function main() {
 
     await checkImportedFireBosses(browser);
     await checkImportedFireCombatSeeds(browser);
+    await checkFirePhenomena(browser);
 
     await context.close();
   } finally {
