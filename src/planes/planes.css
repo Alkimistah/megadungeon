@@ -141,6 +141,12 @@
   outline-offset: -3px;
 }
 
+.planes-door:disabled,
+.planes-door:disabled:hover {
+  background: none;
+  cursor: default;
+}
+
 .planes-hall-floor {
   position: absolute;
   left: 0;
@@ -1098,6 +1104,42 @@ dialog.planes-combat-dialog {
   margin-bottom: 12px;
   border-color: #8a4a31;
   background: #241813;
+}
+
+.planes-boss-powers {
+  margin: 8px 0 6px;
+  padding: 8px 10px;
+  border: 1px solid #8a4a31;
+  border-radius: 8px;
+  background: #241813;
+  color: #f7eae0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.planes-combat-dialog .planes-boss-powers {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+}
+
+.planes-boss-powers-title {
+  margin: 0;
+  font-weight: 700;
+  color: #ffe08a;
+}
+
+.planes-boss-powers-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.planes-boss-powers-list li + li {
+  margin-top: 2px;
+}
+
+.planes-boss-powers-note {
+  margin: 4px 0 0;
+  color: #e8d0c1;
 }
 
 .planes-combat-phenomena {

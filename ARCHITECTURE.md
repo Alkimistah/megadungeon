@@ -768,29 +768,32 @@ Ferramenta rápida da tela inicial (`#quickDowntime` / `#downtimeDialog`), carre
 
 ## Planos Elementais (31–50)
 
-Modo próprio (`mode: "planes"`) para a faixa 31–50. O Plano do Fogo é jogável nos andares 31–40, com mapas próprios, fenômenos diários, cenas suspeitas e tesouros guardados.
+Modo próprio (`mode: "planes"`) para a faixa 31–50. O Plano do Fogo é jogável em todos os andares (31–50), com mapas próprios, fenômenos diários, cenas suspeitas, tesouros guardados e quatro chefes (35, 40, 45 e 50).
 
 - **Acesso e isolamento:** a faixa fica oculta no uso normal (`preview: true` em `src/floorProfiles/planes31to50.js`, excluída dos cartões iniciais e de `getNextFloorRange`). Só aparece quando o app é aberto com `?planos=1`, que ativa um espaço de salvamento separado (`planes-preview` em `src/sessionAutosave.js`) sem ler nem alterar a expedição real (`current`). As imagens de `public/assets/planes/` ficam fora da pré-carga até entrar na faixa.
 - **Arquivos principais:**
   - `src/floorProfiles/planes31to50.js`: perfil da faixa (níveis 10 a 14, tema base e `mode: "planes"`).
-  - `src/planes/planesContent.js`: definição das seis portas e escala de pressão.
-  - `src/planes/firePlane.js`: cenas de desafio e suspeitas, lugares, fenômenos, elenco de criaturas, perícias de conter, chefes (35 e 40) e paleta do Plano do Fogo.
-  - `src/planes/fireMaps.js`: seis mapas de lugares e dois de chefes. A seed e o evento escolhem uma de oito combinações de espelho horizontal, espelho vertical e troca de lados. Os chefes 35 e 40 têm mapas fixos.
+  - `src/planes/planesContent.js`: definição das seis portas, escala de pressão e os quatro patamares (`PLANES_TIERS`: 31–35 ND 9 / CD 24, 36–40 ND 10 / CD 25, 41–45 ND 11 / CD 26, 46–50 ND 12 / CD 27).
+  - `src/creatureCatalog/fireVariants.js`: as 24 fichas do Plano do Fogo com ND ajustado (5 a 15), derivadas das fichas do livro. `adaptedFrom` guarda o nome da criatura original, e `regionalVariantOf` as tira do sorteio automático das outras faixas.
+  - `src/planes/firePlane.js`: cenas de desafio e suspeitas, lugares, fenômenos, elenco por andar (`rosters` em 31 e 41 e `getFireRoster`), perícias de conter, chefes (35, 40, 45 e 50) e paleta do Plano do Fogo.
+  - `src/planes/fireBoss.js`: poderes do chefe do 50 por degrau de pressão (`BOSS_PRESSURE_POWERS`) e a ficha dele já com os poderes (`getFedBossCreature`). As Salamandras da pressão Extrema entram no encontro em `planesState.js`.
+  - `src/planes/fireMaps.js`: seis mapas de lugares e quatro de chefes. Nos lugares, a seed e o evento escolhem uma de oito combinações de espelho horizontal, espelho vertical e troca de lados. Os chefes 35, 40, 45 e 50 têm mapas fixos.
   - `src/tacticalFireTheme.css`: paleta dos mapas do fogo, limitada à janela com `data-map-theme="fogo"` e carregada também na visão dos jogadores.
   - `src/planes/planesState.js`: máquina de estado pura (salão ou andar, sorteio determinístico por seed, envios, exaustão, pressão, dias, progresso de desafios e combates em andamento).
   - `src/planes/planesRenderer.js`, `src/planes/meeples.js`, `src/planes/planes.css`: telas do salão, andar, janelas de combate/chefe/desafio/conter/encerrar dia/descer e miniaturas SVG.
   - `scripts/buildPlanesImages.mjs`: gera os WebP do salão e da paisagem em `public/assets/planes/`.
 - **Regras do estado:**
-  - O grupo parte do salão das portas (`location: "hall"`), escolhe uma porta jogável (atualmente Fogo) e desce cinco andares (`step` 1 a 5), enfrentando o chefe no 5º andar (35 e 40).
+  - O grupo parte do salão das portas (`location: "hall"`), escolhe uma porta jogável (atualmente Fogo) e desce cinco andares (`step` 1 a 5), enfrentando o chefe no 5º andar (35, 40, 45 e 50).
   - Personagens disponíveis são enviados para eventos ou para "Conter o plano" (1 por vez), ficam exaustos ao resolver um evento e descansam só ao encerrar o dia (que recupera os PV de combates não vencidos e sobe a pressão em 1, até Extrema).
   - A pressão no início do dia determina a quantidade de fenômenos, sorteados pela seed ao entrar, descer ou encerrar o dia. Colunas de chamas e Fumaça densa valem apenas no primeiro combate iniciado no dia. Os testes e danos dos fenômenos são resolvidos na mesa.
   - O Rio de lava tem um alvo aberto até o fim do dia. Fica fora do sorteio no andar do chefe e quando só há cenas suspeitas fechadas ou nenhum alvo disponível. Acrescenta lava rasa ao mapa de um combate ou um teste de Acrobacia ou Atletismo ao desafio, que então exige quatro sucessos.
-  - Combates e chefes reutilizam `createEncounterCombatPage`, `openTacticalMapFullscreen` e `tacticalEncounterSession`, com o grupo ajustado para os enviados enquanto a janela está aberta. `createFireTacticalMap` usa a seed e uma chave tática `planes:${node.id}`, acrescida de `:rio` quando o rio está ativo. `createNodeTacticalMap` atende aos eventos sem mapa próprio.
+  - Combates e chefes reutilizam `createEncounterCombatPage`, `openTacticalMapFullscreen` e `tacticalEncounterSession`, com o grupo ajustado para os enviados enquanto a janela está aberta. `createFireTacticalMap` usa a seed e uma chave tática `planes:${node.id}`, acrescida de `:rio` quando o rio está ativo e `:guardas` no chefe do 50 em pressão Extrema (com duas Salamandras). `createNodeTacticalMap` atende aos eventos sem mapa próprio.
+  - No andar 50, a pressão ao iniciar o combate fixa `bossPressure` (0–4) e os poderes extras do chefe (`bossPowers`) para toda a luta; em Extrema, duas Salamandras acompanham o chefe. Numa nova tentativa com outra pressão, o encontro é refeito e o chefe mantém o dano sofrido. O tesouro guardado do 4º andar não repete a criatura de maior ND do tesouro do 2º.
   - Uma cena suspeita guarda o resultado e o conteúdo reservado apenas na sessão até a revelação. Depois do teste, pode mudar a pressão, conceder um tesouro ou continuar como combate ou desafio comum. O salvamento registra a pressão de antes e depois da revelação para preservar a frase exibida no cartão.
   - O segundo e o quarto andares de cada sequência têm um tesouro guardado. O combate é opcional e tem ND do andar +1. A recompensa usa o ND do andar e uma seed derivada da expedição e do evento. A lista é reconstruída quando aberta. É possível descer e deixar o tesouro para trás se o combate ainda não começou.
-  - Descer de andar não descansa ninguém; vencer o chefe devolve o grupo ao salão com +1 dia e pressão zerada. A partir do 41, o salão avisa que 41–50 estão em construção e oferece "Encerrar expedição".
+  - Descer de andar não descansa ninguém; vencer o chefe devolve o grupo ao salão com +1 dia e pressão zerada. Ao vencer o 50, o grupo chega ao salão do 51 ("Os andares 31 a 50 foram vencidos."), com as portas desabilitadas e apenas "Encerrar expedição".
 - **Sessão:** o estado dos Planos usa a versão 2. A versão 1 é recusada ao continuar ou importar e a tentativa de abertura preserva o salvamento.
 - **Etapas seguintes (o que falta para abrir ao grupo):**
-  - **Etapa 2 (Fogo completo):** criaturas com ND ajustado e chefes de 45 e 50.
+  - **Etapa 2 (Fogo completo):** concluída (criaturas com ND ajustado em `fireVariants.js`, elenco por andar, quatro patamares e chefes 45 e 50).
   - **Etapa 3 (Demais planos):** Água, Terra, Ar, Trevas e Luz, um por vez.
   - **Etapa 4 (Missões e abertura):** missões, entradas em 31/36/41/46, custos, avisos e remoção de `preview: true` para liberar a faixa ao grupo.

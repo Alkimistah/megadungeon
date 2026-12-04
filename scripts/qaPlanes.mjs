@@ -6,7 +6,8 @@ import { chromium } from "@playwright/test";
 
 import { encodeSessionCode } from "../src/sessionCode.js";
 import { decodeSessionCode } from "../src/sessionCode.js";
-import { PLANE_DOORS } from "../src/planes/planesContent.js";
+import { PLANE_DOORS, PRESSURE_LEVELS } from "../src/planes/planesContent.js";
+import { BOSS_PRESSURE_POWERS } from "../src/planes/fireBoss.js";
 import { createPlanesState } from "../src/planes/planesState.js";
 import { createFireTacticalMap, getFireVariation } from "../src/planes/fireMaps.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
@@ -19,6 +20,8 @@ const CHROME_PATH = process.env.CHROME_PATH || "/usr/bin/google-chrome";
 const VIEWPORT = { width: 1138, height: 712 };
 const CAPTURE_PHENOMENA = process.argv.includes("--capturas-etapa-2c");
 const PHENOMENA_PREVIEWS = "tmp/previas/planos-etapa-2c";
+const CAPTURE_ETAPA_2D = process.argv.includes("--capturas-etapa-2d");
+const ETAPA_2D_PREVIEWS = "tmp/previas/planos-etapa-2d";
 
 const failures = [];
 const pageErrors = [];
@@ -726,6 +729,249 @@ async function checkFullFireFloor(page) {
   }
 }
 
+async function capture2d(page, name) {
+  if (!CAPTURE_ETAPA_2D) return;
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(ETAPA_2D_PREVIEWS, `${name}.png`) });
+}
+
+function readMapTerrain(map) {
+  return map.locator(".tactical-cell").evaluateAll((cells) =>
+    cells.map((cell) => cell.className)
+  );
+}
+
+async function checkPlayerMapMatches(browser, map, label) {
+  await map.getByRole("button", { name: "Exportar para os jogadores" }).click();
+  const linkDialog = map.page().locator(".tactical-share-dialog[open][data-player-link]");
+  const link = await linkDialog.getAttribute("data-player-link");
+  const terrain = JSON.stringify(await readMapTerrain(map));
+  // O link troca os ids e esconde as siglas dos inimigos: valem o tipo, o lugar e o tamanho.
+  const readPieces = async (target) => JSON.stringify((await target.locator(".tactical-piece[data-piece-id]").evaluateAll((elements) =>
+    elements.map((el) => [["is-boss", "is-enemy", "is-ally"].find((name) => el.classList.contains(name)), ...["--piece-x", "--piece-y", "--piece-width", "--piece-height"].map((name) => el.style.getPropertyValue(name))].join(" "))
+  )).sort());
+  const pieces = await readPieces(map);
+  await map.page().keyboard.press("Escape");
+  await linkDialog.waitFor({ state: "detached" });
+
+  const player = await openFreshContext(browser);
+  try {
+    await player.page.goto(link);
+    const playerMap = player.page.locator(".tactical-map-fullscreen[open]");
+    await playerMap.waitFor();
+    check(JSON.stringify(await readMapTerrain(playerMap)) === terrain, `${label}: terreno igual no link dos jogadores`);
+    const playerPieces = await readPieces(playerMap);
+    check(playerPieces === pieces, `${label}: peças iguais no link dos jogadores (${pieces} e ${playerPieces})`);
+  } finally {
+    await player.context.close();
+  }
+}
+
+// Sessão de 6 personagens parada num andar do fogo, com a pressão pedida.
+function createFireSession(floor, pressure = null) {
+  const state = createPlanesState();
+  state.initialize({ seed: `qa-etapa-2d-${floor}`, partySize: 6 });
+  state.initialize({}, { ...state.exportSessionState(), floor });
+  if (!state.enterPlane("fogo")) throw new Error(`A sessão de QA não entrou no andar ${floor}.`);
+  if (pressure !== null) state.initialize({}, { ...state.exportSessionState(), pressure });
+  return state;
+}
+
+async function checkPlanes41to50(browser) {
+  if (CAPTURE_ETAPA_2D) await mkdir(ETAPA_2D_PREVIEWS, { recursive: true });
+  const { context, page } = await openFreshContext(browser);
+  const boss = page.locator(".planes-event.is-boss");
+  const powers = page.locator(".planes-event.is-boss .planes-boss-powers");
+  const combat = page.locator("dialog.planes-combat-dialog[open]");
+  const map = page.locator(".tactical-map-fullscreen[open]");
+  const freeMeeple = page.locator(".planes-tray .planes-meeple:not(.is-away):not(.is-tired)").first();
+  const startBoss = async () => {
+    await freeMeeple.click();
+    await boss.locator(".planes-event-hit").click();
+    await boss.locator(".planes-go").click();
+    await combat.waitFor();
+  };
+  const leaveCombat = async (name) => {
+    await combat.getByRole("button", { name, exact: true }).click();
+    await combat.waitFor({ state: "detached" });
+  };
+  const openMap = async () => {
+    await combat.getByRole("button", { name: "Abrir mapa tático" }).click();
+    await map.waitFor();
+  };
+  const closeMap = async () => {
+    await page.keyboard.press("Escape");
+    await map.waitFor({ state: "hidden" });
+  };
+  const enemies = () => map.locator('.tactical-piece[data-piece-id^="creature:"]').count();
+  const contain = async (label) => {
+    await freeMeeple.click();
+    await page.locator("[data-contain-hit]").click();
+    await page.locator("[data-contain-go]").click();
+    const dialog = page.locator("dialog.planes-dialog[open]");
+    await dialog.getByRole("button", { name: label, exact: true }).click();
+    await dialog.waitFor({ state: "detached" });
+  };
+  const powersText = (pressure, started) => [
+    ...(pressure === 0
+      ? ["Pressão Nula: o chefe luta sem poderes extras."]
+      : [`Poderes da pressão ${PRESSURE_LEVELS[pressure].name}`, ...BOSS_PRESSURE_POWERS.slice(0, pressure)]),
+    ...(started ? ["Vale a pressão do começo da luta."] : pressure > 0 ? ["Conter o plano tira um poder por degrau."] : [])
+  ];
+  const readPowers = (block) => block.locator("p, li").allTextContents();
+  const samePowers = async (block, pressure, started) =>
+    JSON.stringify(await readPowers(block)) === JSON.stringify(powersText(pressure, started));
+
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+
+    // Salão do 41 salvo quando os andares estavam em construção
+    const hall41 = createPlanesState();
+    hall41.initialize({ seed: "qa-etapa-2d-salao", partySize: 6 });
+    hall41.initialize({}, { ...hall41.exportSessionState(), floor: 41 });
+    await page.goto(PREVIEW_URL);
+    await page.locator("#rangeDialog[open]").waitFor();
+    await importSessionViaFile(page, buildPlanesSessionCode(hall41));
+    await page.locator(".planes-hall").waitFor();
+    await page.locator('[data-door="agua"]').click();
+    check(await page.getByRole("button", { name: "Em construção", exact: true }).isDisabled(), "Salão do 41 mantém as outras portas em construção");
+    await page.getByRole("button", { name: "Fechar a porta", exact: true }).click();
+    await page.locator('[data-door="fogo"]').click();
+    await page.getByRole("button", { name: "Atravessar: andar 41", exact: true }).click();
+    await page.locator(".planes-floor").waitFor();
+    const floor41 = await page.locator(".planes-floor").innerText();
+    check(floor41.includes("CD 26") && floor41.includes("ND 11"), "Andar 41 mostra CD 26 e ND 11");
+
+    await loadFireDay(page, createFireSession(44, 4));
+    check(await page.locator(".planes-event").count() === 7, "Andar 44 tem 7 cartões");
+    check(await page.locator(".planes-event").evaluateAll((cards) =>
+      cards.every((card) => card.scrollHeight <= card.clientHeight && card.scrollWidth <= card.clientWidth)), "Andar 44 sem cartão cortado");
+    await capture2d(page, "andar-44-cheio");
+
+    // Chefe do 45
+    await loadFireDay(page, createFireSession(45, 4));
+    const card45 = await boss.innerText();
+    check(["O Mestre da Forja", "Gigante do Fogo · ND 13", "O gigante tira a bigorna do fogo com a mão nua. Os martelos da forja param, um por um."]
+      .every((text) => card45.includes(text)) && await powers.count() === 0, "Cartão do 45 tem título, livro, ND e narração, sem poderes de pressão");
+    await capture2d(page, "cartao-45");
+    await startBoss();
+    check(await combat.locator(".planes-boss-powers").count() === 0, "Janela do 45 não mostra poderes de pressão");
+    await openMap();
+    await checkFireMap(map, ["Grande forja", 28, 18]);
+    await capture2d(page, "mapa-45");
+    await checkPlayerMapMatches(browser, map, "Mapa do 45");
+    await closeMap();
+
+    // Chefe do 50 nas cinco pressões, no cartão e na janela
+    for (let pressure = 0; pressure <= 4; pressure += 1) {
+      const name = PRESSURE_LEVELS[pressure].name;
+      await loadFireDay(page, createFireSession(50, pressure));
+      const card50 = await boss.innerText();
+      check(["O Coração da Fornalha", "Serpentaar · ND 15", "O lago de piche se mexe."].every((text) => card50.includes(text)),
+        `Cartão do 50 em ${name} tem título, livro, ND e narração`);
+      check(await samePowers(powers, pressure, false), `Cartão do 50 em ${name}: poderes antes da luta (${await readPowers(powers)})`);
+      if (pressure === 0) await capture2d(page, "cartao-50-nula");
+      if (pressure === 4) await capture2d(page, "cartao-50-extrema");
+      await startBoss();
+      check(await samePowers(combat.locator(".planes-boss-powers"), pressure, true), `Janela do 50 em ${name}: poderes do começo da luta`);
+      if (pressure === 4) await capture2d(page, "ficha-50-extrema");
+    }
+
+    // Extrema: mapa com as Salamandras; perder, conter e voltar sem elas
+    await openMap();
+    await checkFireMap(map, ["Lago de piche", 30, 20]);
+    check(await enemies() === 3, `Mapa do 50 em Extrema tem o chefe e as duas Salamandras (achou ${await enemies()})`);
+    await capture2d(page, "mapa-50");
+    await checkPlayerMapMatches(browser, map, "Mapa do 50");
+    await closeMap();
+    await leaveCombat("Não venceram");
+    await contain("Sucesso: desce 1");
+    check(await samePowers(powers, 3, false), "Conter antes da luta tira um poder do cartão");
+    await startBoss();
+    const sheet = await combat.locator(".encounter-detail-card").first().innerText();
+    check(/fort \+35/i.test(sheet) && sheet.includes("seis esferas") && /alimentado pela pressão/i.test(sheet)
+      && !/resfriamento forçado/i.test(sheet), "Ficha do 50 em Pesada: Fort +35, seis esferas e sem Resfriamento Forçado");
+    await openMap();
+    check(await enemies() === 1, `Mapa do 50 em Pesada só tem o chefe (achou ${await enemies()})`);
+    await closeMap();
+
+    // Dano, conter com a luta começada, recarregar, perder e continuar
+    const health = combat.locator(".creature-health-unit").first();
+    const fullHealth = await health.innerText();
+    // Um inimigo sozinho já vem marcado.
+    if (await health.getAttribute("aria-pressed") !== "true") await health.click();
+    await combat.getByLabel("Quantidade de PV").fill("100");
+    await combat.getByRole("button", { name: "Aplicar dano" }).click();
+    const damaged = await health.innerText();
+    check(damaged !== fullHealth && damaged.includes("650/750"), `Dano no chefe do 50 (${damaged})`);
+    await leaveCombat("Voltar ao andar");
+    await contain("Sucesso: desce 1");
+    check(await samePowers(powers, 3, true), "Conter com a luta começada não muda os poderes");
+    await resumePlanes(page);
+    check(await samePowers(powers, 3, true), "Recarregar com a luta começada mantém os poderes");
+    await boss.locator(".planes-go").click();
+    await combat.waitFor();
+    check((await health.innerText()).includes("650/750"), "Recarregar mantém os PV do chefe do 50");
+    await leaveCombat("Não venceram");
+    await resumePlanes(page);
+    check(await samePowers(powers, 2, false), "Depois da derrota, o cartão volta a mostrar a pressão atual");
+    await startBoss();
+    check((await health.innerText()).includes("650/750") && await samePowers(combat.locator(".planes-boss-powers"), 2, true),
+      "Nova tentativa: chefe ferido e com os poderes da pressão atual");
+
+    // Vitória e salão do 51
+    await combat.getByRole("button", { name: "Venceram", exact: true }).click();
+    check(await combat.getByRole("heading", { name: "O plano foi vencido", exact: true }).isVisible()
+      && await combat.getByText("O grupo venceu o último andar dos Planos Elementais. A expedição termina no salão das portas.", { exact: true }).isVisible(),
+    "Vitória no 50 fala do último andar");
+    await capture2d(page, "vitoria-50");
+    await leaveCombat("Voltar ao salão");
+    const hallFloor = page.locator(".planes-hall-floor");
+    check((await hallFloor.innerText()).includes("Os andares 31 a 50 foram vencidos."), "Salão do 51 avisa que os andares foram vencidos");
+    check(JSON.stringify(await hallFloor.getByRole("button").allTextContents()) === JSON.stringify(["Encerrar expedição"]), "Salão do 51 só tem Encerrar expedição");
+    await capture2d(page, "salao-51");
+    for (const { id } of PLANE_DOORS) {
+      const door = page.locator(`[data-door="${id}"]`);
+      const box = await door.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      check(await door.evaluate((el) => getComputedStyle(el).backgroundColor) === "rgba(0, 0, 0, 0)", `Salão do 51: a porta ${id} não ganha fundo sob o ponteiro`);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await door.evaluate((el) => el.focus());
+      await page.keyboard.press("Enter");
+      check(await page.locator(".planes-hall.has-selection, .planes-hall-go").count() === 0, `Salão do 51: a porta ${id} não abre por toque nem teclado`);
+    }
+    await page.getByRole("button", { name: "Encerrar expedição", exact: true }).click();
+    await page.locator("#rangeDialog[open]").waitFor();
+    check(await page.locator("#resumeSection").isHidden(), "Encerrar no salão do 51 limpa o salvamento de teste");
+
+    // Cartão do 50 em Extrema, com os 6 enviados, em todas as telas
+    const full = createFireSession(50, 4);
+    full.send(full.getSnapshot().characters.map(({ id }) => id), "floor-50-boss");
+    await loadFireDay(page, full);
+    for (const viewport of [VIEWPORT, { width: 1920, height: 945 }, { width: 1138, height: 640 }, { width: 712, height: 1138 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      const layout = await boss.evaluate((card) => {
+        const parts = [...card.children].filter((el) => !el.matches(".planes-event-hit")).map((el) => el.getBoundingClientRect());
+        const go = card.querySelector(".planes-go").getBoundingClientRect();
+        // O rodapé fica fixo: o botão precisa estar acima dele.
+        const reach = document.elementFromPoint(go.left + go.width / 2, go.bottom - 2);
+        return {
+          cut: card.scrollHeight > card.clientHeight || card.scrollWidth > card.clientWidth,
+          overlaps: parts.some((box, index) => index > 0 && box.height > 0 && box.top < parts[index - 1].bottom - 1),
+          sideways: document.documentElement.scrollWidth > window.innerWidth,
+          goVisible: Boolean(reach?.closest(".planes-go"))
+        };
+      });
+      check(!layout.cut && !layout.overlaps && !layout.sideways && (viewport.height !== 640 || layout.goVisible),
+        `Cartão do 50 em Extrema, ${viewport.width}×${viewport.height}: nada cortado e "Começar" à vista (${JSON.stringify(layout)})`);
+      await capture2d(page, `cartao-50-extrema-6-${viewport.width}x${viewport.height}`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: CHROME_PATH, args: ["--no-sandbox"] });
   try {
@@ -1396,9 +1642,10 @@ async function main() {
     await combatDialog.getByRole("button", { name: "Voltar ao salão" }).click();
     await combatDialog.waitFor({ state: "detached" });
 
-    // Salão em 41 e Encerrar expedição
+    // Salão em 41
     await runPage.locator(".planes-hall").waitFor();
-    check((await runPage.locator(".planes-hall-floor").textContent()).includes("Os andares 41 a 50 ainda estão em construção."), "Salão em 41 avisa que 41 a 50 estão em construção");
+    const hall41Text = await runPage.locator(".planes-hall-floor").textContent();
+    check(hall41Text.includes("Andares 41 a 45") && !hall41Text.includes("em construção"), "Salão em 41 mostra Andares 41 a 45 sem aviso de construção");
     runPage.once("dialog", (dialog) => dialog.accept());
     await runPage.getByRole("button", { name: "Encerrar expedição" }).click();
     await runPage.locator("#rangeDialog[open]").waitFor();
@@ -1463,6 +1710,7 @@ async function main() {
     await checkImportedFireBosses(browser);
     await checkImportedFireCombatSeeds(browser);
     await checkFirePhenomena(browser);
+    await checkPlanes41to50(browser);
 
     await context.close();
   } finally {

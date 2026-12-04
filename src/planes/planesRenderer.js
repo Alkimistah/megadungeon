@@ -671,12 +671,49 @@ export function createPlanesRenderer({
     }
   }
 
+  function buildBossPowersBlock(ev) {
+    if (!Array.isArray(ev.bossPowers)) return null;
+    const wrap = document.createElement("div");
+    wrap.className = "planes-boss-powers";
+
+    if (ev.bossPowers.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "planes-boss-powers-title";
+      empty.textContent = "Pressão Nula: o chefe luta sem poderes extras.";
+      wrap.appendChild(empty);
+    } else {
+      const title = document.createElement("p");
+      title.className = "planes-boss-powers-title";
+      title.textContent = `Poderes da pressão ${PRESSURE_LEVELS[ev.bossPressure].name}`;
+      const list = document.createElement("ul");
+      list.className = "planes-boss-powers-list";
+      for (const power of ev.bossPowers) {
+        const item = document.createElement("li");
+        item.textContent = power;
+        list.appendChild(item);
+      }
+      wrap.append(title, list);
+    }
+
+    // Em Nula, antes da luta, não há poder para tirar.
+    if (ev.status !== "open" || ev.bossPowers.length > 0) {
+      const note = document.createElement("p");
+      note.className = "planes-boss-powers-note";
+      note.textContent = ev.status === "open"
+        ? "Conter o plano tira um poder por degrau."
+        : "Vale a pressão do começo da luta.";
+      wrap.appendChild(note);
+    }
+    return wrap;
+  }
+
   function openCombatDialog(eventId, trigger) {
     const snapshot = getSnapshot();
     const ev = snapshot?.events.find((e) => e.id === eventId);
     if (!ev || !ev.node) return;
 
-    const mapKey = `planes:${ev.node.id}${ev.river ? ":rio" : ""}`;
+    const hasGuards = ev.id === "floor-50-boss" && ev.bossPressure === 4;
+    const mapKey = `planes:${ev.node.id}${ev.river ? ":rio" : ""}${hasGuards ? ":guardas" : ""}`;
     tacticalEncounterSession.activate(mapKey);
     tacticalEncounterSession.setPartySize(ev.sent.length);
 
@@ -748,6 +785,8 @@ export function createPlanesRenderer({
       p.textContent = ev.text;
       narration.appendChild(p);
       body.appendChild(narration);
+      const powersBlock = buildBossPowersBlock(ev);
+      if (powersBlock) body.appendChild(powersBlock);
     }
 
     const sheet = document.createElement("section");
@@ -836,7 +875,9 @@ export function createPlanesRenderer({
         const vTitle = document.createElement("h2");
         vTitle.textContent = "O plano foi vencido";
         const vText = document.createElement("p");
-        vText.textContent = "O grupo pode voltar ao salão das portas para seguir adiante.";
+        vText.textContent = ev.id === "floor-50-boss"
+          ? "O grupo venceu o último andar dos Planos Elementais. A expedição termina no salão das portas."
+          : "O grupo pode voltar ao salão das portas para seguir adiante.";
         const vActions = document.createElement("div");
         vActions.className = "planes-dialog-actions";
         const backHallBtn = document.createElement("button");
@@ -894,9 +935,12 @@ export function createPlanesRenderer({
   function renderHall(snapshot) {
     onThemeChange?.(null);
 
+    const finished = snapshot.floor > 50;
+    const activeDoorId = finished ? null : selectedDoorId;
+
     const hall = document.createElement("div");
     hall.className = "planes-hall planes-screen";
-    if (selectedDoorId) hall.classList.add("has-selection");
+    if (activeDoorId) hall.classList.add("has-selection");
 
     const scene = document.createElement("div");
     scene.className = "planes-hall-scene";
@@ -913,7 +957,7 @@ export function createPlanesRenderer({
     for (const door of PLANE_DOORS) {
       const openImg = document.createElement("img");
       openImg.className = "planes-hall-open";
-      if (selectedDoorId === door.id) openImg.classList.add("is-open");
+      if (activeDoorId === door.id) openImg.classList.add("is-open");
       openImg.src = assetUrl("/assets/planes/salao-aberto.webp");
       openImg.alt = "";
       const mask = buildDoorMask(door.region);
@@ -928,10 +972,12 @@ export function createPlanesRenderer({
       btn.className = "planes-door";
       btn.dataset.door = door.id;
       btn.setAttribute("aria-label", `Porta do ${door.name}`);
-      btn.setAttribute("aria-pressed", String(selectedDoorId === door.id));
+      btn.setAttribute("aria-pressed", String(activeDoorId === door.id));
+      if (finished) btn.disabled = true;
       btn.style.left = pct(door.region[0]);
       btn.style.width = pct(door.region[1] - door.region[0]);
       btn.addEventListener("click", () => {
+        if (finished) return;
         selectedDoorId = selectedDoorId === door.id ? null : door.id;
         render();
       });
@@ -944,7 +990,7 @@ export function createPlanesRenderer({
     floorPanel.className = "planes-hall-floor";
     floorPanel.setAttribute("aria-live", "polite");
 
-    const selectedDoor = PLANE_DOORS.find((d) => d.id === selectedDoorId) || null;
+    const selectedDoor = activeDoorId ? PLANE_DOORS.find((d) => d.id === activeDoorId) || null : null;
     floorPanel.style.setProperty("--door-color", selectedDoor ? selectedDoor.color : "#888");
 
     const tx = document.createElement("div");
@@ -983,7 +1029,7 @@ export function createPlanesRenderer({
       const goBtn = document.createElement("button");
       goBtn.type = "button";
       goBtn.className = "planes-hall-go";
-      const canEnter = selectedDoor.playable && snapshot.floor < 41;
+      const canEnter = selectedDoor.playable && !finished;
       if (canEnter) {
         goBtn.textContent = `Atravessar: andar ${snapshot.floor}`;
         goBtn.addEventListener("click", () => {
@@ -1011,9 +1057,9 @@ export function createPlanesRenderer({
     } else {
       const ruleEl = document.createElement("div");
       ruleEl.className = "planes-hall-rule";
-      if (snapshot.floor >= 41) {
-        const constructionMsg = document.createTextNode("Os andares 41 a 50 ainda estão em construção.");
-        ruleEl.appendChild(constructionMsg);
+      if (finished) {
+        const doneMsg = document.createTextNode("Os andares 31 a 50 foram vencidos.");
+        ruleEl.appendChild(doneMsg);
       } else {
         const rangeTitle = document.createElement("b");
         rangeTitle.textContent = `Andares ${snapshot.floor} a ${snapshot.floor + 4}`;
@@ -1178,13 +1224,17 @@ export function createPlanesRenderer({
         const nd = ev.node?.challenge?.total ?? tier?.challenge ?? "";
         const bookMeta = document.createElement("p");
         bookMeta.className = "planes-boss-book";
-        bookMeta.textContent = bossCreature ? `${bossCreature.name} · ND ${nd}` : `ND ${nd}`;
+        const bossBookName = bossCreature ? (bossCreature.adaptedFrom || bossCreature.name) : "";
+        bookMeta.textContent = bossBookName ? `${bossBookName} · ND ${nd}` : `ND ${nd}`;
         card.appendChild(bookMeta);
 
         const desc = document.createElement("p");
         desc.className = "planes-event-desc";
         desc.textContent = ev.text;
         card.appendChild(desc);
+
+        const powersBlock = buildBossPowersBlock(ev);
+        if (powersBlock) card.appendChild(powersBlock);
       } else {
         const desc = document.createElement("p");
         desc.className = "planes-event-desc";
