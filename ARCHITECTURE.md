@@ -776,7 +776,7 @@ Modo próprio (`mode: "planes"`) para a faixa 31–50. O Plano do Fogo é jogáv
   - `src/planes/planesContent.js`: definição das seis portas, escala de pressão e os quatro patamares (`PLANES_TIERS`: 31–35 ND 9 / CD 24, 36–40 ND 10 / CD 25, 41–45 ND 11 / CD 26, 46–50 ND 12 / CD 27).
   - `src/creatureCatalog/fireVariants.js`: as 24 fichas do Plano do Fogo com ND ajustado (5 a 15), derivadas das fichas do livro. `adaptedFrom` guarda o nome da criatura original, e `regionalVariantOf` as tira do sorteio automático das outras faixas.
   - `src/planes/planesRegistry.js`: registro dos planos (`getPlane` e `getPlayablePlane`, que exige `playable: true` na porta em `planesContent.js`).
-  - `src/planes/planeMaps.js`: roteamento dos mapas táticos por plano (`createPlaneTacticalMap`, atualmente com Fogo).
+  - `src/planes/planeMaps.js`: motor comum dos mapas (`createPlaneMaps`), que recebe os desenhos e as regras de cada plano. Hoje só `fireMaps.js` o usa; `planesRenderer.js` escolhe o mapa pelo plano em `MAP_BUILDERS`.
   - `src/planes/waterPlane.js`: dados iniciais do Plano da Água (textos, tema, fenômenos, desafios, cenas suspeitas, `crossing`, `revelation`, `containSkills` e `initiativeDamage`), ainda com a porta fechada (`playable: false`).
   - `src/planes/firePlane.js`: cenas de desafio e suspeitas, lugares, fenômenos, elenco por andar (`rosters` em 31 e 41 e `getFireRoster`), perícias de conter, chefes (35, 40, 45 e 50) e paleta do Plano do Fogo.
   - `src/planes/fireBoss.js`: poderes do chefe do 50 por degrau de pressão (`BOSS_PRESSURE_POWERS`) e a ficha dele já com os poderes (`getFedBossCreature`). As Salamandras da pressão Extrema entram no encontro em `planesState.js`.
