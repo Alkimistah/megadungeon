@@ -409,6 +409,7 @@ async function checkPhenomenaEvents(page) {
         && await combat.getByText(rule.combatText, { exact: true }).isVisible() === hasRules,
       `${rule.name} aparece só na janela do primeiro combate`);
     }
+    check(await combat.locator(".planes-notices-toggle").count() === Number(hasRules), "Só há botão de recolher quando há avisos");
     if (hasRules) await capturePhenomena(page, "combate-colunas-e-fumaca");
     await combat.getByRole("button", { name: "Voltar ao andar" }).click();
     await combat.waitFor({ state: "detached" });
@@ -878,6 +879,39 @@ async function checkPlanes41to50(browser) {
       if (pressure === 4) await capture2d(page, "ficha-50-extrema");
     }
 
+    // Os avisos recolhem ao toque e ficam assim até o fim da luta
+    const toggle = combat.locator(".planes-notices-toggle");
+    const notices = combat.locator(".planes-combat-phenomena, .planes-boss-narration, .planes-boss-powers");
+    const readNotices = async () => {
+      if (await toggle.count() !== 1) return "sem botão";
+      const shown = await notices.evaluateAll((els) => els.filter((el) => el.checkVisibility()).length);
+      return `${await toggle.getAttribute("aria-expanded")} ${shown}`;
+    };
+    check(await readNotices() === "true 3", `A luta começa com os avisos abertos (${await readNotices()})`);
+    if (await toggle.count() === 1) {
+      await toggle.click();
+      check(await readNotices() === "false 0", `O toque recolhe os avisos (${await readNotices()})`);
+      const label = await toggle.locator("strong").innerText();
+      check(label === "Fumaça densa · Colunas de chamas · Poderes da pressão Extrema", `Recolhido, o botão mostra os títulos (${label})`);
+      for (const viewport of [{ width: 390, height: 844 }, VIEWPORT]) {
+        await page.setViewportSize(viewport);
+        const box = await toggle.evaluate((el) => ({ height: el.getBoundingClientRect().height, cut: el.scrollWidth > el.clientWidth }));
+        check(box.height >= 44 && !box.cut, `Botão dos avisos cabe em ${viewport.width} (${JSON.stringify(box)})`);
+      }
+      check(await combat.locator(".planes-combat-sheet .creature-health-unit").first().evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 4));
+      }), "Com os avisos recolhidos, os PV do chefe aparecem sem rolar");
+      await capture2d(page, "ficha-50-extrema-recolhida");
+      await leaveCombat("Voltar ao andar");
+      await boss.locator(".planes-go").click();
+      await combat.waitFor();
+      check(await readNotices() === "false 0", "Reabrir a mesma luta mantém os avisos recolhidos");
+      await toggle.click();
+      check(await readNotices() === "true 3", "Outro toque abre os avisos");
+      await toggle.click();
+    }
+
     // Extrema: mapa com as Salamandras; perder, conter e voltar sem elas
     await openMap();
     await checkFireMap(map, ["Lago de piche", 30, 20]);
@@ -889,6 +923,8 @@ async function checkPlanes41to50(browser) {
     await contain("Sucesso: desce 1");
     check(await samePowers(powers, 3, false), "Conter antes da luta tira um poder do cartão");
     await startBoss();
+    // Fumaça e colunas valem só no primeiro combate do dia: sobram narração e poderes.
+    check(await readNotices() === "true 2", `Nova tentativa começa com os avisos abertos (${await readNotices()})`);
     const sheet = await combat.locator(".encounter-detail-card").first().innerText();
     check(/fort \+35/i.test(sheet) && sheet.includes("seis esferas") && /alimentado pela pressão/i.test(sheet)
       && !/resfriamento forçado/i.test(sheet), "Ficha do 50 em Pesada: Fort +35, seis esferas e sem Resfriamento Forçado");

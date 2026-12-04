@@ -1142,6 +1142,39 @@ dialog.planes-combat-dialog {
   color: #e8d0c1;
 }
 
+.planes-notices-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid #8a4a31;
+  border-radius: 8px;
+  background: #3a2118;
+  color: #f7eae0;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.planes-notices-toggle:hover {
+  background: #4d2c20;
+}
+
+.planes-notices-toggle:focus-visible {
+  outline: 2px solid #ffe08a;
+  outline-offset: 2px;
+}
+
+.planes-notices-toggle span {
+  flex: none;
+  color: #ffe08a;
+  font-size: 13px;
+}
+
 .planes-combat-phenomena {
   display: grid;
   gap: 8px;

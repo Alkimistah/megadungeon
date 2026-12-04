@@ -165,6 +165,8 @@ export function createPlanesRenderer({
   let selectedCharacterIds = [];
   let openPhenomenonId = null;
   let phenomenonDay = null;
+  // Lutas com os avisos recolhidos, por andar, dia e evento. Não vai para o salvamento.
+  const collapsedNotices = new Set();
 
   function syncChrome(snapshot) {
     const els = getRangeTitleElements?.();
@@ -707,6 +709,28 @@ export function createPlanesRenderer({
     return wrap;
   }
 
+  function buildNoticesToggle(titles, content, key) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "planes-notices-toggle";
+    const label = document.createElement("strong");
+    const hint = document.createElement("span");
+    toggle.append(label, hint);
+    const update = () => {
+      const open = !collapsedNotices.has(key);
+      content.hidden = !open;
+      label.textContent = open ? "Avisos da luta" : titles.join(" · ");
+      hint.textContent = open ? "toque para recolher" : "toque para ler";
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    toggle.addEventListener("click", () => {
+      if (!collapsedNotices.delete(key)) collapsedNotices.add(key);
+      update();
+    });
+    update();
+    return toggle;
+  }
+
   function openCombatDialog(eventId, trigger) {
     const snapshot = getSnapshot();
     const ev = snapshot?.events.find((e) => e.id === eventId);
@@ -750,6 +774,9 @@ export function createPlanesRenderer({
       body.classList.add("is-text-encounter");
     }
 
+    const noticesKey = `${snapshot.seed}:${snapshot.floor}:${snapshot.dayOnFloor}:${eventId}`;
+    const noticesContent = document.createElement("div");
+    const noticeTitles = [];
     if (ev.combatPhenomena.length > 0 || ev.river || ev.surprised) {
       const notices = document.createElement("div");
       notices.className = "planes-combat-phenomena";
@@ -758,6 +785,7 @@ export function createPlanesRenderer({
         notice.className = "planes-phen-notice";
         notice.textContent = "Os inimigos começam surpreendidos.";
         notices.appendChild(notice);
+        noticeTitles.push("Inimigos surpreendidos");
       }
       for (const phenomenon of snapshot.phenomena.filter(({ id }) => ev.combatPhenomena.includes(id))) {
         const notice = document.createElement("div");
@@ -768,14 +796,16 @@ export function createPlanesRenderer({
         rule.textContent = phenomenon.combatText;
         notice.append(name, rule);
         notices.appendChild(notice);
+        noticeTitles.push(phenomenon.name);
       }
       if (ev.river) {
         const notice = document.createElement("p");
         notice.className = "planes-phen-notice";
         notice.textContent = "Rio de lava: o mapa tático já mostra a lava rasa.";
         notices.appendChild(notice);
+        noticeTitles.push("Rio de lava");
       }
-      body.appendChild(notices);
+      noticesContent.appendChild(notices);
     }
 
     if (ev.kind === "boss") {
@@ -784,10 +814,18 @@ export function createPlanesRenderer({
       const p = document.createElement("p");
       p.textContent = ev.text;
       narration.appendChild(p);
-      body.appendChild(narration);
+      noticesContent.appendChild(narration);
       const powersBlock = buildBossPowersBlock(ev);
-      if (powersBlock) body.appendChild(powersBlock);
+      if (powersBlock) {
+        noticesContent.appendChild(powersBlock);
+        noticeTitles.push(`Poderes da pressão ${PRESSURE_LEVELS[ev.bossPressure].name}`);
+      }
     }
+    // Avisos de uma linha só não ganham nada recolhidos.
+    if (ev.combatPhenomena.length > 0 || Array.isArray(ev.bossPowers)) {
+      body.appendChild(buildNoticesToggle(noticeTitles, noticesContent, noticesKey));
+    }
+    body.appendChild(noticesContent);
 
     const sheet = document.createElement("section");
     sheet.className = "planes-combat-sheet";
@@ -859,6 +897,7 @@ export function createPlanesRenderer({
     loseBtn.textContent = "Não venceram";
     loseBtn.addEventListener("click", () => {
       if (actions.resolveCombat(eventId, false)) {
+        collapsedNotices.delete(noticesKey);
         close();
         onChanged?.();
       }
@@ -1486,6 +1525,7 @@ export function createPlanesRenderer({
     if (snapshot.location === "hall") {
       phenomenonDay = null;
       openPhenomenonId = null;
+      collapsedNotices.clear();
       renderHall(snapshot);
     } else {
       renderFloor(snapshot);
