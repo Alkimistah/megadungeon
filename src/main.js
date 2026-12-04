@@ -35,6 +35,8 @@ import { createPlanesRenderer } from "./planes/planesRenderer.js";
 import { PLANE_DOORS } from "./planes/planesContent.js";
 import { createPlaneSymbolsRow } from "./planes/planeSymbols.js";
 
+const MAX_PLAYERS = 6;
+
 const elements = {
   svg: document.getElementById("map"),
   extendedExploration: document.getElementById("extendedExploration"),
@@ -956,7 +958,7 @@ function openMissionSelectionForNewExploration() {
 }
 
 function setTacticalPartySize(value) {
-  const count = Number.isInteger(value) && value >= 1 && value <= 8 ? value : 4;
+  const count = Number.isInteger(value) && value >= 1 ? Math.min(value, MAX_PLAYERS) : 4;
   elements.tacticalPartySizeInput.value = String(count);
   tacticalEncounterSession.setPartySize(count);
 }
@@ -1471,7 +1473,7 @@ function bindEvents() {
     const nextSize = Number(elements.tacticalPartySizeInput.value);
     if (isPlanesMode()) {
       const currentSize = planesState.getSnapshot().characters.length;
-      const normalized = Number.isInteger(nextSize) && nextSize >= 1 && nextSize <= 8 ? nextSize : currentSize;
+      const normalized = Number.isInteger(nextSize) && nextSize >= 1 ? Math.min(nextSize, MAX_PLAYERS) : currentSize;
       if (!planesState.setPartySize(normalized)) {
         elements.tacticalPartySizeInput.value = String(currentSize);
         return;

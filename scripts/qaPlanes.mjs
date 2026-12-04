@@ -936,6 +936,11 @@ async function main() {
     await firstCard.locator(".planes-event-hit").click();
     check((await firstCard.locator('.planes-seats .planes-meeple[data-character-id="verde"]').count()) === 1, "Verde foi enviado ao evento");
     await page.locator("#settingsToggle").click();
+    await page.locator("#tacticalPartySizeInput").fill("8");
+    await page.locator("#tacticalPartySizeInput").dispatchEvent("change");
+    check((await page.locator("#tacticalPartySizeInput").inputValue()) === "6"
+      && (await page.locator("#tacticalPartySizeInput").getAttribute("max")) === "6"
+      && (await page.locator(".planes-tray .planes-meeples .planes-meeple").count()) === 6, "O campo de jogadores vai até 6");
     await page.locator("#tacticalPartySizeInput").fill("4");
     await page.locator("#tacticalPartySizeInput").dispatchEvent("change");
     await page.locator("#settingsToggle").click();
@@ -1045,8 +1050,16 @@ async function main() {
     await runPage.goto(PREVIEW_URL);
     await runPage.locator("#rangeDialog[open]").waitFor();
     runPage.once("dialog", (dialog) => dialog.accept());
-    await runPage.locator('[data-range="planes-31-50"]').click();
-    await runPage.locator("#rangeConfirm").click();
+    // O desafio é feito no 2º dia e conta as linhas: a seed escolhida não tem o rio de lava nesse dia.
+    const runState = createPlanesState();
+    for (let attempt = 0, river = true; river; attempt += 1) {
+      const seed = `qa-percurso-${attempt}`;
+      const preview = createFireFloor(seed, 31, 6);
+      preview.endDay();
+      river = preview.getSnapshot().riverEventId !== null;
+      if (!river) runState.initialize({ seed, partySize: 6 });
+    }
+    await importSessionViaFile(runPage, buildPlanesSessionCode(runState));
     await runPage.locator("#rangeDialog").waitFor({ state: "hidden" });
     await runPage.locator(".planes-hall").waitFor();
 
