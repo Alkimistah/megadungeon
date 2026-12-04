@@ -9,6 +9,7 @@ import { CHARACTER_IDS, getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./pl
 const STATE_VERSION = 2;
 const FLOOR_EVENT_COUNTS = [4, 4, 5, 6, 1];
 const RIVER_SKILLS = ["Acrobacia", "Atletismo"];
+const SUSPICIOUS_OUTCOMES = ["pressure-up", "pressure-down", "treasure", "combat", "challenge"];
 const CONTAIN_DELTAS = {
   critical: -2,
   success: -1,
@@ -53,12 +54,38 @@ function pickUniqueComposition(catalog, target, rng, usedKeys) {
     });
     if (!entries?.length) continue;
     const key = compositionKey(entries.map((e) => ({ id: e.creature.id, quantity: e.quantity })));
-    if (!usedKeys.has(key) || attempt === 39) {
+    if (!usedKeys.has(key)) {
       usedKeys.add(key);
       return entries;
     }
   }
-  return null;
+  throw new Error(`Não foi possível sortear uma composição inédita de ND ${target} para o andar.`);
+}
+
+function buildCombat(id, title, challenge, catalog, rng, usedCompositions) {
+  const entries = pickUniqueComposition(catalog, challenge, rng, usedCompositions);
+  return {
+    title,
+    text: formatCombatText(entries),
+    node: {
+      id: `planes-${id}`,
+      type: "normal",
+      environment: { terrain: { name: "Basalto", tacticalTile: "floor" }, climate: [] },
+      challenge: { total: challenge, encounter: challenge, creatures: challenge, trap: 0 },
+      fixedComposition: {
+        creatures: entries.map(({ creature, quantity }) => ({ id: creature.id, quantity })),
+        traps: []
+      }
+    }
+  };
+}
+
+function buildChallenge(scene) {
+  return { title: scene.title, text: scene.text, skillsPool: [...scene.skills], attempt: 0, progress: null };
+}
+
+function isRequiredPending(event) {
+  return !event.optional && event.status !== "done";
 }
 
 function createFloorEvents(seed, floor, plane) {
@@ -95,10 +122,9 @@ function createFloorEvents(seed, floor, plane) {
   }
 
   const tier = getPlanesTier(floor);
-  const totalEvents = FLOOR_EVENT_COUNTS[step - 1];
-  const maxChallenges = Math.min(3, totalEvents - 2, plane.challenges.length);
-  const numChallenges = randomInt(rng, 1, maxChallenges);
-  const numCombats = totalEvents - numChallenges;
+  const numSuspicious = step === 4 ? 2 : 1;
+  const numChallenges = randomInt(rng, 1, step === 3 ? 2 : 1);
+  const numCombats = FLOOR_EVENT_COUNTS[step - 1] - numChallenges - numSuspicious;
 
   const places = shuffle(rng, plane.places);
   const scenes = shuffle(rng, plane.challenges);
@@ -108,50 +134,52 @@ function createFloorEvents(seed, floor, plane) {
   const events = [];
 
   for (let i = 0; i < numCombats; i += 1) {
-    const entries = pickUniqueComposition(catalog, tier.challenge, rng, usedCompositions);
-    const fixedComposition = {
-      creatures: entries.map((e) => ({ id: e.creature.id, quantity: e.quantity })),
-      traps: []
-    };
     const id = `floor-${floor}-combat-${i + 1}`;
     events.push({
       id,
       kind: "combat",
-      title: places[i],
-      text: formatCombatText(entries),
       status: "open",
       sent: [],
-      node: {
-        id: `planes-${floor}-${id}`,
-        type: "normal",
-        environment: { terrain: { name: "Basalto", tacticalTile: "floor" }, climate: [] },
-        challenge: {
-          total: tier.challenge,
-          encounter: tier.challenge,
-          creatures: tier.challenge,
-          trap: 0
-        },
-        fixedComposition
-      }
+      ...buildCombat(`${floor}-${id}`, places[i], tier.challenge, catalog, rng, usedCompositions)
     });
   }
 
   for (let i = 0; i < numChallenges; i += 1) {
-    const scene = scenes[i];
     events.push({
       id: `floor-${floor}-challenge-${i + 1}`,
       kind: "challenge",
-      title: scene.title,
-      text: scene.text,
       status: "open",
       sent: [],
-      skillsPool: [...scene.skills],
-      attempt: 0,
-      progress: null
+      ...buildChallenge(scenes[i])
     });
   }
 
-  return shuffle(rng, events);
+  const suspiciousRng = createRng(`${seed}:suspeitos:${floor}`);
+  const suspiciousScenes = shuffle(suspiciousRng, plane.suspicious);
+  for (let i = 0; i < numSuspicious; i += 1) {
+    const id = `floor-${floor}-suspicious-${i + 1}`;
+    const { title, skills } = suspiciousScenes[i];
+    const outcomeRng = createRng(`${seed}:${id}:desfecho`);
+    events.push({
+      id, kind: "suspicious", title, skills: [...skills], text: "Ninguém sabe o que é.", status: "open", sent: [],
+      reserved: {
+        outcome: pick(outcomeRng, SUSPICIOUS_OUTCOMES),
+        combat: buildCombat(`${floor}-${id}`, places[numCombats + i], tier.challenge, catalog, suspiciousRng, usedCompositions),
+        challenge: buildChallenge(scenes[numChallenges + i])
+      }
+    });
+  }
+
+  const ordered = shuffle(rng, events);
+  if (step === 2 || step === 4) {
+    const id = `floor-${floor}-treasure-1`;
+    const treasureRng = createRng(`${seed}:${id}:guardiao`);
+    ordered.push({
+      id, kind: "combat", status: "open", optional: true, sent: [],
+      ...buildCombat(`${floor}-${id}`, places[numCombats + numSuspicious], tier.challenge + 1, catalog, treasureRng, usedCompositions)
+    });
+  }
+  return ordered;
 }
 
 function drawContainSkill(seed, floor, attempt, previousSkill, plane) {
@@ -185,27 +213,29 @@ export function drawDayPhenomena({ seed, floor, dayOnFloor, pressure, events }, 
 }
 
 function recomputeChallengeProgress(progress) {
-  const { needed } = progress;
+  const { needed, bonus = 0 } = progress;
   const baseRows = progress.rows.slice(0, needed);
   const baseMarked = baseRows.every((row) => row.mark !== null);
   const baseFailures = baseRows.filter((row) => row.mark === "failure");
 
-  let rows = baseRows.map((row) => ({ ...row }));
+  const rows = baseRows.map((row) => ({ ...row }));
+  let successes = rows.filter((row) => row.mark === "success").length + bonus;
+  let failures = baseFailures.length;
 
-  if (baseMarked && baseFailures.length === 1) {
+  if (baseMarked && failures === 1 && successes < needed) {
     const failed = baseFailures[0];
     const retry = progress.rows[needed];
     const mark = retry && retry.skill === failed.skill && retry.river === failed.river ? retry.mark : null;
     rows.push({ ...failed, mark });
+    if (mark === "success") successes += 1;
+    if (mark === "failure") failures += 1;
   }
 
-  const successes = rows.filter((row) => row.mark === "success").length;
-  const failures = rows.filter((row) => row.mark === "failure").length;
   let outcome = null;
   if (successes >= needed) outcome = "won";
   else if (failures >= 2) outcome = "lost";
 
-  return { rows, needed, successes, failures, outcome };
+  return { rows, needed, successes, failures, outcome, ...(bonus ? { bonus } : {}) };
 }
 
 function validateSavedState(saved) {
@@ -228,12 +258,30 @@ function validateSavedState(saved) {
   }
 
   for (const ev of saved.events) {
-    if (!ev || typeof ev.id !== "string" || !["combat", "challenge", "boss"].includes(ev.kind)) return false;
+    if (!ev || typeof ev.id !== "string" || !["combat", "challenge", "boss", "suspicious"].includes(ev.kind)) return false;
     if (!["open", "started", "done"].includes(ev.status) || !Array.isArray(ev.sent)) return false;
+    if (ev.optional !== undefined && (ev.optional !== true || ev.kind !== "combat")) return false;
+    if (ev.revealed && (!SUSPICIOUS_OUTCOMES.includes(ev.revealed.outcome)
+      || typeof ev.revealed.scene !== "string" || typeof ev.revealed.passed !== "boolean")) return false;
+    if (ev.surprised !== undefined && (ev.surprised !== true || ev.kind !== "combat" || ev.status !== "started"
+      || ev.revealed?.outcome !== "combat" || ev.revealed.passed !== true)) return false;
+    if (ev.treasure && (ev.status !== "done" || ev.treasure.challenge !== getPlanesTier(saved.floor)?.challenge
+      || ev.treasure.seed !== `${saved.seed}:${ev.id}:tesouro`)) return false;
+    if (ev.kind === "suspicious" && ev.status !== "done") {
+      const { reserved, skills } = ev;
+      if (!Array.isArray(skills) || skills.length !== 2 || !skills.every((skill) => typeof skill === "string")) return false;
+      if (!reserved || ev.revealed || !SUSPICIOUS_OUTCOMES.includes(reserved.outcome)) return false;
+      const { combat, challenge } = reserved;
+      if (!combat?.node?.fixedComposition || typeof combat.title !== "string" || typeof combat.text !== "string") return false;
+      if (!Array.isArray(challenge?.skillsPool) || challenge.skillsPool.length < 3
+        || typeof challenge.title !== "string" || typeof challenge.text !== "string") return false;
+    }
     if (ev.kind !== "challenge") continue;
     if (ev.progress === null && ev.status !== "started") continue;
     const progress = ev.progress;
     if (!progress || ![3, 4].includes(progress.needed) || !Array.isArray(progress.rows)) return false;
+    if (progress.bonus !== undefined && (progress.bonus !== 1 || ev.attempt !== 1
+      || ev.revealed?.outcome !== "challenge" || ev.revealed.passed !== true)) return false;
     if (progress.rows.length < progress.needed || progress.rows.length > progress.needed + 1) return false;
     for (const [index, row] of progress.rows.entries()) {
       if (!row || typeof row.skill !== "string" || ![null, "success", "failure"].includes(row.mark)) return false;
@@ -343,9 +391,9 @@ export function createPlanesState() {
   }
 
   function getSnapshot() {
-    const remaining = state.events.filter((e) => e.status !== "done").length;
+    const remaining = state.events.filter(isRequiredPending).length;
     const hasStartedEvent = state.events.some((e) => e.status === "started");
-    const canDescend = state.location === "floor" && state.step < 5 && remaining === 0;
+    const canDescend = state.location === "floor" && state.step < 5 && remaining === 0 && !hasStartedEvent;
 
     return {
       seed: state.seed,
@@ -381,10 +429,17 @@ export function createPlanesState() {
               needed: ev.progress.needed,
               successes: ev.progress.successes,
               failures: ev.progress.failures,
-              outcome: ev.progress.outcome
+              outcome: ev.progress.outcome,
+              ...(ev.progress.bonus ? { bonus: ev.progress.bonus } : {})
             }
           };
+        } else if (ev.kind === "suspicious" && !ev.revealed) {
+          base.skills = [...ev.skills];
         }
+        if (ev.revealed) base.revealed = { ...ev.revealed };
+        if (ev.surprised) base.surprised = true;
+        if (ev.optional) base.optional = true;
+        if (ev.treasure) base.treasure = { ...ev.treasure };
         return base;
       }),
       containSkill: state.containSkill,
@@ -507,11 +562,7 @@ export function createPlanesState() {
     return true;
   }
 
-  function startEvent(eventId) {
-    if (state.location !== "floor") return false;
-    const ev = findEvent(eventId);
-    if (!ev || ev.status !== "open" || ev.sent.length === 0) return false;
-
+  function beginEvent(ev, bonus = 0) {
     ev.status = "started";
 
     if (ev.kind === "combat" || ev.kind === "boss") {
@@ -533,10 +584,66 @@ export function createPlanesState() {
         const riverRng = createRng(`${state.seed}:${ev.id}:rio:${ev.attempt}`);
         rows.push({ skill: pick(riverRng, available.length ? available : RIVER_SKILLS), mark: null, river: true });
       }
-      ev.progress = recomputeChallengeProgress({ rows, needed: rows.length });
+      ev.progress = recomputeChallengeProgress({ rows, needed: rows.length, bonus });
     }
+  }
 
+  function startEvent(eventId) {
+    if (state.location !== "floor") return false;
+    const ev = findEvent(eventId);
+    if (!ev || ev.status !== "open" || ev.sent.length === 0) return false;
+    beginEvent(ev);
     return true;
+  }
+
+  function exhaustSentCharacters(ev) {
+    for (const charId of ev.sent) {
+      const char = findCharacter(charId);
+      if (char) {
+        char.status = "exhausted";
+        char.target = null;
+      }
+    }
+  }
+
+  function awardTreasure(ev) {
+    ev.treasure = {
+      challenge: getPlanesTier(state.floor).challenge,
+      seed: `${state.seed}:${ev.id}:tesouro`
+    };
+  }
+
+  function resolveSuspicious(eventId, passed) {
+    if (state.location !== "floor" || typeof passed !== "boolean") return false;
+    const ev = findEvent(eventId);
+    if (!ev || ev.kind !== "suspicious" || ev.status !== "started") return false;
+
+    const { outcome, combat, challenge } = ev.reserved;
+    ev.revealed = { scene: ev.title, outcome, passed };
+    delete ev.reserved;
+    delete ev.skills;
+    if (outcome === "combat") {
+      ev.kind = "combat";
+      ev.title = combat.title;
+      ev.text = combat.text;
+      ev.node = combat.node;
+      if (passed) ev.surprised = true;
+      beginEvent(ev);
+    } else if (outcome === "challenge") {
+      ev.kind = "challenge";
+      ev.title = challenge.title;
+      ev.text = challenge.text;
+      ev.skillsPool = challenge.skillsPool;
+      ev.attempt = 0;
+      beginEvent(ev, Number(passed));
+    } else {
+      if (outcome === "pressure-up" && !passed) state.pressure = Math.min(4, state.pressure + 1);
+      if (outcome === "pressure-down" && passed) state.pressure = Math.max(0, state.pressure - 1);
+      if (outcome === "treasure" && passed) awardTreasure(ev);
+      exhaustSentCharacters(ev);
+      ev.status = "done";
+    }
+    return { outcome, passed };
   }
 
   function resolveCombat(eventId, won) {
@@ -567,16 +674,11 @@ export function createPlanesState() {
       return true;
     }
 
-    for (const charId of ev.sent) {
-      const char = findCharacter(charId);
-      if (char) {
-        char.status = "exhausted";
-        char.target = null;
-      }
-    }
-
+    exhaustSentCharacters(ev);
+    if (ev.surprised) delete ev.surprised;
     if (won) {
       ev.status = "done";
+      if (ev.optional) awardTreasure(ev);
     } else {
       ev.status = "open";
       ev.sent = [];
@@ -602,14 +704,7 @@ export function createPlanesState() {
     const ev = findEvent(eventId);
     if (!ev || ev.kind !== "challenge" || ev.status !== "started" || !ev.progress?.outcome) return false;
 
-    for (const charId of ev.sent) {
-      const char = findCharacter(charId);
-      if (char) {
-        char.status = "exhausted";
-        char.target = null;
-      }
-    }
-
+    exhaustSentCharacters(ev);
     if (ev.progress.outcome === "won") {
       ev.status = "done";
     } else {
@@ -670,7 +765,7 @@ export function createPlanesState() {
 
   function descend() {
     if (state.location !== "floor" || state.step >= 5) return false;
-    if (state.events.some((e) => e.status !== "done")) return false;
+    if (state.events.some((ev) => ev.status === "started" || isRequiredPending(ev))) return false;
 
     const plane = getPlaneById(state.planeId);
     state.floor += 1;
@@ -679,13 +774,8 @@ export function createPlanesState() {
     state.dayOnFloor = 1;
     state.containAttempt = 0;
 
-    if (state.containSent) {
-      const char = findCharacter(state.containSent);
-      if (char) {
-        char.status = "free";
-        char.target = null;
-      }
-      state.containSent = null;
+    for (const char of state.characters) {
+      detachCharacter(char);
     }
 
     state.containSkill = drawContainSkill(state.seed, state.floor, 0, null, plane);
@@ -706,6 +796,7 @@ export function createPlanesState() {
     send,
     recall,
     startEvent,
+    resolveSuspicious,
     resolveCombat,
     setChallengeMark,
     finishChallenge,

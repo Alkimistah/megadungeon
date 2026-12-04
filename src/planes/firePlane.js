@@ -92,6 +92,11 @@ export const firePlane = {
       skills: ["Intimidação", "Diplomacia", "Nobreza", "Enganação", "Intuição"]
     }
   ],
+  suspicious: [
+    { title: "Uma fogueira acesa, com lugares em volta", skills: ["Intuição", "Sobrevivência"] },
+    { title: "Um baú de ferro em brasa", skills: ["Investigação", "Ladinagem"] },
+    { title: "Marteladas atrás de uma parede de basalto", skills: ["Percepção", "Ofício"] }
+  ],
   roster: [
     "salamandra-guerreira",
     "salamandra-nobre",

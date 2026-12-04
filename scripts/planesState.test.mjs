@@ -8,27 +8,38 @@ import { calculateCombatND } from "../src/challenge.js";
 import { withCreatureHealthChange } from "../src/encounterCreatureHealth.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
+import { createFireTacticalMap } from "../src/planes/fireMaps.js";
+import { rollIslandSectorTreasure } from "../src/archipelagoSectorTreasure.js";
 
 function getEvent(state, id) {
   return state.getSnapshot().events.find((event) => event.id === id);
 }
 
 function winChallenge(state, id) {
-  const { rows } = getEvent(state, id).challenge.progress;
-  for (const index of rows.keys()) {
+  const { rows, needed, bonus = 0 } = getEvent(state, id).challenge.progress;
+  for (const index of rows.slice(0, needed - bonus).keys()) {
     assert.equal(state.setChallengeMark(id, index, "success"), true);
   }
   assert.equal(state.finishChallenge(id), true);
 }
 
-function winOpenEvents(state) {
-  for (const { id, kind } of state.getSnapshot().events.filter((event) => event.status === "open")) {
+function winStartedEvent(state, { id, kind }) {
+  if (kind === "suspicious") {
+    assert.ok(state.resolveSuspicious(id, true));
+    const revealed = getEvent(state, id);
+    if (revealed.status === "done") return;
+    kind = revealed.kind;
+  }
+  if (kind === "challenge") winChallenge(state, id);
+  else assert.equal(state.resolveCombat(id, true), true);
+}
+
+function winOpenEvents(state, { skipOptional = false } = {}) {
+  for (const event of state.getSnapshot().events.filter((ev) => ev.status === "open" && !(skipOptional && ev.optional))) {
     const character = state.getSnapshot().characters.find(({ status }) => status === "free");
     if (!character) assert.equal(state.endDay(), true);
-    assert.equal(state.send([character?.id ?? "azul"], id), true);
-    assert.equal(state.startEvent(id), true);
-    if (kind === "challenge") winChallenge(state, id);
-    else assert.equal(state.resolveCombat(id, true), true);
+    startWith(state, event.id, character?.id ?? "azul");
+    winStartedEvent(state, event);
   }
 }
 
@@ -110,7 +121,7 @@ test("conteúdo: sensações idênticas à spec, criaturas no catálogo com ND e
   assert.equal(PLANES_TIERS.length, 2);
 });
 
-test("andares (200 seeds): quantidades, pressão, desafios, sem repetição, ND e criaturas", () => {
+test("andares: quantidades da tabela", () => {
   const seenCreatures = new Set();
 
   for (let i = 0; i < 200; i += 1) {
@@ -122,23 +133,49 @@ test("andares (200 seeds): quantidades, pressão, desafios, sem repetição, ND 
     const expectedCounts = [4, 4, 5, 6, 1];
     const expectedPressures = [0, 1, 2, 3, 4];
 
-    for (let step = 1; step <= 5; step += 1) {
+    for (let floor = 31; floor <= 40; floor += 1) {
+      const step = ((floor - 31) % 5) + 1;
       const snap = state.getSnapshot();
       assert.equal(snap.step, step);
+      assert.equal(snap.floor, floor);
       assert.equal(snap.pressure, expectedPressures[step - 1]);
-      assert.equal(snap.events.length, expectedCounts[step - 1]);
+      assert.equal(snap.remaining, expectedCounts[step - 1]);
+      const optionalCount = Number(step === 2 || step === 4);
+      assert.equal(snap.events.length, expectedCounts[step - 1] + optionalCount);
 
       if (step < 5) {
         const challenges = snap.events.filter((e) => e.kind === "challenge");
-        const combats = snap.events.filter((e) => e.kind === "combat");
-        assert.ok(challenges.length >= 1 && challenges.length <= 3);
-        assert.ok(combats.length >= 2);
+        const combats = snap.events.filter((e) => e.kind === "combat" && !e.optional);
+        const suspicious = snap.events.filter((e) => e.kind === "suspicious");
+        const optional = snap.events.filter((e) => e.optional);
+        assert.equal(suspicious.length, step === 4 ? 2 : 1);
+        assert.equal(optional.length, optionalCount);
+        if (optionalCount) {
+          assert.equal(optional[0].id, `floor-${floor}-treasure-1`);
+          assert.equal(optional[0].kind, "combat");
+          assert.equal(optional[0], snap.events.at(-1));
+        }
+        if (step === 3) {
+          assert.ok([2, 3].includes(combats.length));
+          assert.equal(combats.length + challenges.length, 4);
+        } else {
+          assert.equal(combats.length, step === 4 ? 3 : 2);
+          assert.equal(challenges.length, 1);
+        }
 
         const titles = new Set(snap.events.map((e) => e.title));
         assert.equal(titles.size, snap.events.length);
 
+        const reserved = state.exportSessionState().events.filter((e) => e.kind === "suspicious").map((ev) => ev.reserved);
+        const places = [...combats, ...optional, ...reserved.map(({ combat }) => combat)].map(({ title }) => title);
+        const scenes = [...challenges, ...reserved.map(({ challenge }) => challenge)].map(({ title }) => title);
+        assert.equal(new Set(places).size, places.length);
+        assert.equal(new Set(scenes).size, scenes.length);
+        assert.ok(places.every((title) => firePlane.places.includes(title)));
+        assert.ok(scenes.every((title) => firePlane.challenges.some((scene) => scene.title === title)));
+
         const compositions = new Set();
-        for (const ev of combats) {
+        for (const ev of [...combats, ...optional, ...reserved.map(({ combat }) => combat)]) {
           const comp = ev.node.fixedComposition.creatures;
           const compKey = comp.map((c) => `${c.id}:${c.quantity}`).sort().join(",");
           assert.equal(compositions.has(compKey), false);
@@ -151,7 +188,9 @@ test("andares (200 seeds): quantidades, pressão, desafios, sem repetição, ND 
             challengeRating: getCreatureById(c.id).challengeRating,
             quantity: c.quantity
           })));
-          assert.equal(nd, snap.floor <= 35 ? 9 : 10);
+          const expectedNd = (floor <= 35 ? 9 : 10) + Number(Boolean(ev.optional));
+          assert.equal(ev.node.challenge.total, expectedNd);
+          assert.equal(nd, expectedNd);
 
           for (const c of comp) seenCreatures.add(c.id);
         }
@@ -160,16 +199,17 @@ test("andares (200 seeds): quantidades, pressão, desafios, sem repetição, ND 
         for (const ev of snap.events) {
           assert.equal(state.send(["azul"], ev.id), true);
           assert.equal(state.startEvent(ev.id), true);
-          if (ev.kind === "combat") {
-            assert.equal(state.resolveCombat(ev.id, true), true);
-          } else {
-            winChallenge(state, ev.id);
-          }
+          winStartedEvent(state, ev);
           assert.equal(state.endDay(), true);
         }
         assert.equal(state.descend(), true);
       } else {
         assert.equal(snap.events[0].kind, "boss");
+        if (floor === 35) {
+          startWith(state, snap.events[0].id, "azul");
+          winStartedEvent(state, snap.events[0]);
+          assert.equal(state.enterPlane("fogo"), true);
+        }
       }
     }
   }
@@ -218,8 +258,7 @@ test("mapa: 60 combates e os dois chefes têm uma peça por inimigo e não sobre
       for (const ev of bossState.getSnapshot().events) {
         bossState.send(["azul"], ev.id);
         bossState.startEvent(ev.id);
-        if (ev.kind === "combat") bossState.resolveCombat(ev.id, true);
-        else winChallenge(bossState, ev.id);
+        winStartedEvent(bossState, ev);
         bossState.endDay();
       }
       bossState.descend();
@@ -442,8 +481,7 @@ test("conter: quatro efeitos, limites 0 e 4, troca de perícia e funcionamento n
     for (const ev of state.getSnapshot().events) {
       state.send(["azul"], ev.id);
       state.startEvent(ev.id);
-      if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-      else winChallenge(state, ev.id);
+      winStartedEvent(state, ev);
       state.endDay();
     }
     state.descend();
@@ -525,8 +563,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
   firstEvents.forEach((ev, idx) => {
     state.send([ids[idx]], ev.id);
     state.startEvent(ev.id);
-    if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-    else winChallenge(state, ev.id);
+    winStartedEvent(state, ev);
   });
   state.send(["verde"], "contain");
   assert.equal(state.descend(), true);
@@ -542,8 +579,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
     for (const ev of state.getSnapshot().events) {
       state.send(["azul"], ev.id);
       state.startEvent(ev.id);
-      if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-      else winChallenge(state, ev.id);
+      winStartedEvent(state, ev);
       state.endDay();
     }
     state.descend();
@@ -568,8 +604,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
     for (const ev of state.getSnapshot().events) {
       state.send(["azul"], ev.id);
       state.startEvent(ev.id);
-      if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-      else winChallenge(state, ev.id);
+      winStartedEvent(state, ev);
       state.endDay();
     }
     state.descend();
@@ -586,7 +621,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
   assert.equal(state.enterPlane("fogo"), false);
 });
 
-test("salvamento: 8 pontos mantêm snapshot idêntico após JSON roundtrip e permitem próxima ação; estado inválido lança erro", () => {
+test("salvamento: 11 pontos mantêm snapshot idêntico após JSON roundtrip e permitem próxima ação; estado inválido lança erro", () => {
   const roundtrip = (state) => {
     const raw = JSON.parse(JSON.stringify(state.exportSessionState()));
     const restored = createPlanesState();
@@ -645,8 +680,7 @@ test("salvamento: 8 pontos mantêm snapshot idêntico após JSON roundtrip e per
     if (ev.status === "done") continue;
     s.send(["azul"], ev.id);
     s.startEvent(ev.id);
-    if (ev.kind === "combat") s.resolveCombat(ev.id, true);
-    else winChallenge(s, ev.id);
+    winStartedEvent(s, ev);
     s.endDay();
   }
   s = roundtrip(s);
@@ -657,8 +691,7 @@ test("salvamento: 8 pontos mantêm snapshot idêntico após JSON roundtrip e per
     for (const ev of s.getSnapshot().events) {
       s.send(["azul"], ev.id);
       s.startEvent(ev.id);
-      if (ev.kind === "combat") s.resolveCombat(ev.id, true);
-      else winChallenge(s, ev.id);
+      winStartedEvent(s, ev);
       s.endDay();
     }
     s.descend();
@@ -681,6 +714,31 @@ test("salvamento: 8 pontos mantêm snapshot idêntico após JSON roundtrip e per
   assert.equal(getEvent(s, riverId).challenge.progress.needed, 4);
   assert.deepEqual(getEvent(s, riverId).challenge.progress.rows[3].mark, "success");
   winChallenge(s, riverId);
+
+  // 9. Cena suspeita começada, com o resultado ainda oculto.
+  const pending = findSuspicious("challenge");
+  const { state: original, event } = pending;
+  startWith(original, event.id, "azul");
+  s = roundtrip(original);
+  assert.equal(getEvent(s, event.id).kind, "suspicious");
+  assert.deepEqual(s.exportSessionState(), original.exportSessionState());
+  assert.deepEqual(original.resolveSuspicious(event.id, true), { outcome: "challenge", passed: true });
+  assert.deepEqual(s.resolveSuspicious(event.id, true), { outcome: "challenge", passed: true });
+  assert.deepEqual(s.getSnapshot(), original.getSnapshot());
+
+  // 10. Cena já revelada como desafio, com bônus.
+  s = roundtrip(s);
+  assert.equal(getEvent(s, event.id).challenge.progress.bonus, 1);
+  assert.equal(s.resolveSuspicious(event.id, true), false);
+  winChallenge(s, event.id);
+
+  // 11. Tesouro guardado vencido.
+  s = enterFire("tesouro-salvo", 32);
+  const { id } = s.getSnapshot().events.find(({ optional }) => optional);
+  startWith(s, id);
+  assert.equal(s.resolveCombat(id, true), true);
+  s = roundtrip(s);
+  assert.deepEqual(getEvent(s, id).treasure, { challenge: 9, seed: `tesouro-salvo:${id}:tesouro` });
 });
 
 test("fenômenos: quantidade pela pressão, sem repetir e sem rio no chefe", () => {
@@ -882,4 +940,219 @@ test("sessão antiga", () => {
   const saved = state.exportSessionState();
   assert.throws(() => createPlanesState().initialize({}, { ...saved, version: 1 }), { code: "PLANES_OLD_SESSION" });
   assert.equal(saved.version, 2);
+});
+
+const SUSPICIOUS_OUTCOMES = ["pressure-up", "pressure-down", "treasure", "combat", "challenge"];
+
+function startWith(state, id, character = state.getSnapshot().characters.find((c) => c.status === "free").id) {
+  assert.equal(state.send([character], id), true);
+  assert.equal(state.startEvent(id), true);
+}
+
+function findSuspicious(outcome, matches = () => true) {
+  for (let i = 0; i < 200; i += 1) {
+    const state = enterFire(`suspeito:${i}`);
+    const event = state.exportSessionState().events.find((ev) => ev.kind === "suspicious" && ev.reserved.outcome === outcome);
+    if (event && matches(state)) return { state, event };
+  }
+  assert.fail(`Nenhuma cena suspeita com resultado ${outcome}.`);
+}
+
+test("suspeito: os cinco resultados com a mesma chance", () => {
+  const results = Object.fromEntries(SUSPICIOUS_OUTCOMES.map((outcome) => [outcome, 0]));
+  for (let i = 0; i < 2000; i += 1) {
+    const state = enterFire(`chance-suspeito:${i}`);
+    const event = state.exportSessionState().events.find(({ kind }) => kind === "suspicious");
+    assert.ok(event, `Cena ausente na seed ${i}`);
+    assert.ok(Object.hasOwn(results, event.reserved.outcome));
+    results[event.reserved.outcome] += 1;
+  }
+  for (const [outcome, count] of Object.entries(results)) {
+    assert.ok(count >= 320 && count <= 480, `${outcome}: ${count} em 2000`);
+  }
+});
+
+test("suspeito: o segredo não vaza", () => {
+  assert.deepEqual(firePlane.suspicious, [
+    { title: "Uma fogueira acesa, com lugares em volta", skills: ["Intuição", "Sobrevivência"] },
+    { title: "Um baú de ferro em brasa", skills: ["Investigação", "Ladinagem"] },
+    { title: "Marteladas atrás de uma parede de basalto", skills: ["Percepção", "Ofício"] }
+  ]);
+  for (const outcome of SUSPICIOUS_OUTCOMES) {
+    const { state, event: { id, title, skills } } = findSuspicious(outcome);
+    const expected = {
+      id, kind: "suspicious", title, text: "Ninguém sabe o que é.", skills,
+      status: "open", sent: [], river: false, combatPhenomena: []
+    };
+    assert.deepEqual(getEvent(state, id), expected);
+    assert.equal(state.resolveSuspicious(id, true), false);
+    startWith(state, id, "azul");
+    assert.deepEqual(getEvent(state, id), { ...expected, status: "started", sent: ["azul"] });
+    assert.equal(state.resolveSuspicious(id, null), false);
+  }
+});
+
+test("suspeito: os dez desfechos", () => {
+  for (const outcome of SUSPICIOUS_OUTCOMES) {
+    for (const passed of [true, false]) {
+      const { state, event: { id, title, reserved } } = findSuspicious(outcome);
+      assert.equal(state.endDay(), true);
+      assert.equal(state.getSnapshot().pressure, 1);
+      const phenomena = state.getSnapshot().phenomena;
+      startWith(state, id, "azul");
+      assert.deepEqual(state.resolveSuspicious(id, passed), { outcome, passed });
+      const revealed = getEvent(state, id);
+      assert.deepEqual(revealed.revealed, { scene: title, outcome, passed });
+      assert.equal(state.resolveSuspicious(id, passed), false);
+      const delta = outcome === "pressure-up" && !passed ? 1 : outcome === "pressure-down" && passed ? -1 : 0;
+      assert.equal(state.getSnapshot().pressure, 1 + delta);
+      assert.deepEqual(state.getSnapshot().phenomena, phenomena);
+      assert.deepEqual(revealed.sent, ["azul"]);
+      assert.equal(revealed.river, false);
+      const actor = state.getSnapshot().characters.find((c) => c.id === "azul");
+      if (outcome === "combat") {
+        assert.equal(actor.status, "sent");
+        assert.equal(revealed.status, "started");
+        assert.equal(revealed.kind, "combat");
+        assert.equal(revealed.title, reserved.combat.title);
+        assert.equal(revealed.text, reserved.combat.text);
+        assert.deepEqual(revealed.node.fixedComposition, reserved.combat.node.fixedComposition);
+        assert.equal(revealed.surprised, passed ? true : undefined);
+      } else if (outcome === "challenge") {
+        assert.equal(actor.status, "sent");
+        assert.equal(revealed.status, "started");
+        assert.equal(revealed.kind, "challenge");
+        assert.equal(revealed.title, reserved.challenge.title);
+        assert.equal(revealed.text, reserved.challenge.text);
+        assert.equal(revealed.challenge.progress.successes, Number(passed));
+        assert.equal(revealed.challenge.progress.bonus ?? 0, Number(passed));
+        assert.ok(revealed.challenge.progress.rows.every(({ skill }) => reserved.challenge.skillsPool.includes(skill)));
+      } else {
+        assert.equal(actor.status, "exhausted");
+        assert.equal(revealed.status, "done");
+        assert.equal(revealed.title, title);
+        assert.deepEqual(revealed.treasure, outcome === "treasure" && passed
+          ? { challenge: 9, seed: `${state.getSnapshot().seed}:${id}:tesouro` } : undefined);
+      }
+    }
+  }
+
+  for (const [outcome, days, passed, pressure] of [["pressure-up", 4, false, 4], ["pressure-down", 0, true, 0]]) {
+    const { state, event } = findSuspicious(outcome);
+    for (let day = 0; day < days; day += 1) assert.equal(state.endDay(), true);
+    startWith(state, event.id, "azul");
+    assert.deepEqual(state.resolveSuspicious(event.id, passed), { outcome, passed });
+    assert.equal(state.getSnapshot().pressure, pressure);
+  }
+});
+
+test("suspeito: perder não repete a vantagem", () => {
+  const combat = findSuspicious("combat");
+  startWith(combat.state, combat.event.id, "azul");
+  combat.state.resolveSuspicious(combat.event.id, true);
+  assert.equal(getEvent(combat.state, combat.event.id).surprised, true);
+  assert.equal(combat.state.resolveCombat(combat.event.id, false), true);
+  startWith(combat.state, combat.event.id, "cinza");
+  assert.equal(getEvent(combat.state, combat.event.id).surprised, undefined);
+
+  const challenge = findSuspicious("challenge");
+  const { state, event: { id } } = challenge;
+  startWith(state, id, "azul");
+  state.resolveSuspicious(id, true);
+  const progress = () => getEvent(state, id).challenge.progress;
+  assert.equal(progress().bonus, 1);
+  for (const row of [0, 1]) assert.equal(state.setChallengeMark(id, row, "success"), true);
+  assert.equal(progress().outcome, "won");
+  assert.equal(state.setChallengeMark(id, 2, "failure"), true);
+  assert.equal(progress().rows.length, 3);
+  assert.equal(progress().outcome, "won");
+  for (const row of [0, 1]) assert.equal(state.setChallengeMark(id, row, "failure"), true);
+  assert.equal(progress().outcome, "lost");
+  assert.equal(state.finishChallenge(id), true);
+  startWith(state, id, "cinza");
+  assert.equal(progress().bonus ?? 0, 0);
+  assert.equal(progress().successes, 0);
+  assert.equal(progress().needed, 3);
+});
+
+test("suspeito revelado como combate recebe colunas e fumaça", () => {
+  const { state, event } = findSuspicious("combat", (game) => {
+    const candidate = createPlanesState();
+    candidate.initialize({}, game.exportSessionState());
+    for (let day = 0; day < 4; day += 1) candidate.endDay();
+    return ["colunas", "fumaca"].every((id) => hasPhenomenon(candidate.getSnapshot(), id));
+  });
+  for (let day = 0; day < 4; day += 1) assert.equal(state.endDay(), true);
+  startWith(state, event.id, "azul");
+  assert.deepEqual(getEvent(state, event.id).combatPhenomena, []);
+  state.resolveSuspicious(event.id, true);
+  const combat = getEvent(state, event.id);
+  assert.deepEqual([...combat.combatPhenomena].sort(), ["colunas", "fumaca"]);
+  assert.ok(createFireTacticalMap(combat, { seed: state.getSnapshot().seed }));
+  const second = state.getSnapshot().events.find((ev) => ev.kind === "combat" && ev.id !== event.id);
+  startWith(state, second.id, "cinza");
+  assert.deepEqual(getEvent(state, second.id).combatPhenomena, []);
+});
+
+test("tesouro guardado: opcional", () => {
+  const state = enterFire("tesouro-opcional", 32);
+  const { id } = state.getSnapshot().events.find(({ optional }) => optional);
+  assert.equal(state.endDay(), true);
+  startWith(state, id);
+  winOpenEvents(state, { skipOptional: true });
+  assert.equal(state.getSnapshot().remaining, 0);
+  assert.equal(state.getSnapshot().canDescend, false);
+  assert.equal(state.descend(), false);
+
+  const combat = getEvent(state, id);
+  const encounter = combat.node.resolvedEncounter;
+  combat.node.resolvedEncounter = withCreatureHealthChange(encounter, encounter.items[0], 0, 15);
+  assert.equal(state.resolveCombat(id, false), true);
+  assert.deepEqual(getEvent(state, id).node.resolvedEncounter.items[0].unitDamage, { 0: 15 });
+  assert.equal(state.endDay(), true);
+  assert.equal(getEvent(state, id).node.resolvedEncounter.items[0].unitDamage, undefined);
+  assert.equal(getEvent(state, id).treasure, undefined);
+  assert.equal(state.getSnapshot().canDescend, true);
+  assert.equal(state.descend(), true);
+  assert.equal(getEvent(state, id), undefined);
+
+  for (const [floor, challenge] of [[32, 9], [37, 10]]) {
+    const won = enterFire(`tesouro-ganho:${floor}`, floor);
+    const { id: treasureId } = won.getSnapshot().events.find(({ optional }) => optional);
+    startWith(won, treasureId);
+    assert.equal(won.resolveCombat(treasureId, true), true);
+    assert.deepEqual(getEvent(won, treasureId).treasure, {
+      challenge, seed: `tesouro-ganho:${floor}:${treasureId}:tesouro`
+    });
+  }
+});
+
+test("tesouro: mesma seed, mesmo conteúdo", () => {
+  for (let i = 0; i < 200; i += 1) {
+    const state = enterFire(`tesouro:${i}`, 32);
+    const { id } = state.getSnapshot().events.find(({ optional }) => optional);
+    startWith(state, id);
+    assert.equal(state.resolveCombat(id, true), true);
+    const { seed, challenge } = getEvent(state, id).treasure;
+    const result = rollIslandSectorTreasure(challenge, seed);
+    assert.ok(result.gains.length > 0, seed);
+    assert.deepEqual(result, rollIslandSectorTreasure(challenge, seed));
+  }
+});
+
+test("rio: tesouro guardado é alvo e cena suspeita fechada fica de fora", () => {
+  const state = findPhenomenaDay(({ events }) => events.some(({ optional, river }) => optional && river), { floor: 32 });
+  const day = state.getSnapshot();
+  assert.ok(day.events.some(({ kind, river }) => kind === "suspicious" && !river));
+  assert.deepEqual(day.events.filter(({ river }) => river).map(({ id, optional }) => [id, optional]), [[day.riverEventId, true]]);
+  for (const event of day.events.filter(({ kind }) => kind !== "suspicious")) {
+    startWith(state, event.id);
+    winStartedEvent(state, event);
+  }
+  assert.equal(state.getSnapshot().remaining, 1);
+  assert.equal(state.endDay(), true);
+  const tomorrow = state.getSnapshot();
+  assert.equal(tomorrow.phenomena.length, PRESSURE_LEVELS[tomorrow.pressure].phenomena);
+  assert.equal(tomorrow.riverEventId, null);
+  assert.ok(tomorrow.events.every(({ river }) => !river));
 });
