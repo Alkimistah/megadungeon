@@ -442,8 +442,54 @@ function placeEnemies(layout, units, rng, party) {
       }
       return false;
     });
-    if (!clash || attempt === 20) return pieces;
+    if (!clash) return pieces;
+    if (attempt === 20) return packEnemies(layout, units, party) ?? pieces;
   }
+}
+
+function packEnemies({ width, height, terrain, area }, units, party) {
+  const [ax, , aw] = area;
+  const right = ax + aw / 2 > width / 2;
+  const partyTiles = new Set(party.map(({ x, y }) => y * width + x));
+  const sorted = [...units].sort((a, b) => b.width - a.width);
+  const cells = [];
+  for (let column = 0; column < width; column += 1) {
+    for (let y = 0; y < height; y += 1) cells.push([column, y]);
+  }
+
+  // Começa pela borda do lado dos inimigos e volta atrás se uma peça não couber.
+  const stepLimit = 20_000;
+  let steps = 0;
+  const search = (index, occupied, pieces) => {
+    if (index === sorted.length) return pieces;
+    steps += 1;
+    if (steps > stepLimit) return null;
+    const unit = sorted[index];
+    for (const [column, y] of cells) {
+      const x = right ? width - column - unit.width : column;
+      if (x < 0 || x + unit.width > width || y + unit.height > height) continue;
+
+      const tiles = [];
+      let fits = true;
+      for (let row = y; fits && row < y + unit.height; row += 1) {
+        for (let col = x; col < x + unit.width; col += 1) {
+          const tile = row * width + col;
+          if (occupied.has(tile) || !canStartOn(terrain[tile])) {
+            fits = false;
+            break;
+          }
+          tiles.push(tile);
+        }
+      }
+      if (!fits) continue;
+
+      const found = search(index + 1, new Set([...occupied, ...tiles]), [...pieces, { ...unit, x, y }]);
+      if (found) return found;
+      if (steps > stepLimit) return null;
+    }
+    return null;
+  };
+  return search(0, partyTiles, []);
 }
 
 function placeBossUnits({ boss, width, height, terrain }, units, party) {

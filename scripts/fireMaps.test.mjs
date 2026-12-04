@@ -243,3 +243,23 @@ test("cabe no QR", async () => {
     assert.ok(length <= 1800, `${key}: ${length} caracteres`);
   }
 });
+
+test("inimigos enormes cabem com o rio", () => {
+  const items = [creatureItem("centopeia-dragao", 4), creatureItem("uraghian-adulto", 2)];
+  for (const title of ["Corredor de basalto", "Fornalha vazia"]) {
+    const event = combatEvent(title, items, "floor-36-combat-1");
+    for (let i = 0; i < 300; i += 1) {
+      const seed = `aperto:${i}`;
+      const context = `${title} (${seed})`;
+      const { scene } = createFireTacticalMap(event, { seed, river: true });
+      const party = scene.pieces.filter(piece => piece.kind === "party");
+      const enemies = scene.pieces.filter(piece => piece.kind === "enemy");
+      assert.equal(enemies.length, 6, context);
+      assertValidStarts(scene, context);
+      const walkable = reachable(scene, party);
+      for (const enemy of enemies) {
+        assert.ok(walkable.has(enemy.y * scene.width + enemy.x), context);
+      }
+    }
+  }
+});
