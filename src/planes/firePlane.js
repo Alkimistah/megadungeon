@@ -118,6 +118,18 @@ export const firePlane = {
       creatureId: "gizzehi",
       challenge: 12,
       narration: "Uma figura de fogo flutua sobre uma lâmpada partida. Ela sorri e pergunta quem do grupo quer mandar nela."
+    },
+    45: {
+      title: "O Mestre da Forja",
+      creatureId: "gigante-do-fogo-nd-13",
+      challenge: 13,
+      narration: "O gigante tira a bigorna do fogo com a mão nua. Os martelos da forja param, um por um."
+    },
+    50: {
+      title: "O Coração da Fornalha",
+      creatureId: "serpentaar-nd-15",
+      challenge: 15,
+      narration: "O lago de piche se mexe. O que parecia a margem é o corpo dele, e cada bolha que estoura ilumina o teto da caverna."
     }
   }
 };

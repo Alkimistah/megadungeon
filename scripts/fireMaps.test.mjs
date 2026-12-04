@@ -17,7 +17,9 @@ const APPROVED = [
   ["Corredor de basalto", "b9ebbdff8d66eec4", "1e70dbcc5956e9fc"],
   ["Fornalha vazia", "5009db7b6c41cdf5", "f5cf1430aeb60efa"],
   [35, "4bfa2d12dc7ebd3b"],
-  [40, "6ddb5fc9e319e8ef"]
+  [40, "6ddb5fc9e319e8ef"],
+  [45, "e59aa85c37a7bd5f"],
+  [50, "20347d0d05440980"]
 ];
 const BLOCKED = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava"]);
 const catalog = firePlane.roster.map(getCreatureById);
@@ -32,9 +34,11 @@ function combatEvent(title, items = [creatureItem("uraghian-adulto")], id = "flo
 
 function bossEvent(floor) {
   const { title, creatureId } = firePlane.bosses[floor];
+  const items = [creatureItem(creatureId)];
+  if (floor === 50) items.push(creatureItem("salamandra-guerreira", 2));
   return {
     kind: "boss", title, id: `floor-${floor}-boss`,
-    node: { resolvedEncounter: { items: [creatureItem(creatureId)] } }
+    node: { resolvedEncounter: { items } }
   };
 }
 
@@ -226,7 +230,7 @@ test("sem mapa próprio devolve null", () => {
   for (const input of [
     { ...event, kind: "challenge" },
     { ...event, title: "Lugar desconhecido" },
-    { ...bossEvent(40), id: "floor-45-boss" },
+    { ...bossEvent(40), id: "floor-55-boss" },
     { ...event, node: {} }
   ]) {
     assert.equal(createFireTacticalMap(input), null);
@@ -260,6 +264,88 @@ test("inimigos enormes cabem com o rio", () => {
       for (const enemy of enemies) {
         assert.ok(walkable.has(enemy.y * scene.width + enemy.x), context);
       }
+    }
+  }
+});
+
+function assertSolidExceptFirstBoss(scene, firstBoss, context) {
+  const occupied = new Set();
+  for (const piece of scene.pieces) {
+    const isFirstBoss = piece === firstBoss;
+    for (let y = piece.y; y < piece.y + piece.height; y += 1) {
+      for (let x = piece.x; x < piece.x + piece.width; x += 1) {
+        const at = y * scene.width + x;
+        assert.ok(x >= 0 && x < scene.width && y >= 0 && y < scene.height, context);
+        assert.ok(!BLOCKED.has(scene.terrain[at]), context);
+        if (!isFirstBoss) assert.notEqual(scene.terrain[at], "shallow-lava", context);
+        assert.ok(!occupied.has(at), context);
+        occupied.add(at);
+      }
+    }
+  }
+}
+
+test("o Mestre da Forja começa no estrado", () => {
+  const event = bossEvent(45);
+  const map = createFireTacticalMap(event);
+  const { scene } = map;
+  const party = scene.pieces.filter(piece => piece.kind === "party").slice(0, 6);
+  const bosses = scene.pieces.filter(piece => piece.kind === "boss");
+  assert.equal(bosses.length, 1);
+  assert.equal(map.enemyCount, 1);
+  assert.deepEqual([bosses[0].x, bosses[0].y, bosses[0].width, bosses[0].height], [22, 7, 3, 3]);
+  assertValidStarts(scene, "45");
+
+  const occupied = [];
+  for (let y = 7; y < 10; y += 1) {
+    for (let x = 22; x < 25; x += 1) occupied.push(y * scene.width + x);
+  }
+  const walkable = reachable(scene, party, { occupied });
+  assert.ok([...walkable].some(at => {
+    const column = at % scene.width;
+    const row = Math.floor(at / scene.width);
+    return column >= 21 && column <= 25 && row >= 6 && row <= 10;
+  }), "45");
+});
+
+test("o Coração da Fornalha começa no piche", () => {
+  const event = bossEvent(50);
+  const map = createFireTacticalMap(event);
+  const { scene } = map;
+  const bosses = scene.pieces.filter(piece => piece.kind === "boss");
+  const enemies = scene.pieces.filter(piece => piece.kind === "enemy");
+  assert.equal(bosses.length, 1);
+  assert.equal(enemies.length, 2);
+  assert.equal(map.enemyCount, 3);
+  assert.deepEqual([bosses[0].x, bosses[0].y, bosses[0].width, bosses[0].height], [16, 8, 3, 3]);
+  for (let y = 8; y < 11; y += 1) {
+    for (let x = 16; x < 19; x += 1) {
+      assert.equal(scene.terrain[y * scene.width + x], "shallow-lava", `${x},${y}`);
+    }
+  }
+  assert.deepEqual(
+    enemies.map(enemy => [enemy.x, enemy.y, enemy.width, enemy.height]),
+    [[12, 6, 1, 1], [13, 13, 1, 1]]
+  );
+  assertSolidExceptFirstBoss(scene, bosses[0], "50");
+});
+
+test("criatura acrescentada não desloca o chefe", () => {
+  for (const floor of [45, 50]) {
+    const event = bossEvent(floor);
+    const base = createFireTacticalMap(event);
+    const baseBoss = base.scene.pieces.find(piece => piece.kind === "boss");
+    const encounter = event.node.resolvedEncounter;
+
+    for (const [label, added] of [
+      ["chefe", encounter.items[0]],
+      ["salamandra", creatureItem("salamandra-guerreira")]
+    ]) {
+      const adjusted = withCreatureAdded(encounter, added);
+      const extra = createFireTacticalMap({ ...event, node: { resolvedEncounter: adjusted } });
+      const firstBoss = extra.scene.pieces.find(piece => piece.kind === "boss");
+      assert.deepEqual(firstBoss, baseBoss, `${floor} + ${label}`);
+      assertSolidExceptFirstBoss(extra.scene, firstBoss, `${floor} + ${label}`);
     }
   }
 });

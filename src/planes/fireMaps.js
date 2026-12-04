@@ -279,6 +279,98 @@ const BOSSES = {
         ["Lâmpada e colunas", "Obstáculo. Dão cobertura."]
       ]
     };
+  },
+  45: () => {
+    const b = board(28, 18, "wall");
+    const shallow = [];
+    b.rect("floor", 1, 1, 26, 16);
+    b.rect("door", 0, 7, 1, 4);
+    const sh = (x, y, w, h) => {
+      for (let j = y; j < y + h; j += 1) {
+        for (let i = x; i < x + w; i += 1) {
+          if (b.get(i, j) === "floor") shallow.push(j * 28 + i);
+        }
+      }
+    };
+    b.rect("bridge", 8, 7, 2, 4);
+    sh(8, 1, 2, 16);
+    b.rect("advantage", 18, 1, 9, 16);
+    b.rect("slope", 16, 2, 2, 3);
+    b.rect("slope", 16, 13, 2, 3);
+    sh(16, 1, 2, 16);
+    b.many("lava", [[24, 1, 3, 2], [24, 15, 3, 2]]);
+    b.many("obstacle", [[5, 4, 2, 1], [5, 13, 2, 1], [12, 5, 1, 2], [12, 11, 1, 2], [13, 2, 2, 1], [13, 15, 2, 1], [19, 7, 1, 4]]);
+    b.many("difficult", [[2, 1, 3, 2], [2, 15, 3, 2], [13, 8, 1, 2]]);
+    return {
+      ...b,
+      shallow: shallow.filter(i => b.t[i] === "floor"),
+      party: cols(3, 1, [7, 8, 9, 10]),
+      boss: [22, 7],
+      name: "Grande forja",
+      effect: "Duas calhas de metal derretido separam a entrada do estrado da forja.",
+      features: [
+        ["Vantagem do gigante", "Ele é imune a fogo e pisa no metal derretido sem sofrer dano. Do estrado, alcança com o machado quem está na calha. Só se chega a ele pelas escadas, onde a bigorna pega o grupo junto."],
+        ["Metal derretido", "Lava rasa. Terreno difícil e 2d6 de dano de fogo por rodada para quem estiver nele."],
+        ["Estrado da forja", "Quem está em cima recebe +2 nos ataques contra quem está embaixo. Subir pela frente, sem usar as escadas, exige Atletismo CD 20."],
+        ["Escadas", "Terreno difícil para subir."],
+        ["Bigorna do gigante", "Começa com ele. Depois de arremessada, marque onde ela caiu: ele precisa buscá-la para usar de novo."],
+        ["Fornos", "Lava funda, intransitável."],
+        ["Moldes, colunas e forno central", "Obstáculo. Dão cobertura."],
+        ["Carvão e sucata", "Terreno difícil."]
+      ]
+    };
+  },
+  50: () => {
+    const b = board(30, 20);
+    const { w, h } = b;
+    const shallow = [];
+    for (let x = 0; x < w; x += 1) {
+      const a = Math.round(1.4 + Math.sin(x * 0.7) * 0.7);
+      const c = Math.round(1.4 + Math.cos(x * 0.55) * 0.7);
+      b.rect("cliff", x, 0, 1, a);
+      b.rect("cliff", x, h - c, 1, c);
+    }
+    for (let y = 0; y < h; y += 1) {
+      b.rect("cliff", w - Math.round(1.5 + Math.sin(y * 0.9) * 0.6), y, 3, 1);
+      if (y < 5 || y > 14) b.rect("cliff", 0, y, y < 3 || y > 16 ? 3 : 2, 1);
+    }
+    const isle = new Set();
+    const is = (x, y, cw, ch) => {
+      for (let j = y; j < y + ch; j += 1) {
+        for (let i = x; i < x + cw; i += 1) isle.add(j * w + i);
+      }
+    };
+    is(11, 5, 3, 2);
+    is(12, 13, 3, 2);
+    is(21, 4, 2, 2);
+    is(21, 13, 3, 2);
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        if (b.get(x, y) === "floor" && !isle.has(y * w + x) && ((x - 17) / 8.6) ** 2 + ((y - 9.5) / 7.4) ** 2 + Math.sin(x * 1.3 + y * 0.9) * 0.06 < 1) {
+          shallow.push(y * w + x);
+        }
+      }
+    }
+    b.many("cliff", [[6, 4, 2, 3], [6, 13, 2, 3]]);
+    b.many("obstacle", [[11, 5], [14, 13], [4, 4], [4, 15], [22, 4], [21, 14], [26, 6, 1, 2], [26, 12, 1, 2]]);
+    b.many("difficult", [[3, 5, 2, 1], [3, 13, 2, 2], [26, 8, 1, 3]]);
+    return {
+      ...b,
+      shallow: shallow.filter(i => b.t[i] === "floor"),
+      party: cols(3, 1, [7, 9, 10, 12]),
+      boss: [16, 8],
+      guards: [[12, 6], [13, 13]],
+      name: "Lago de piche",
+      effect: "Uma caverna com um lago de piche em brasa. O chefe começa no meio dele.",
+      features: [
+        ["Vantagem do serpentaar", "Ele é imune a fogo e escava 9 m por baixo do piche e das margens de cinza, mas não atravessa os paredões. Quem luta de perto precisa entrar no piche."],
+        ["Piche em brasa", "Lava rasa. Terreno difícil e 2d6 de dano de fogo por rodada para quem estiver nele."],
+        ["Crostas", "Chão firme dentro do lago, mas ao alcance da Aura de Calor."],
+        ["Paredões", "Bloqueiam a passagem e a visão."],
+        ["Pedras", "Obstáculo. Dão cobertura."],
+        ["Margem quebrada", "Terreno difícil."]
+      ]
+    };
   }
 };
 
@@ -385,13 +477,13 @@ export function getFireLayout(key, options) {
   else if (Object.hasOwn(PLACES, key)) layout = getPlace(key, options);
   else return null;
 
-  const { w, h, t, shallow = [], smoke, party, area = null, boss = null, name, effect, features } = layout;
+  const { w, h, t, shallow = [], smoke, party, area = null, boss = null, guards = [], name, effect, features } = layout;
   const terrainBase = baseOf(layout);
   const terrain = [...t];
   for (const index of shallow) terrain[index] = "shallow-lava";
   return {
     width: w, height: h, terrain, terrainBase, smoke: [...new Set(smoke)].sort((a, b) => a - b),
-    party, area, boss, name, effect, features: features.map(([name, effect]) => ({ name, effect }))
+    party, area, boss, guards, name, effect, features: features.map(([name, effect]) => ({ name, effect }))
   };
 }
 
@@ -492,11 +584,19 @@ function packEnemies({ width, height, terrain, area }, units, party) {
   return search(0, partyTiles, []);
 }
 
-function placeBossUnits({ boss, width, height, terrain }, units, party) {
+function placeBossUnits({ boss, guards = [], width, height, terrain }, units, party) {
   const fallback = terrain.flatMap((tile, index) =>
     canStartOn(tile) ? [[index % width, Math.floor(index / width)]] : []);
-  return placeTacticalEncounterUnits(units, [boss], fallback, { width, height }, party, {
-    canOccupy: index => canStartOn(terrain[index])
+  const [first] = units;
+  const inBossFootprint = index => {
+    if (!first || terrain[index] !== "shallow-lava") return false;
+    const x = index % width;
+    const y = Math.floor(index / width);
+    return x >= boss[0] && x < boss[0] + first.width && y >= boss[1] && y < boss[1] + first.height;
+  };
+  return placeTacticalEncounterUnits(units, [boss, ...guards], fallback, { width, height }, party, {
+    canOccupy: index => canStartOn(terrain[index]),
+    canPrefer: (index, unit) => canStartOn(terrain[index]) || (unit === first && inBossFootprint(index))
   });
 }
 
@@ -524,7 +624,8 @@ export function createFireTacticalMap(event, { seed, river = false } = {}) {
 
   const { width, height, terrain, terrainBase, party, boss, smoke, name, effect, features } = layout;
   const allies = getTacticalPartyPieces(party);
-  const units = getTacticalEncounterUnits(encounter.items, { isBoss });
+  const bossCreatureId = isBoss ? encounter.items.find(item => item.kind === "creature")?.creatureId : undefined;
+  const units = getTacticalEncounterUnits(encounter.items, { isBoss, bossCreatureId });
   const enemies = boss
     ? placeBossUnits(layout, units, allies)
     : placeEnemies(layout, units, createRng(`${seed}:${event.id}:inimigos`), allies);
