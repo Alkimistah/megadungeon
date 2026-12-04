@@ -26,7 +26,7 @@ export const firePlane = {
     ]
   },
   containSkills: ["Cura", "Guerra", "Intimidação", "Ofício"],
-  columnDamage: { 31: "8d6", 36: "9d6" },
+  columnDamage: { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" },
   phenomena: [
     {
       id: "vento",
@@ -97,15 +97,44 @@ export const firePlane = {
     { title: "Um baú de ferro em brasa", skills: ["Investigação", "Ladinagem"] },
     { title: "Marteladas atrás de uma parede de basalto", skills: ["Percepção", "Ofício"] }
   ],
-  roster: [
-    "salamandra-guerreira",
-    "salamandra-nobre",
-    "dracomante",
-    "uraghian-jovem",
-    "uraghian-adulto",
-    "centopeia-dragao",
-    "ber-baram"
-  ],
+  rosters: {
+    31: [
+      "cao-do-inferno-nd-6",
+      "diabrete-explosivo-nd-5",
+      "pakk-nd-7",
+      "salamandra-plebeia-nd-5",
+      "salamandra-guerreira",
+      "salamandra-nobre",
+      "dracomante",
+      "uraghian-jovem",
+      "uraghian-adulto",
+      "centopeia-dragao",
+      "ber-baram",
+      "mashin-samurai-nd-6",
+      "golem-de-ferro-nd-8",
+      "fenix-nd-9",
+      "gigante-do-fogo-nd-9",
+      "hidra-nd-9"
+    ],
+    41: [
+      "cao-do-inferno-nd-8",
+      "diabrete-explosivo-nd-8",
+      "pakk-nd-9",
+      "salamandra-plebeia-nd-8",
+      "salamandra-guerreira-nd-9",
+      "salamandra-nobre-nd-10",
+      "dracomante-nd-8",
+      "uraghian-jovem-nd-8",
+      "uraghian-adulto-nd-10",
+      "centopeia-dragao-nd-9",
+      "ber-baram-nd-10",
+      "mashin-samurai-nd-8",
+      "golem-de-ferro",
+      "fenix",
+      "gigante-do-fogo",
+      "hidra-nd-11"
+    ]
+  },
   bosses: {
     35: {
       title: "O Cão do Portão",
@@ -133,3 +162,10 @@ export const firePlane = {
     }
   }
 };
+
+export function getFireRoster(floor) {
+  if (!Number.isInteger(floor) || floor < 31 || floor > 50) return [];
+  if (floor <= 40) return [...firePlane.rosters[31]];
+  if (floor <= 45) return firePlane.rosters[41].filter((id) => id !== "gigante-do-fogo");
+  return [...firePlane.rosters[41]];
+}

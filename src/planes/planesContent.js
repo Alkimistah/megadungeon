@@ -91,10 +91,12 @@ export const PRESSURE_LEVELS = [
 
 export const PLANES_TIERS = [
   { floors: [31, 35], challenge: 9, dc: 24, resistDc: 28 },
-  { floors: [36, 40], challenge: 10, dc: 25, resistDc: 30 }
+  { floors: [36, 40], challenge: 10, dc: 25, resistDc: 30 },
+  { floors: [41, 45], challenge: 11, dc: 26, resistDc: 31 },
+  { floors: [46, 50], challenge: 12, dc: 27, resistDc: 33 }
 ];
 
 export function getPlanesTier(floor) {
-  if (!Number.isInteger(floor) || floor >= 41) return null;
+  if (!Number.isInteger(floor)) return null;
   return PLANES_TIERS.find((tier) => floor >= tier.floors[0] && floor <= tier.floors[1]) || null;
 }

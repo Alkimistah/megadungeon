@@ -5,7 +5,7 @@ import { getCreatureById } from "../src/creatureCatalog/index.js";
 import { withCreatureAdded } from "../src/encounterCreatureHealth.js";
 import { pickEncounterGroupComposition } from "../src/encounterGroupComposition.js";
 import { FIRE_BOSS_FLOORS, FIRE_PLACE_NAMES, createFireTacticalMap, getFireLayout, getFireVariation } from "../src/planes/fireMaps.js";
-import { firePlane } from "../src/planes/firePlane.js";
+import { firePlane, getFireRoster } from "../src/planes/firePlane.js";
 import { createRng } from "../src/random.js";
 import { packPlayerScene, toPlayerScene } from "../src/tacticalShare.js";
 
@@ -22,7 +22,7 @@ const APPROVED = [
   [50, "20347d0d05440980"]
 ];
 const BLOCKED = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava"]);
-const catalog = firePlane.roster.map(getCreatureById);
+const catalog = getFireRoster(31).map(getCreatureById);
 
 function creatureItem(creatureId, quantity = 1) {
   return { kind: "creature", creatureId, quantity };
@@ -144,6 +144,40 @@ test("posições válidas em qualquer sorteio", () => {
         assertValidStarts(scene, context);
         const walkable = reachable(scene, party.slice(0, 1));
         for (const enemy of enemies) assert.ok(walkable.has(enemy.y * scene.width + enemy.x), context);
+      }
+    }
+  }
+});
+
+test("posições válidas em qualquer sorteio (41–50, ND 11, 12 e 13, com e sem rio)", () => {
+  for (const [floor, target] of [[41, 11], [44, 12], [47, 12], [49, 13]]) {
+    const floorCatalog = getFireRoster(floor).map(getCreatureById);
+    for (const title of firePlane.places) {
+      for (let i = 0; i < 30; i += 1) {
+        const seed = `41-50:${floor}:${target}:${title}:${i}`;
+        const composition = pickEncounterGroupComposition({
+          catalog: floorCatalog,
+          target,
+          type: null,
+          ecology: null,
+          profileId: "planes-31-50",
+          rng: createRng(seed)
+        });
+        assert.ok(composition, seed);
+        const items = composition.map(({ creature, quantity }) => creatureItem(creature.id, quantity));
+        const event = combatEvent(title, items, `floor-${floor}-combat-1`);
+        for (const river of [false, true]) {
+          const context = `${seed} (rio: ${river})`;
+          const { scene, enemyCount } = createFireTacticalMap(event, { seed, river });
+          const party = scene.pieces.filter(piece => piece.kind === "party");
+          const enemies = scene.pieces.filter(piece => piece.kind === "enemy");
+          assert.equal(party.length, 8, context);
+          assert.equal(enemies.length, items.reduce((n, item) => n + item.quantity, 0), context);
+          assert.equal(enemyCount, enemies.length, context);
+          assertValidStarts(scene, context);
+          const walkable = reachable(scene, party.slice(0, 1));
+          for (const enemy of enemies) assert.ok(walkable.has(enemy.y * scene.width + enemy.x), context);
+        }
       }
     }
   }

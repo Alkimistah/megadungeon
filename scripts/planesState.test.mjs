@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PLANE_DOORS, PRESSURE_LEVELS, PLANES_TIERS, getPlanesTier } from "../src/planes/planesContent.js";
-import { firePlane } from "../src/planes/firePlane.js";
+import { firePlane, getFireRoster } from "../src/planes/firePlane.js";
+import { BOSS_PRESSURE_POWERS, getFedBossCreature } from "../src/planes/fireBoss.js";
 import { createPlanesState, drawDayPhenomena } from "../src/planes/planesState.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
 import { calculateCombatND } from "../src/challenge.js";
-import { withCreatureHealthChange } from "../src/encounterCreatureHealth.js";
+import { withCreatureAdded, withCreatureHealthChange } from "../src/encounterCreatureHealth.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
 import { createFireTacticalMap } from "../src/planes/fireMaps.js";
@@ -92,20 +93,23 @@ test("conteúdo: sensações idênticas à spec, criaturas no catálogo com ND e
   assert.equal(PRESSURE_LEVELS[2].rest, "descanso ruim");
   assert.equal(PRESSURE_LEVELS[4].rest, "sem descanso");
 
-  const expectedCR = {
-    "salamandra-guerreira": 6,
-    "salamandra-nobre": 8,
-    dracomante: 5,
-    "uraghian-jovem": 5,
-    "uraghian-adulto": 8,
-    "centopeia-dragao": 7,
-    "ber-baram": 8
-  };
-  assert.deepEqual([...firePlane.roster].sort(), Object.keys(expectedCR).sort());
-  for (const [id, cr] of Object.entries(expectedCR)) {
+  const expected31 = [
+    "cao-do-inferno-nd-6", "diabrete-explosivo-nd-5", "pakk-nd-7", "salamandra-plebeia-nd-5",
+    "salamandra-guerreira", "salamandra-nobre", "dracomante", "uraghian-jovem",
+    "uraghian-adulto", "centopeia-dragao", "ber-baram", "mashin-samurai-nd-6",
+    "golem-de-ferro-nd-8", "fenix-nd-9", "gigante-do-fogo-nd-9", "hidra-nd-9"
+  ];
+  const expected41 = [
+    "cao-do-inferno-nd-8", "diabrete-explosivo-nd-8", "pakk-nd-9", "salamandra-plebeia-nd-8",
+    "salamandra-guerreira-nd-9", "salamandra-nobre-nd-10", "dracomante-nd-8", "uraghian-jovem-nd-8",
+    "uraghian-adulto-nd-10", "centopeia-dragao-nd-9", "ber-baram-nd-10", "mashin-samurai-nd-8",
+    "golem-de-ferro", "fenix", "gigante-do-fogo", "hidra-nd-11"
+  ];
+  assert.deepEqual([...firePlane.rosters[31]].sort(), [...expected31].sort());
+  assert.deepEqual([...firePlane.rosters[41]].sort(), [...expected41].sort());
+  for (const id of [...expected31, ...expected41]) {
     const creature = getCreatureById(id);
     assert.ok(creature, `criatura ausente: ${id}`);
-    assert.equal(creature.challengeRating, cr);
   }
 
   const boss35 = getCreatureById(firePlane.bosses[35].creatureId);
@@ -117,12 +121,67 @@ test("conteúdo: sensações idênticas à spec, criaturas no catálogo com ND e
 
   assert.equal(getPlanesTier(34).dc, 24);
   assert.equal(getPlanesTier(36).challenge, 10);
-  assert.equal(getPlanesTier(41), null);
-  assert.equal(PLANES_TIERS.length, 2);
+  assert.equal(getPlanesTier(41).challenge, 11);
+  assert.equal(PLANES_TIERS.length, 4);
 });
 
-test("andares: quantidades da tabela", () => {
-  const seenCreatures = new Set();
+test("elenco por andar", () => {
+  const expectedBookND = {
+    "salamandra-guerreira": 6,
+    "salamandra-nobre": 8,
+    dracomante: 5,
+    "uraghian-jovem": 5,
+    "uraghian-adulto": 8,
+    "centopeia-dragao": 7,
+    "ber-baram": 8,
+    "golem-de-ferro": 10,
+    fenix: 10,
+    "gigante-do-fogo": 11
+  };
+  for (let floor = 31; floor <= 50; floor += 1) {
+    const roster = getFireRoster(floor);
+    if (floor <= 40) {
+      assert.equal(roster.length, 16, `andar ${floor}`);
+      assert.deepEqual(roster, firePlane.rosters[31]);
+    } else if (floor <= 45) {
+      assert.equal(roster.length, 15, `andar ${floor}`);
+      assert.equal(roster.includes("gigante-do-fogo"), false, `andar ${floor}`);
+    } else {
+      assert.equal(roster.length, 16, `andar ${floor}`);
+      assert.deepEqual(roster, firePlane.rosters[41]);
+    }
+    for (const id of roster) {
+      const creature = getCreatureById(id);
+      assert.ok(creature, `criatura ausente: ${id}`);
+      const match = /-nd-(\d+)$/.exec(id);
+      const expectedCR = match ? Number(match[1]) : expectedBookND[id];
+      assert.equal(creature.challengeRating, expectedCR, id);
+    }
+  }
+});
+
+test("patamares", () => {
+  assert.equal(getPlanesTier(30), null);
+  assert.equal(getPlanesTier(51), null);
+  assert.deepEqual(PLANES_TIERS.map((t) => t.challenge), [9, 10, 11, 12]);
+  assert.deepEqual(PLANES_TIERS.map((t) => t.dc), [24, 25, 26, 27]);
+  assert.deepEqual(PLANES_TIERS.map((t) => t.resistDc), [28, 30, 31, 33]);
+  assert.deepEqual(firePlane.columnDamage, { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" });
+  for (const [floor, cd, damage] of [
+    [32, 28, "8d6"],
+    [37, 30, "9d6"],
+    [42, 31, "10d6"],
+    [47, 33, "11d6"]
+  ]) {
+    const state = findPhenomenaDay((snap) => hasPhenomenon(snap, "colunas"), { floor, day: 1 });
+    const { text, combatText } = state.getSnapshot().phenomena.find(({ id }) => id === "colunas");
+    assert.match(text, new RegExp(`${damage} de fogo.*CD ${cd}`));
+    assert.match(combatText, new RegExp(`${damage} de fogo.*CD ${cd}`));
+  }
+});
+
+test("andares de 31 a 50", () => {
+  const seenByTier = [[new Set(), new Set()], [new Set(), new Set()], [new Set(), new Set()], [new Set(), new Set()]];
 
   for (let i = 0; i < 200; i += 1) {
     const seed = `SEED-${i}`;
@@ -133,8 +192,9 @@ test("andares: quantidades da tabela", () => {
     const expectedCounts = [4, 4, 5, 6, 1];
     const expectedPressures = [0, 1, 2, 3, 4];
 
-    for (let floor = 31; floor <= 40; floor += 1) {
+    for (let floor = 31; floor <= 50; floor += 1) {
       const step = ((floor - 31) % 5) + 1;
+      const tierIdx = Math.floor((floor - 31) / 5);
       const snap = state.getSnapshot();
       assert.equal(snap.step, step);
       assert.equal(snap.floor, floor);
@@ -175,6 +235,7 @@ test("andares: quantidades da tabela", () => {
         assert.ok(scenes.every((title) => firePlane.challenges.some((scene) => scene.title === title)));
 
         const compositions = new Set();
+        const tierChallenge = getPlanesTier(floor).challenge;
         for (const ev of [...combats, ...optional, ...reserved.map(({ combat }) => combat)]) {
           const comp = ev.node.fixedComposition.creatures;
           const compKey = comp.map((c) => `${c.id}:${c.quantity}`).sort().join(",");
@@ -188,11 +249,11 @@ test("andares: quantidades da tabela", () => {
             challengeRating: getCreatureById(c.id).challengeRating,
             quantity: c.quantity
           })));
-          const expectedNd = (floor <= 35 ? 9 : 10) + Number(Boolean(ev.optional));
+          const expectedNd = tierChallenge + Number(Boolean(ev.optional));
           assert.equal(ev.node.challenge.total, expectedNd);
           assert.equal(nd, expectedNd);
 
-          for (const c of comp) seenCreatures.add(c.id);
+          for (const c of comp) seenByTier[tierIdx][0].add(c.id);
         }
 
         // Resolve tudo para poder descer
@@ -205,17 +266,17 @@ test("andares: quantidades da tabela", () => {
         assert.equal(state.descend(), true);
       } else {
         assert.equal(snap.events[0].kind, "boss");
-        if (floor === 35) {
-          startWith(state, snap.events[0].id, "azul");
-          winStartedEvent(state, snap.events[0]);
-          assert.equal(state.enterPlane("fogo"), true);
-        }
+        startWith(state, snap.events[0].id, "azul");
+        winStartedEvent(state, snap.events[0]);
+        if (floor < 50) assert.equal(state.enterPlane("fogo"), true);
       }
     }
   }
 
-  for (const id of firePlane.roster) {
-    assert.equal(seenCreatures.has(id), true, `criatura não apareceu: ${id}`);
+  for (const [tierIdx, floor] of [[0, 31], [1, 36], [2, 41], [3, 46]]) {
+    for (const id of getFireRoster(floor)) {
+      assert.equal(seenByTier[tierIdx][0].has(id), true, `criatura não apareceu no patamar ${floor}: ${id}`);
+    }
   }
 
   const a = createPlanesState();
@@ -618,7 +679,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
   snap = state.getSnapshot();
   assert.equal(snap.location, "hall");
   assert.equal(snap.floor, 41);
-  assert.equal(state.enterPlane("fogo"), false);
+  assert.equal(state.enterPlane("fogo"), true);
 });
 
 test("salvamento: 11 pontos mantêm snapshot idêntico após JSON roundtrip e permitem próxima ação; estado inválido lança erro", () => {
@@ -739,6 +800,36 @@ test("salvamento: 11 pontos mantêm snapshot idêntico após JSON roundtrip e pe
   assert.equal(s.resolveCombat(id, true), true);
   s = roundtrip(s);
   assert.deepEqual(getEvent(s, id).treasure, { challenge: 9, seed: `tesouro-salvo:${id}:tesouro` });
+
+  // 12. Salão do 41.
+  s = enterFire("salao-41", 40);
+  const boss40 = s.getSnapshot().events[0];
+  startWith(s, boss40.id);
+  assert.equal(s.resolveCombat(boss40.id, true), true);
+  s = roundtrip(s);
+  assert.equal(s.getSnapshot().location, "hall");
+  assert.equal(s.getSnapshot().floor, 41);
+  assert.equal(s.enterPlane("fogo"), true);
+
+  // 13. Chefe do 50 ferido e começado em Extrema.
+  s = enterFire("chefe-50-salvo", 50);
+  const boss50 = s.getSnapshot().events[0];
+  startWith(s, boss50.id);
+  const started50 = getEvent(s, boss50.id);
+  assert.equal(started50.bossPressure, 4);
+  started50.node.resolvedEncounter = withCreatureHealthChange(
+    started50.node.resolvedEncounter,
+    started50.node.resolvedEncounter.items[0],
+    0,
+    80
+  );
+  s = roundtrip(s);
+  const restored50 = getEvent(s, boss50.id);
+  assert.equal(restored50.bossPressure, 4);
+  assert.deepEqual(restored50.bossPowers, BOSS_PRESSURE_POWERS);
+  assert.deepEqual(restored50.node.resolvedEncounter.items[0].unitDamage, { 0: 80 });
+  assert.equal(s.resolveCombat(boss50.id, true), true);
+  assert.equal(s.getSnapshot().floor, 51);
 });
 
 test("fenômenos: quantidade pela pressão, sem repetir e sem rio no chefe", () => {
@@ -790,9 +881,9 @@ test("fenômenos: conter a pressão não muda o dia, e muda a manhã seguinte", 
 });
 
 test("fenômenos: valores do patamar", () => {
-  assert.deepEqual(PLANES_TIERS.map(({ resistDc }) => resistDc), [28, 30]);
-  assert.deepEqual(firePlane.columnDamage, { 31: "8d6", 36: "9d6" });
-  for (const [floor, cd, damage] of [[32, 28, "8d6"], [37, 30, "9d6"]]) {
+  assert.deepEqual(PLANES_TIERS.map(({ resistDc }) => resistDc), [28, 30, 31, 33]);
+  assert.deepEqual(firePlane.columnDamage, { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" });
+  for (const [floor, cd, damage] of [[32, 28, "8d6"], [37, 30, "9d6"], [42, 31, "10d6"], [47, 33, "11d6"]]) {
     const state = findPhenomenaDay((snap) => hasPhenomenon(snap, "colunas"), { floor, day: 1 });
     const { phenomena } = state.getSnapshot();
     const { text, combatText } = phenomena.find(({ id }) => id === "colunas");
@@ -1201,4 +1292,208 @@ test("rio: tesouro guardado é alvo e cena suspeita fechada fica de fora", () =>
   assert.equal(tomorrow.phenomena.length, PRESSURE_LEVELS[tomorrow.pressure].phenomena);
   assert.equal(tomorrow.riverEventId, null);
   assert.ok(tomorrow.events.every(({ river }) => !river));
+});
+
+test("o segundo baú não repete o guarda do primeiro", () => {
+  for (const [floor2, floor4] of [[32, 34], [37, 39], [42, 44], [47, 49]]) {
+    const expectedNd = getPlanesTier(floor4).challenge + 1;
+    for (let i = 0; i < 200; i += 1) {
+      const seed = `bau-unico:${floor2}:${i}`;
+      const state2 = enterFire(seed, floor2);
+      const t2 = state2.getSnapshot().events.find((ev) => ev.optional);
+      const comp2 = t2.node.fixedComposition.creatures;
+      const maxCR = Math.max(...comp2.map((c) => getCreatureById(c.id).challengeRating));
+      const banned = new Set(comp2.filter((c) => getCreatureById(c.id).challengeRating === maxCR).map((c) => c.id));
+
+      winOpenEvents(state2);
+      assert.equal(state2.descend(), true);
+      winOpenEvents(state2);
+
+      const savedAt3 = JSON.parse(JSON.stringify(state2.exportSessionState()));
+      assert.equal(state2.descend(), true);
+      const t4 = state2.getSnapshot().events.find((ev) => ev.optional);
+      const comp4 = t4.node.fixedComposition.creatures;
+      for (const c of comp4) {
+        assert.equal(banned.has(c.id), false, `seed ${seed} andar ${floor4} repetiu ${c.id}`);
+      }
+      const nd4 = calculateCombatND(comp4.map((c) => ({
+        challengeRating: getCreatureById(c.id).challengeRating,
+        quantity: c.quantity
+      })));
+      assert.equal(nd4, expectedNd);
+
+      const restored = createPlanesState();
+      restored.initialize({}, savedAt3);
+      assert.equal(restored.descend(), true);
+      assert.deepEqual(
+        restored.getSnapshot().events.find((ev) => ev.optional).node.fixedComposition,
+        t4.node.fixedComposition
+      );
+    }
+  }
+});
+
+test("chefe do 50: um poder por degrau", () => {
+  const base = getCreatureById("serpentaar-nd-15");
+  const originalSnapshot = JSON.stringify(base);
+  assert.equal(BOSS_PRESSURE_POWERS.length, 4);
+
+  const fed0 = getFedBossCreature(base, 0);
+  assert.equal(fed0, base);
+
+  const fed1 = getFedBossCreature(base, 1);
+  assert.equal(fed1.abilities[0].name, "Alimentado pela pressão");
+  assert.equal(fed1.abilities[0].timing, null);
+  assert.equal(
+    fed1.abilities[0].text,
+    `Pressão Leve no começo da luta. Já contado nesta ficha: ${BOSS_PRESSURE_POWERS[0]}`
+  );
+  assert.equal(fed1.stats.fortitude, 35);
+  assert.equal(fed1.stats.reflex, 27);
+  assert.equal(fed1.stats.will, 20);
+  assert.match(fed1.abilities.find((a) => a.name === "Irromper").text, /quatro esferas/);
+  assert.ok(fed1.abilities.some((a) => a.name === "Resfriamento Forçado"));
+
+  const fed2 = getFedBossCreature(base, 2);
+  assert.equal(
+    fed2.abilities[0].text,
+    `Pressão Moderada no começo da luta. Já contado nesta ficha: ${BOSS_PRESSURE_POWERS.slice(0, 2).join("; ")}`
+  );
+  assert.match(fed2.abilities.find((a) => a.name === "Irromper").text, /seis esferas/);
+  assert.doesNotMatch(fed2.abilities.find((a) => a.name === "Irromper").text, /quatro esferas/);
+  assert.ok(fed2.abilities.some((a) => a.name === "Resfriamento Forçado"));
+
+  const fed3 = getFedBossCreature(base, 3);
+  assert.equal(
+    fed3.abilities[0].text,
+    `Pressão Pesada no começo da luta. Já contado nesta ficha: ${BOSS_PRESSURE_POWERS.slice(0, 3).join("; ")}`
+  );
+  assert.equal(fed3.abilities.some((a) => a.name === "Resfriamento Forçado"), false);
+
+  const fed4 = getFedBossCreature(base, 4);
+  assert.equal(
+    fed4.abilities[0].text,
+    `Pressão Extrema no começo da luta. Já contado nesta ficha: ${BOSS_PRESSURE_POWERS.join("; ")}`
+  );
+  assert.equal(fed4.abilities.some((a) => a.name === "Resfriamento Forçado"), false);
+
+  assert.equal(JSON.stringify(base), originalSnapshot);
+});
+
+test("chefe do 50: a pressão do começo vale", () => {
+  // Review Focus 2: Conter a pressão com a luta do 50 já começada: ficha, cartão e mapa não mudam.
+  const s1 = enterFire("chefe-50-conter-durante", 50);
+  assert.equal(s1.endDay(), true);
+  assert.equal(s1.send(["azul"], "contain"), true);
+  assert.equal(s1.resolveContain("success"), true);
+  assert.equal(s1.getSnapshot().pressure, 3);
+  const beforeStart = getEvent(s1, "floor-50-boss");
+  assert.equal(beforeStart.bossPressure, 3);
+  assert.deepEqual(beforeStart.bossPowers, BOSS_PRESSURE_POWERS.slice(0, 3));
+
+  startWith(s1, "floor-50-boss", "cinza");
+  const started = getEvent(s1, "floor-50-boss");
+  const encounterBeforeContain = JSON.stringify(started.node.resolvedEncounter);
+  const mapBeforeContain = JSON.stringify(createFireTacticalMap(started, { seed: s1.getSnapshot().seed }));
+
+  assert.equal(s1.send(["amarelo"], "contain"), true);
+  assert.equal(s1.resolveContain("critical"), true);
+  assert.equal(s1.getSnapshot().pressure, 1);
+
+  const afterContain = getEvent(s1, "floor-50-boss");
+  assert.equal(afterContain.bossPressure, 3);
+  assert.deepEqual(afterContain.bossPowers, BOSS_PRESSURE_POWERS.slice(0, 3));
+  assert.equal(JSON.stringify(afterContain.node.resolvedEncounter), encounterBeforeContain);
+  assert.equal(JSON.stringify(createFireTacticalMap(afterContain, { seed: s1.getSnapshot().seed })), mapBeforeContain);
+
+  // Review Focus 1: Perder para o chefe do 50, conter a pressão e voltar no mesmo dia:
+  // os poderes mudam, e os PV dele continuam feridos.
+  afterContain.node.resolvedEncounter = withCreatureHealthChange(
+    afterContain.node.resolvedEncounter,
+    afterContain.node.resolvedEncounter.items[0],
+    0,
+    100
+  );
+  afterContain.node.resolvedEncounter = withCreatureAdded(
+    afterContain.node.resolvedEncounter,
+    afterContain.node.resolvedEncounter.items[0]
+  );
+  assert.equal(s1.resolveCombat("floor-50-boss", false), true);
+  const reopened = getEvent(s1, "floor-50-boss");
+  assert.equal(reopened.bossPressure, 1);
+  assert.deepEqual(reopened.bossPowers, BOSS_PRESSURE_POWERS.slice(0, 1));
+
+  startWith(s1, "floor-50-boss", "preto");
+  const retried = getEvent(s1, "floor-50-boss");
+  assert.equal(retried.bossPressure, 1);
+  assert.deepEqual(retried.bossPowers, BOSS_PRESSURE_POWERS.slice(0, 1));
+  assert.deepEqual(retried.node.resolvedEncounter.items[0].unitDamage, { 0: 100 });
+  assert.equal(retried.node.resolvedEncounter.items[0].addedQuantity, 1);
+  assert.equal(retried.node.resolvedEncounter.items[0].quantity, 2);
+  assert.equal(retried.node.resolvedEncounter.items[0].creatureData.stats.fortitude, 35);
+  assert.ok(retried.node.resolvedEncounter.items[0].creatureData.abilities.some((a) => a.name === "Resfriamento Forçado"));
+
+  // Mesma pressão -> o encontro é o mesmo objeto
+  assert.equal(s1.resolveCombat("floor-50-boss", false), true);
+  const sameObjBefore = getEvent(s1, "floor-50-boss").node.resolvedEncounter;
+  startWith(s1, "floor-50-boss", "verde");
+  assert.equal(getEvent(s1, "floor-50-boss").node.resolvedEncounter, sameObjBefore);
+
+  // Perder em Extrema e voltar em Pesada tira as Salamandras
+  const s2 = enterFire("chefe-50-extrema", 50);
+  assert.equal(s2.endDay(), true);
+  assert.equal(s2.getSnapshot().pressure, 4);
+  startWith(s2, "floor-50-boss", "azul");
+  const extStarted = getEvent(s2, "floor-50-boss");
+  assert.equal(extStarted.node.resolvedEncounter.items.length, 2);
+  assert.equal(extStarted.node.resolvedEncounter.items[1].creatureId, "salamandra-guerreira-nd-9");
+  assert.equal(extStarted.node.resolvedEncounter.items[1].quantity, 2);
+  assert.equal(extStarted.node.challenge.total, 15);
+  assert.equal(s2.resolveCombat("floor-50-boss", false), true);
+  assert.equal(s2.send(["cinza"], "contain"), true);
+  assert.equal(s2.resolveContain("success"), true);
+  assert.equal(s2.getSnapshot().pressure, 3);
+  startWith(s2, "floor-50-boss", "amarelo");
+  const pesStarted = getEvent(s2, "floor-50-boss");
+  assert.equal(pesStarted.node.resolvedEncounter.items.length, 1);
+  assert.equal(pesStarted.node.resolvedEncounter.items[0].creatureId, "serpentaar-nd-15");
+
+  // Pressão 0 -> bossPowers [] e ficha sem Alimentado pela pressão
+  assert.equal(s2.resolveCombat("floor-50-boss", false), true);
+  assert.equal(s2.send(["preto"], "contain"), true);
+  assert.equal(s2.resolveContain("critical"), true);
+  assert.equal(s2.send(["verde"], "contain"), true);
+  assert.equal(s2.resolveContain("success"), true);
+  assert.equal(s2.getSnapshot().pressure, 0);
+  const open0 = getEvent(s2, "floor-50-boss");
+  assert.equal(open0.bossPressure, 0);
+  assert.deepEqual(open0.bossPowers, []);
+  startWith(s2, "floor-50-boss", "vermelho");
+  const started0 = getEvent(s2, "floor-50-boss");
+  assert.equal(started0.node.resolvedEncounter.items[0].creatureData.abilities[0].name, "Aura de Calor");
+});
+
+test("chefe do 45: sem bossPressure nem bossPowers", () => {
+  const s = enterFire("chefe-45", 45);
+  assert.equal(s.endDay(), true);
+  const boss45 = getEvent(s, "floor-45-boss");
+  assert.equal("bossPressure" in boss45, false);
+  assert.equal("bossPowers" in boss45, false);
+  startWith(s, "floor-45-boss", "azul");
+  const started45 = getEvent(s, "floor-45-boss");
+  assert.equal("bossPressure" in started45, false);
+  assert.equal("bossPowers" in started45, false);
+});
+
+test("fim do 50", () => {
+  const s = enterFire("fim-50", 50);
+  assert.equal(s.endDay(), true);
+  startWith(s, "floor-50-boss", "azul");
+  assert.equal(s.resolveCombat("floor-50-boss", true), true);
+  const snap = s.getSnapshot();
+  assert.equal(snap.location, "hall");
+  assert.equal(snap.floor, 51);
+  for (const door of PLANE_DOORS) {
+    assert.equal(s.enterPlane(door.id), false);
+  }
 });

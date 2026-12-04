@@ -3,7 +3,8 @@ import { getEncounterForSave } from "../encounterCreatureHealth.js";
 import { pickEncounterGroupComposition } from "../encounterGroupComposition.js";
 import { resolveNodeEncounter } from "../encounterResolver.js";
 import { createRng, pick, randomInt } from "../random.js";
-import { firePlane } from "./firePlane.js";
+import { firePlane, getFireRoster } from "./firePlane.js";
+import { BOSS_PRESSURE_POWERS, getFedBossCreature } from "./fireBoss.js";
 import { CHARACTER_IDS, getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
 
 const STATE_VERSION = 2;
@@ -128,7 +129,7 @@ function createFloorEvents(seed, floor, plane) {
 
   const places = shuffle(rng, plane.places);
   const scenes = shuffle(rng, plane.challenges);
-  const catalog = plane.roster.map((id) => getCreatureById(id)).filter(Boolean);
+  const catalog = getFireRoster(floor).map((id) => getCreatureById(id)).filter(Boolean);
   const usedCompositions = new Set();
 
   const events = [];
@@ -172,11 +173,23 @@ function createFloorEvents(seed, floor, plane) {
 
   const ordered = shuffle(rng, events);
   if (step === 2 || step === 4) {
+    let treasureCatalog = catalog;
+    if (step === 4) {
+      const prevTreasure = createFloorEvents(seed, floor - 2, plane).find((ev) => ev.optional);
+      if (prevTreasure) {
+        const prevCreatures = prevTreasure.node.fixedComposition.creatures;
+        const maxCR = Math.max(...prevCreatures.map((c) => getCreatureById(c.id).challengeRating));
+        const excludedIds = new Set(
+          prevCreatures.filter((c) => getCreatureById(c.id).challengeRating === maxCR).map((c) => c.id)
+        );
+        treasureCatalog = catalog.filter((c) => !excludedIds.has(c.id));
+      }
+    }
     const id = `floor-${floor}-treasure-1`;
     const treasureRng = createRng(`${seed}:${id}:guardiao`);
     ordered.push({
       id, kind: "combat", status: "open", optional: true, sent: [],
-      ...buildCombat(`${floor}-${id}`, places[numCombats + numSuspicious], tier.challenge + 1, catalog, treasureRng, usedCompositions)
+      ...buildCombat(`${floor}-${id}`, places[numCombats + numSuspicious], tier.challenge + 1, treasureCatalog, treasureRng, usedCompositions)
     });
   }
   return ordered;
@@ -261,6 +274,7 @@ function validateSavedState(saved) {
     if (!ev || typeof ev.id !== "string" || !["combat", "challenge", "boss", "suspicious"].includes(ev.kind)) return false;
     if (!["open", "started", "done"].includes(ev.status) || !Array.isArray(ev.sent)) return false;
     if (ev.optional !== undefined && (ev.optional !== true || ev.kind !== "combat")) return false;
+    if (ev.bossPressure !== undefined && (ev.kind !== "boss" || !Number.isInteger(ev.bossPressure) || ev.bossPressure < 0 || ev.bossPressure > 4)) return false;
     if (ev.revealed && (!SUSPICIOUS_OUTCOMES.includes(ev.revealed.outcome)
       || typeof ev.revealed.scene !== "string" || typeof ev.revealed.passed !== "boolean")) return false;
     if (ev.revealed) {
@@ -432,6 +446,11 @@ export function createPlanesState() {
         };
         if (ev.kind === "combat" || ev.kind === "boss") {
           base.node = ev.node;
+          if (ev.id === "floor-50-boss") {
+            const bossPressure = ev.status === "started" ? ev.bossPressure : state.pressure;
+            base.bossPressure = bossPressure;
+            base.bossPowers = BOSS_PRESSURE_POWERS.slice(0, bossPressure);
+          }
         } else if (ev.kind === "challenge" && ev.status === "started" && ev.progress) {
           base.challenge = {
             progress: {
@@ -579,10 +598,53 @@ export function createPlanesState() {
     ev.status = "started";
 
     if (ev.kind === "combat" || ev.kind === "boss") {
-      resolveNodeEncounter(ev.node, {
-        mapSeed: state.seed,
-        profile: { id: "planes-31-50" }
-      });
+      if (ev.id === "floor-50-boss") {
+        const baseCreatureId = firePlane.bosses[50].creatureId;
+        const buildComposition = (pressure) => (pressure === 4
+          ? [{ id: baseCreatureId, quantity: 1 }, { id: "salamandra-guerreira-nd-9", quantity: 2 }]
+          : [{ id: baseCreatureId, quantity: 1 }]);
+
+        if (!ev.node.resolvedEncounter) {
+          ev.bossPressure = state.pressure;
+          ev.node.fixedComposition.creatures = buildComposition(ev.bossPressure);
+          resolveNodeEncounter(ev.node, {
+            mapSeed: state.seed,
+            profile: { id: "planes-31-50" }
+          });
+          ev.node.resolvedEncounter.items[0].creatureData = getFedBossCreature(
+            getCreatureById(baseCreatureId),
+            ev.bossPressure
+          );
+        } else if (ev.bossPressure !== state.pressure) {
+          const oldBossItem = ev.node.resolvedEncounter.items[0];
+          ev.bossPressure = state.pressure;
+          delete ev.node.resolvedEncounter;
+          ev.node.fixedComposition.creatures = buildComposition(ev.bossPressure);
+          resolveNodeEncounter(ev.node, {
+            mapSeed: state.seed,
+            profile: { id: "planes-31-50" }
+          });
+          const newBossItem = ev.node.resolvedEncounter.items[0];
+          newBossItem.creatureData = getFedBossCreature(
+            getCreatureById(baseCreatureId),
+            ev.bossPressure
+          );
+          if (oldBossItem?.unitDamage) {
+            newBossItem.unitDamage = cloneJson(oldBossItem.unitDamage);
+            ev.node.resolvedEncounter.temporaryAdjustments = true;
+          }
+          if (oldBossItem?.addedQuantity) {
+            newBossItem.addedQuantity = oldBossItem.addedQuantity;
+            newBossItem.quantity += oldBossItem.addedQuantity;
+            ev.node.resolvedEncounter.temporaryAdjustments = true;
+          }
+        }
+      } else {
+        resolveNodeEncounter(ev.node, {
+          mapSeed: state.seed,
+          profile: { id: "planes-31-50" }
+        });
+      }
       if (!state.firstCombatStarted) {
         state.firstCombatStarted = true;
         state.combatPhenomenaEventId = ev.id;
