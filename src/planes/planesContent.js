@@ -82,16 +82,16 @@ export const PLANE_DOORS = [
 ];
 
 export const PRESSURE_LEVELS = [
-  { name: "Nula", rest: "descanso normal" },
-  { name: "Leve", rest: "descanso normal" },
-  { name: "Moderada", rest: "descanso ruim" },
-  { name: "Pesada", rest: "descanso ruim" },
-  { name: "Extrema", rest: "sem descanso" }
+  { name: "Nula", rest: "descanso normal", phenomena: 0 },
+  { name: "Leve", rest: "descanso normal", phenomena: 1 },
+  { name: "Moderada", rest: "descanso ruim", phenomena: 1 },
+  { name: "Pesada", rest: "descanso ruim", phenomena: 2 },
+  { name: "Extrema", rest: "sem descanso", phenomena: 3 }
 ];
 
 export const PLANES_TIERS = [
-  { floors: [31, 35], challenge: 9, dc: 24 },
-  { floors: [36, 40], challenge: 10, dc: 25 }
+  { floors: [31, 35], challenge: 9, dc: 24, resistDc: 28 },
+  { floors: [36, 40], challenge: 10, dc: 25, resistDc: 30 }
 ];
 
 export function getPlanesTier(floor) {

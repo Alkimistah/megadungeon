@@ -4,10 +4,11 @@ import { pickEncounterGroupComposition } from "../encounterGroupComposition.js";
 import { resolveNodeEncounter } from "../encounterResolver.js";
 import { createRng, pick, randomInt } from "../random.js";
 import { firePlane } from "./firePlane.js";
-import { CHARACTER_IDS, getPlanesTier, PLANE_DOORS } from "./planesContent.js";
+import { CHARACTER_IDS, getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
 
-const STATE_VERSION = 1;
+const STATE_VERSION = 2;
 const FLOOR_EVENT_COUNTS = [4, 4, 5, 6, 1];
+const RIVER_SKILLS = ["Acrobacia", "Atletismo"];
 const CONTAIN_DELTAS = {
   critical: -2,
   success: -1,
@@ -161,30 +162,50 @@ function drawContainSkill(seed, floor, attempt, previousSkill, plane) {
   return pick(rng, candidates);
 }
 
+function isRiverTarget(event) {
+  return event.kind === "combat" || event.kind === "challenge";
+}
+
+export function drawDayPhenomena({ seed, floor, dayOnFloor, pressure, events }, plane) {
+  const rng = createRng(`${seed}:fenomenos:${floor}:${dayOnFloor}`);
+  const targets = Object.hasOwn(plane.bosses, floor)
+    ? []
+    : events.filter((ev) => ev.status === "open" && isRiverTarget(ev));
+  const candidates = plane.phenomena.filter(({ id }) => id !== "rio" || targets.length > 0);
+  const tier = getPlanesTier(floor);
+  const format = (text) => text.replaceAll("{cd}", tier.resistDc)
+    .replaceAll("{colunas}", plane.columnDamage[tier.floors[0]]);
+  const phenomena = shuffle(rng, candidates).slice(0, PRESSURE_LEVELS[pressure].phenomena)
+    .map(({ id, name, when, text, combatText }) => ({
+      id, name, when, text: format(text),
+      ...(combatText ? { combatText: format(combatText) } : {})
+    }));
+  const riverEventId = phenomena.some(({ id }) => id === "rio") ? pick(rng, targets).id : null;
+  return { phenomena, riverEventId };
+}
+
 function recomputeChallengeProgress(progress) {
-  const baseRows = progress.rows.slice(0, 3);
+  const { needed } = progress;
+  const baseRows = progress.rows.slice(0, needed);
   const baseMarked = baseRows.every((row) => row.mark !== null);
   const baseFailures = baseRows.filter((row) => row.mark === "failure");
 
   let rows = baseRows.map((row) => ({ ...row }));
 
   if (baseMarked && baseFailures.length === 1) {
-    const retrySkill = baseFailures[0].skill;
-    const existingFourth = progress.rows[3];
-    rows.push(
-      existingFourth && existingFourth.skill === retrySkill
-        ? { ...existingFourth }
-        : { skill: retrySkill, mark: null }
-    );
+    const failed = baseFailures[0];
+    const retry = progress.rows[needed];
+    const mark = retry && retry.skill === failed.skill && retry.river === failed.river ? retry.mark : null;
+    rows.push({ ...failed, mark });
   }
 
   const successes = rows.filter((row) => row.mark === "success").length;
   const failures = rows.filter((row) => row.mark === "failure").length;
   let outcome = null;
-  if (successes >= 3) outcome = "won";
+  if (successes >= needed) outcome = "won";
   else if (failures >= 2) outcome = "lost";
 
-  return { rows, successes, failures, outcome };
+  return { rows, needed, successes, failures, outcome };
 }
 
 function validateSavedState(saved) {
@@ -198,6 +219,8 @@ function validateSavedState(saved) {
   if (!Number.isInteger(saved.expeditionDays) || saved.expeditionDays < 1) return false;
   if (!Array.isArray(saved.characters) || saved.characters.length < 1 || saved.characters.length > 8) return false;
   if (!Array.isArray(saved.events)) return false;
+  if (!Array.isArray(saved.phenomena) || saved.phenomena.length > 3) return false;
+  if (typeof saved.firstCombatStarted !== "boolean") return false;
 
   for (const char of saved.characters) {
     if (!char || !CHARACTER_IDS.includes(char.id)) return false;
@@ -207,8 +230,33 @@ function validateSavedState(saved) {
   for (const ev of saved.events) {
     if (!ev || typeof ev.id !== "string" || !["combat", "challenge", "boss"].includes(ev.kind)) return false;
     if (!["open", "started", "done"].includes(ev.status) || !Array.isArray(ev.sent)) return false;
+    if (ev.kind !== "challenge") continue;
+    if (ev.progress === null && ev.status !== "started") continue;
+    const progress = ev.progress;
+    if (!progress || ![3, 4].includes(progress.needed) || !Array.isArray(progress.rows)) return false;
+    if (progress.rows.length < progress.needed || progress.rows.length > progress.needed + 1) return false;
+    for (const [index, row] of progress.rows.entries()) {
+      if (!row || typeof row.skill !== "string" || ![null, "success", "failure"].includes(row.mark)) return false;
+      if (row.river !== undefined && (row.river !== true || !RIVER_SKILLS.includes(row.skill))) return false;
+      if (index < progress.needed && (row.river === true) !== (index === 3)) return false;
+    }
+    if (ev.status === "started" && (progress.needed === 4) !== (saved.riverEventId === ev.id)) return false;
   }
 
+  const seen = new Set();
+  for (const phenomenon of saved.phenomena) {
+    const source = firePlane.phenomena.find(({ id }) => id === phenomenon?.id);
+    if (!source || seen.has(source.id) || typeof phenomenon.text !== "string") return false;
+    if (phenomenon.name !== source.name || phenomenon.when !== source.when) return false;
+    if (source.combatText ? typeof phenomenon.combatText !== "string" : phenomenon.combatText !== undefined) return false;
+    seen.add(source.id);
+  }
+  if (seen.has("rio") !== (saved.riverEventId !== null)) return false;
+  if (saved.riverEventId !== null && !saved.events.some((ev) => ev.id === saved.riverEventId && isRiverTarget(ev))) return false;
+  if (saved.combatPhenomenaEventId !== null && (!saved.firstCombatStarted || !saved.events.some((ev) =>
+    ev.id === saved.combatPhenomenaEventId && ev.status === "started" && (ev.kind === "combat" || ev.kind === "boss")
+  ))) return false;
+  if (saved.location === "hall" && (seen.size > 0 || saved.firstCombatStarted)) return false;
   return true;
 }
 
@@ -247,6 +295,11 @@ export function createPlanesState() {
 
   function initialize({ seed, partySize = 6 } = {}, saved = null) {
     if (saved !== null && saved !== undefined) {
+      if (saved.version === 1) {
+        const error = new Error("A sessão dos Planos Elementais é de uma versão antiga.");
+        error.code = "PLANES_OLD_SESSION";
+        throw error;
+      }
       if (!validateSavedState(saved)) {
         throw new Error("Formato de estado salvo dos Planos Elementais desconhecido.");
       }
@@ -271,10 +324,22 @@ export function createPlanesState() {
         target: null
       })),
       events: [],
+      phenomena: [],
+      riverEventId: null,
+      firstCombatStarted: false,
+      combatPhenomenaEventId: null,
       containSkill: null,
       containAttempt: 0,
       containSent: null
     };
+  }
+
+  function startPhenomenaDay(plane) {
+    const { phenomena, riverEventId } = drawDayPhenomena(state, plane);
+    state.phenomena = phenomena;
+    state.riverEventId = riverEventId;
+    state.firstCombatStarted = false;
+    state.combatPhenomenaEventId = null;
   }
 
   function getSnapshot() {
@@ -283,6 +348,7 @@ export function createPlanesState() {
     const canDescend = state.location === "floor" && state.step < 5 && remaining === 0;
 
     return {
+      seed: state.seed,
       location: state.location,
       planeId: state.planeId,
       floor: state.floor,
@@ -290,6 +356,8 @@ export function createPlanesState() {
       pressure: state.pressure,
       dayOnFloor: state.dayOnFloor,
       expeditionDays: state.expeditionDays,
+      phenomena: state.phenomena.map((phenomenon) => ({ ...phenomenon })),
+      riverEventId: state.riverEventId,
       characters: state.characters.map((c) => ({ ...c })),
       events: state.events.map((ev) => {
         const base = {
@@ -298,7 +366,11 @@ export function createPlanesState() {
           title: ev.title,
           text: ev.text,
           status: ev.status,
-          sent: [...ev.sent]
+          sent: [...ev.sent],
+          river: ev.id === state.riverEventId,
+          combatPhenomena: ev.id === state.combatPhenomenaEventId
+            ? state.phenomena.filter(({ combatText }) => combatText).map(({ id }) => id)
+            : []
         };
         if (ev.kind === "combat" || ev.kind === "boss") {
           base.node = ev.node;
@@ -306,6 +378,7 @@ export function createPlanesState() {
           base.challenge = {
             progress: {
               rows: ev.progress.rows.map((r) => ({ ...r })),
+              needed: ev.progress.needed,
               successes: ev.progress.successes,
               failures: ev.progress.failures,
               outcome: ev.progress.outcome
@@ -368,6 +441,7 @@ export function createPlanesState() {
     state.containSent = null;
     state.containSkill = drawContainSkill(state.seed, state.floor, 0, null, plane);
     state.events = createFloorEvents(state.seed, state.floor, plane);
+    startPhenomenaDay(plane);
 
     for (const char of state.characters) {
       char.status = "free";
@@ -445,13 +519,21 @@ export function createPlanesState() {
         mapSeed: state.seed,
         profile: { id: "planes-31-50" }
       });
+      if (!state.firstCombatStarted) {
+        state.firstCombatStarted = true;
+        state.combatPhenomenaEventId = ev.id;
+      }
     } else if (ev.kind === "challenge") {
       ev.attempt = (ev.attempt || 0) + 1;
       const rng = createRng(`${state.seed}:${ev.id}:testes:${ev.attempt}`);
       const selected = shuffle(rng, ev.skillsPool).slice(0, 3);
-      ev.progress = recomputeChallengeProgress({
-        rows: selected.map((skill) => ({ skill, mark: null }))
-      });
+      const rows = selected.map((skill) => ({ skill, mark: null }));
+      if (ev.id === state.riverEventId) {
+        const available = RIVER_SKILLS.filter((skill) => !selected.includes(skill));
+        const riverRng = createRng(`${state.seed}:${ev.id}:rio:${ev.attempt}`);
+        rows.push({ skill: pick(riverRng, available.length ? available : RIVER_SKILLS), mark: null, river: true });
+      }
+      ev.progress = recomputeChallengeProgress({ rows, needed: rows.length });
     }
 
     return true;
@@ -462,6 +544,7 @@ export function createPlanesState() {
     const ev = findEvent(eventId);
     if (!ev || (ev.kind !== "combat" && ev.kind !== "boss") || ev.status !== "started") return false;
 
+    if (state.combatPhenomenaEventId === ev.id) state.combatPhenomenaEventId = null;
     if (won && ev.kind === "boss") {
       state.location = "hall";
       state.planeId = null;
@@ -471,6 +554,9 @@ export function createPlanesState() {
       state.dayOnFloor = 1;
       state.expeditionDays += 1;
       state.events = [];
+      state.phenomena = [];
+      state.riverEventId = null;
+      state.firstCombatStarted = false;
       state.containSkill = null;
       state.containAttempt = 0;
       state.containSent = null;
@@ -578,6 +664,7 @@ export function createPlanesState() {
     state.pressure = Math.min(4, state.pressure + 1);
     state.dayOnFloor += 1;
     state.expeditionDays += 1;
+    startPhenomenaDay(getPlaneById(state.planeId));
     return true;
   }
 
@@ -603,6 +690,7 @@ export function createPlanesState() {
 
     state.containSkill = drawContainSkill(state.seed, state.floor, 0, null, plane);
     state.events = createFloorEvents(state.seed, state.floor, plane);
+    startPhenomenaDay(plane);
     return true;
   }
 

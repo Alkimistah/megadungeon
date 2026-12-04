@@ -26,6 +26,47 @@ export const firePlane = {
     ]
   },
   containSkills: ["Cura", "Guerra", "Intimidação", "Ofício"],
+  columnDamage: { 31: "8d6", 36: "9d6" },
+  phenomena: [
+    {
+      id: "vento",
+      name: "Vento abrasador",
+      when: "De manhã e ao chegar",
+      text: "Cada personagem sofre 4d6 de corte e 4d6 de fogo e fica fatigado. Fortitude CD {cd} reduz à metade e evita a condição."
+    },
+    {
+      id: "rio",
+      name: "Rio de lava",
+      when: "O dia todo, em um evento",
+      text: "Num combate, lava rasa corta o mapa de ponta a ponta: terreno difícil e 2d6 de fogo por rodada em quem estiver nela. Num desafio, há um teste a mais, de Acrobacia ou Atletismo, e são 4 sucessos antes de 2 falhas."
+    },
+    {
+      id: "colunas",
+      name: "Colunas de chamas",
+      when: "No primeiro combate",
+      text: "Iniciativa 1d20+10. Nas 3 primeiras rodadas, o chão brilha sob dois personagens. Na vez das colunas, {colunas} de fogo num raio de 3m. Reflexos CD {cd} reduz à metade.",
+      combatText: "As colunas entram na iniciativa, com 1d20+10. Nas 3 primeiras rodadas, assim que a rodada começa, o chão brilha sob dois personagens sorteados. Quem agir antes das colunas pode sair. Na vez delas, o fogo sobe num raio de 3m em cada ponto: {colunas} de fogo, e Reflexos CD {cd} reduz à metade."
+    },
+    {
+      id: "fumaca",
+      name: "Fumaça densa",
+      when: "No primeiro combate",
+      text: "Camuflagem leve para todos. No início do turno, cada personagem testa Fortitude, CD 10 +1 por teste anterior. Quem falhar perde o turno tossindo.",
+      combatText: "Camuflagem leve para todos. No início do turno, cada personagem testa Fortitude, CD 10 +1 por teste anterior. Quem falhar perde o turno tossindo. As criaturas do plano não tossem."
+    },
+    {
+      id: "calor",
+      name: "Calor extremo",
+      when: "À noite, depois do descanso",
+      text: "3d6 de fogo que só podem ser curados fora do plano. Fortitude CD {cd} evita."
+    },
+    {
+      id: "tregua",
+      name: "Trégua das chamas",
+      when: "O dia todo",
+      text: "O fogo baixa por um momento. Nada acontece."
+    }
+  ],
   places: [
     "Pátio das cinzas",
     "Ninho na rocha quente",

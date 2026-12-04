@@ -2,12 +2,60 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PLANE_DOORS, PRESSURE_LEVELS, PLANES_TIERS, getPlanesTier } from "../src/planes/planesContent.js";
 import { firePlane } from "../src/planes/firePlane.js";
-import { createPlanesState } from "../src/planes/planesState.js";
+import { createPlanesState, drawDayPhenomena } from "../src/planes/planesState.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { withCreatureHealthChange } from "../src/encounterCreatureHealth.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
+
+function getEvent(state, id) {
+  return state.getSnapshot().events.find((event) => event.id === id);
+}
+
+function winChallenge(state, id) {
+  const { rows } = getEvent(state, id).challenge.progress;
+  for (const index of rows.keys()) {
+    assert.equal(state.setChallengeMark(id, index, "success"), true);
+  }
+  assert.equal(state.finishChallenge(id), true);
+}
+
+function winOpenEvents(state) {
+  for (const { id, kind } of state.getSnapshot().events.filter((event) => event.status === "open")) {
+    const character = state.getSnapshot().characters.find(({ status }) => status === "free");
+    if (!character) assert.equal(state.endDay(), true);
+    assert.equal(state.send([character?.id ?? "azul"], id), true);
+    assert.equal(state.startEvent(id), true);
+    if (kind === "challenge") winChallenge(state, id);
+    else assert.equal(state.resolveCombat(id, true), true);
+  }
+}
+
+function enterFire(seed, floor = 31) {
+  const state = createPlanesState();
+  state.initialize({ seed, partySize: 8 });
+  assert.equal(state.enterPlane("fogo"), true);
+  while (state.getSnapshot().floor < floor) {
+    winOpenEvents(state);
+    if (state.getSnapshot().location === "hall") assert.equal(state.enterPlane("fogo"), true);
+    else assert.equal(state.descend(), true);
+  }
+  return state;
+}
+
+function findPhenomenaDay(predicate, { floor = 31, day = 2 } = {}) {
+  for (let i = 0; i < 200; i += 1) {
+    const state = enterFire(`fenômenos:${i}`, floor);
+    while (state.getSnapshot().dayOnFloor < day) assert.equal(state.endDay(), true);
+    if (predicate(state.getSnapshot(), state)) return state;
+  }
+  assert.fail(`Nenhuma seed encontrada para o andar ${floor}, dia ${day}.`);
+}
+
+function hasPhenomenon(snapshot, id) {
+  return snapshot.phenomena.some((phenomenon) => phenomenon.id === id);
+}
 
 test("conteúdo: sensações idênticas à spec, criaturas no catálogo com ND esperado e patamares", () => {
   const expectedSensations = {
@@ -115,10 +163,7 @@ test("andares (200 seeds): quantidades, pressão, desafios, sem repetição, ND 
           if (ev.kind === "combat") {
             assert.equal(state.resolveCombat(ev.id, true), true);
           } else {
-            assert.equal(state.setChallengeMark(ev.id, 0, "success"), true);
-            assert.equal(state.setChallengeMark(ev.id, 1, "success"), true);
-            assert.equal(state.setChallengeMark(ev.id, 2, "success"), true);
-            assert.equal(state.finishChallenge(ev.id), true);
+            winChallenge(state, ev.id);
           }
           assert.equal(state.endDay(), true);
         }
@@ -174,12 +219,7 @@ test("mapa: 60 combates e os dois chefes têm uma peça por inimigo e não sobre
         bossState.send(["azul"], ev.id);
         bossState.startEvent(ev.id);
         if (ev.kind === "combat") bossState.resolveCombat(ev.id, true);
-        else {
-          bossState.setChallengeMark(ev.id, 0, "success");
-          bossState.setChallengeMark(ev.id, 1, "success");
-          bossState.setChallengeMark(ev.id, 2, "success");
-          bossState.finishChallenge(ev.id);
-        }
+        else winChallenge(bossState, ev.id);
         bossState.endDay();
       }
       bossState.descend();
@@ -403,12 +443,7 @@ test("conter: quatro efeitos, limites 0 e 4, troca de perícia e funcionamento n
       state.send(["azul"], ev.id);
       state.startEvent(ev.id);
       if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-      else {
-        state.setChallengeMark(ev.id, 0, "success");
-        state.setChallengeMark(ev.id, 1, "success");
-        state.setChallengeMark(ev.id, 2, "success");
-        state.finishChallenge(ev.id);
-      }
+      else winChallenge(state, ev.id);
       state.endDay();
     }
     state.descend();
@@ -491,12 +526,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
     state.send([ids[idx]], ev.id);
     state.startEvent(ev.id);
     if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-    else {
-      state.setChallengeMark(ev.id, 0, "success");
-      state.setChallengeMark(ev.id, 1, "success");
-      state.setChallengeMark(ev.id, 2, "success");
-      state.finishChallenge(ev.id);
-    }
+    else winChallenge(state, ev.id);
   });
   state.send(["verde"], "contain");
   assert.equal(state.descend(), true);
@@ -513,12 +543,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
       state.send(["azul"], ev.id);
       state.startEvent(ev.id);
       if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-      else {
-        state.setChallengeMark(ev.id, 0, "success");
-        state.setChallengeMark(ev.id, 1, "success");
-        state.setChallengeMark(ev.id, 2, "success");
-        state.finishChallenge(ev.id);
-      }
+      else winChallenge(state, ev.id);
       state.endDay();
     }
     state.descend();
@@ -544,12 +569,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
       state.send(["azul"], ev.id);
       state.startEvent(ev.id);
       if (ev.kind === "combat") state.resolveCombat(ev.id, true);
-      else {
-        state.setChallengeMark(ev.id, 0, "success");
-        state.setChallengeMark(ev.id, 1, "success");
-        state.setChallengeMark(ev.id, 2, "success");
-        state.finishChallenge(ev.id);
-      }
+      else winChallenge(state, ev.id);
       state.endDay();
     }
     state.descend();
@@ -566,7 +586,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
   assert.equal(state.enterPlane("fogo"), false);
 });
 
-test("salvamento: 7 pontos mantêm snapshot idêntico após JSON roundtrip e permitem próxima ação; estado inválido lança erro", () => {
+test("salvamento: 8 pontos mantêm snapshot idêntico após JSON roundtrip e permitem próxima ação; estado inválido lança erro", () => {
   const roundtrip = (state) => {
     const raw = JSON.parse(JSON.stringify(state.exportSessionState()));
     const restored = createPlanesState();
@@ -626,12 +646,7 @@ test("salvamento: 7 pontos mantêm snapshot idêntico após JSON roundtrip e per
     s.send(["azul"], ev.id);
     s.startEvent(ev.id);
     if (ev.kind === "combat") s.resolveCombat(ev.id, true);
-    else {
-      s.setChallengeMark(ev.id, 0, "success");
-      s.setChallengeMark(ev.id, 1, "success");
-      s.setChallengeMark(ev.id, 2, "success");
-      s.finishChallenge(ev.id);
-    }
+    else winChallenge(s, ev.id);
     s.endDay();
   }
   s = roundtrip(s);
@@ -643,12 +658,7 @@ test("salvamento: 7 pontos mantêm snapshot idêntico após JSON roundtrip e per
       s.send(["azul"], ev.id);
       s.startEvent(ev.id);
       if (ev.kind === "combat") s.resolveCombat(ev.id, true);
-      else {
-        s.setChallengeMark(ev.id, 0, "success");
-        s.setChallengeMark(ev.id, 1, "success");
-        s.setChallengeMark(ev.id, 2, "success");
-        s.finishChallenge(ev.id);
-      }
+      else winChallenge(s, ev.id);
       s.endDay();
     }
     s.descend();
@@ -660,4 +670,216 @@ test("salvamento: 7 pontos mantêm snapshot idêntico após JSON roundtrip e per
   s = roundtrip(s);
   assert.equal(s.getSnapshot().floor, 36);
   assert.equal(s.enterPlane("fogo"), true);
+
+  // 8. Desafio com rio já começado
+  s = findPhenomenaDay(({ events }) => events.some((ev) => ev.kind === "challenge" && ev.river));
+  const riverId = s.getSnapshot().riverEventId;
+  assert.equal(s.send(["azul"], riverId), true);
+  assert.equal(s.startEvent(riverId), true);
+  assert.equal(s.setChallengeMark(riverId, 3, "success"), true);
+  s = roundtrip(s);
+  assert.equal(getEvent(s, riverId).challenge.progress.needed, 4);
+  assert.deepEqual(getEvent(s, riverId).challenge.progress.rows[3].mark, "success");
+  winChallenge(s, riverId);
+});
+
+test("fenômenos: quantidade pela pressão, sem repetir e sem rio no chefe", () => {
+  const seen = Array.from({ length: 4 }, () => new Set());
+  const ids = ["calor", "colunas", "fumaca", "rio", "tregua", "vento"];
+  const counts = [0, 1, 1, 2, 3];
+  assert.deepEqual(PRESSURE_LEVELS.map(({ phenomena }) => phenomena), counts);
+
+  for (let i = 0; i < 200; i += 1) {
+    const seed = `quantidade:${i}`;
+    const state = enterFire(seed);
+    for (let step = 0; step < 5; step += 1) {
+      const snap = state.getSnapshot();
+      assert.equal(snap.seed, seed);
+      assert.equal(snap.phenomena.length, counts[step]);
+      assert.equal(new Set(snap.phenomena.map(({ id }) => id)).size, counts[step]);
+      if (step === 4) {
+        assert.equal(snap.riverEventId, null);
+        assert.equal(hasPhenomenon(snap, "rio"), false);
+        assert.equal(state.endDay(), true);
+        const next = state.getSnapshot();
+        assert.equal(next.phenomena.length, 3);
+        assert.equal(new Set(next.phenomena.map(({ id }) => id)).size, 3);
+        assert.equal(hasPhenomenon(next, "rio"), false);
+      } else {
+        if (step === 0) assert.equal(state.endDay(), true);
+        for (const { id } of state.getSnapshot().phenomena) seen[step].add(id);
+        winOpenEvents(state);
+        assert.equal(state.descend(), true);
+      }
+    }
+  }
+  for (const floor of seen) assert.deepEqual([...floor].sort(), ids);
+});
+
+test("fenômenos: conter a pressão não muda o dia, e muda a manhã seguinte", () => {
+  const state = enterFire("conter-fenômenos", 35);
+  const before = state.getSnapshot();
+  assert.equal(before.pressure, 4);
+  assert.equal(before.phenomena.length, 3);
+  const character = before.characters.find(({ status }) => status === "free");
+  assert.equal(state.send([character.id], "contain"), true);
+  assert.equal(state.resolveContain("critical"), true);
+  assert.equal(state.getSnapshot().pressure, 2);
+  assert.deepEqual(state.getSnapshot().phenomena, before.phenomena);
+  assert.equal(state.endDay(), true);
+  assert.equal(state.getSnapshot().pressure, 3);
+  assert.equal(state.getSnapshot().phenomena.length, 2);
+});
+
+test("fenômenos: valores do patamar", () => {
+  assert.deepEqual(PLANES_TIERS.map(({ resistDc }) => resistDc), [28, 30]);
+  assert.deepEqual(firePlane.columnDamage, { 31: "8d6", 36: "9d6" });
+  for (const [floor, cd, damage] of [[32, 28, "8d6"], [37, 30, "9d6"]]) {
+    const state = findPhenomenaDay((snap) => hasPhenomenon(snap, "colunas"), { floor, day: 1 });
+    const { phenomena } = state.getSnapshot();
+    const { text, combatText } = phenomena.find(({ id }) => id === "colunas");
+    assert.match(text, new RegExp(`${damage} de fogo.*CD ${cd}`));
+    assert.match(combatText, new RegExp(`${damage} de fogo.*CD ${cd}`));
+    for (const phenomenon of phenomena) {
+      assert.doesNotMatch(phenomenon.text, /\{/);
+      if (phenomenon.combatText) assert.doesNotMatch(phenomenon.combatText, /\{/);
+    }
+  }
+});
+
+test("rio: um alvo aberto, até o fim do dia", () => {
+  const state = findPhenomenaDay(({ events }) => events.some((ev) => ev.kind === "combat" && ev.river));
+  const { riverEventId: id, events } = state.getSnapshot();
+  assert.deepEqual(events.filter(({ river }) => river).map((ev) => ev.id), [id]);
+  assert.equal(getEvent(state, id).status, "open");
+  for (const character of ["azul", "cinza"]) {
+    assert.equal(state.send([character], id), true);
+    assert.equal(state.startEvent(id), true);
+    assert.equal(getEvent(state, id).river, true);
+    assert.equal(state.resolveCombat(id, false), true);
+  }
+  assert.equal(state.getSnapshot().riverEventId, id);
+  winOpenEvents(state);
+  assert.equal(state.getSnapshot().remaining, 0);
+  assert.equal(state.getSnapshot().riverEventId, id);
+  assert.equal(state.endDay(), true);
+  const snap = state.getSnapshot();
+  assert.equal(snap.pressure, 2);
+  assert.equal(snap.phenomena.length, 1);
+  assert.equal(hasPhenomenon(snap, "rio"), false);
+  assert.equal(snap.riverEventId, null);
+  assert.ok(snap.events.every(({ river }) => river === false));
+});
+
+test("rio: só restam cenas suspeitas ou nenhum evento aberto", () => {
+  const combat = { id: "combate", kind: "combat", status: "open" };
+  const suspicious = { id: "suspeito", kind: "suspicious", status: "open" };
+  let tested = 0;
+  for (let i = 0; i < 200; i += 1) {
+    const day = { seed: `sem-alvo:${i}`, floor: 34, dayOnFloor: 2, pressure: 4 };
+    const eligible = drawDayPhenomena({ ...day, events: [combat, suspicious] }, firePlane);
+    if (eligible.riverEventId === null) continue;
+    assert.equal(eligible.riverEventId, combat.id);
+    tested += 1;
+
+    for (const openEvents of [[suspicious], []]) {
+      const events = [...openEvents, { ...combat, status: "done" }];
+      const draw = drawDayPhenomena({ ...day, events }, firePlane);
+      assert.equal(draw.riverEventId, null);
+      assert.equal(draw.phenomena.length, 3);
+      assert.equal(hasPhenomenon(draw, "rio"), false);
+    }
+  }
+  assert.ok(tested > 0);
+});
+
+test("rio no desafio", () => {
+  const state = findPhenomenaDay(({ events, riverEventId }, current) => {
+    if (!events.some((ev) => ev.kind === "challenge" && ev.river)) return false;
+    const next = createPlanesState();
+    next.initialize({}, current.exportSessionState());
+    assert.equal(next.endDay(), true);
+    return next.getSnapshot().riverEventId !== riverEventId;
+  });
+  const { riverEventId: id } = state.getSnapshot();
+  const progress = () => getEvent(state, id).challenge.progress;
+  assert.equal(state.send(["azul"], id), true);
+  assert.equal(state.startEvent(id), true);
+  const { rows, needed } = progress();
+  assert.equal(needed, 4);
+  assert.equal(rows.length, 4);
+  assert.equal(rows[3].river, true);
+  const riverSkills = ["Acrobacia", "Atletismo"];
+  const unusedSkills = riverSkills.filter((skill) => !rows.slice(0, 3).some((row) => row.skill === skill));
+  assert.ok((unusedSkills.length ? unusedSkills : riverSkills).includes(rows[3].skill));
+  for (const index of [0, 1, 2]) assert.equal(state.setChallengeMark(id, index, "success"), true);
+  assert.equal(progress().outcome, null);
+  assert.equal(state.finishChallenge(id), false);
+  assert.equal(state.setChallengeMark(id, 3, "failure"), true);
+  assert.equal(progress().rows.length, 5);
+  assert.deepEqual(progress().rows[4], { ...rows[3], mark: null });
+  assert.equal(state.setChallengeMark(id, 4, "success"), true);
+  assert.equal(progress().outcome, "won");
+
+  assert.equal(state.setChallengeMark(id, 0, "failure"), true);
+  assert.equal(progress().outcome, "lost");
+  assert.equal(progress().rows.length, 4);
+  assert.equal(state.finishChallenge(id), true);
+  assert.equal(getEvent(state, id).river, true);
+  assert.equal(state.send(["cinza"], id), true);
+  assert.equal(state.startEvent(id), true);
+  assert.equal(progress().needed, 4);
+  for (const index of [0, 1]) assert.equal(state.setChallengeMark(id, index, "failure"), true);
+  assert.equal(progress().outcome, "lost");
+  assert.equal(state.finishChallenge(id), true);
+
+  assert.equal(state.endDay(), true);
+  assert.equal(getEvent(state, id).river, false);
+  assert.equal(state.send(["azul"], id), true);
+  assert.equal(state.startEvent(id), true);
+  assert.equal(progress().needed, 3);
+  assert.equal(progress().rows.length, 3);
+  assert.ok(progress().rows.every(({ river }) => !river));
+});
+
+test("primeiro combate do dia", () => {
+  const both = (snap) => hasPhenomenon(snap, "colunas") && hasPhenomenon(snap, "fumaca");
+  const state = findPhenomenaDay(both, { day: 5 });
+  const [second, first] = state.getSnapshot().events.filter(({ kind }) => kind === "combat");
+  assert.equal(state.send(["azul"], first.id), true);
+  assert.equal(state.send(["cinza"], second.id), true);
+  assert.equal(state.startEvent(first.id), true);
+  assert.equal(state.startEvent(second.id), true);
+  assert.deepEqual([...getEvent(state, first.id).combatPhenomena].sort(), ["colunas", "fumaca"]);
+  assert.deepEqual(getEvent(state, second.id).combatPhenomena, []);
+  assert.equal(state.resolveCombat(first.id, false), true);
+  assert.deepEqual(getEvent(state, first.id).combatPhenomena, []);
+  assert.equal(state.send(["amarelo"], first.id), true);
+  assert.equal(state.startEvent(first.id), true);
+  assert.deepEqual(getEvent(state, first.id).combatPhenomena, []);
+  assert.equal(state.resolveCombat(first.id, false), true);
+  assert.equal(state.resolveCombat(second.id, false), true);
+  assert.equal(state.endDay(), true);
+  const today = state.getSnapshot().phenomena.filter(({ when }) => when === "No primeiro combate").map(({ id }) => id);
+  assert.equal(state.send(["azul"], second.id), true);
+  assert.equal(state.startEvent(second.id), true);
+  assert.deepEqual(getEvent(state, second.id).combatPhenomena, today);
+
+  const bossState = findPhenomenaDay(both, { floor: 35, day: 1 });
+  const { events: [boss], characters } = bossState.getSnapshot();
+  assert.equal(boss.kind, "boss");
+  const character = characters.find(({ status }) => status === "free");
+  assert.equal(bossState.send([character.id], boss.id), true);
+  assert.equal(bossState.startEvent(boss.id), true);
+  assert.deepEqual([...getEvent(bossState, boss.id).combatPhenomena].sort(), ["colunas", "fumaca"]);
+  assert.equal(bossState.resolveCombat(boss.id, true), true);
+  assert.deepEqual(bossState.getSnapshot().phenomena, []);
+  assert.equal(bossState.getSnapshot().riverEventId, null);
+});
+
+test("sessão antiga", () => {
+  const state = enterFire("sessão-antiga");
+  const saved = state.exportSessionState();
+  assert.throws(() => createPlanesState().initialize({}, { ...saved, version: 1 }), { code: "PLANES_OLD_SESSION" });
+  assert.equal(saved.version, 2);
 });
