@@ -263,6 +263,16 @@ function validateSavedState(saved) {
     if (ev.optional !== undefined && (ev.optional !== true || ev.kind !== "combat")) return false;
     if (ev.revealed && (!SUSPICIOUS_OUTCOMES.includes(ev.revealed.outcome)
       || typeof ev.revealed.scene !== "string" || typeof ev.revealed.passed !== "boolean")) return false;
+    if (ev.revealed) {
+      const { outcome, passed, pressure } = ev.revealed;
+      if (outcome === "pressure-up" || outcome === "pressure-down") {
+        if (!pressure || !Number.isInteger(pressure.before) || pressure.before < 0 || pressure.before > 4) return false;
+        let expected = pressure.before;
+        if (outcome === "pressure-up" && !passed) expected = Math.min(4, expected + 1);
+        if (outcome === "pressure-down" && passed) expected = Math.max(0, expected - 1);
+        if (pressure.after !== expected) return false;
+      } else if (Object.hasOwn(ev.revealed, "pressure")) return false;
+    }
     if (ev.surprised !== undefined && (ev.surprised !== true || ev.kind !== "combat" || ev.status !== "started"
       || ev.revealed?.outcome !== "combat" || ev.revealed.passed !== true)) return false;
     if (ev.treasure && (ev.status !== "done" || ev.treasure.challenge !== getPlanesTier(saved.floor)?.challenge
@@ -436,7 +446,10 @@ export function createPlanesState() {
         } else if (ev.kind === "suspicious" && !ev.revealed) {
           base.skills = [...ev.skills];
         }
-        if (ev.revealed) base.revealed = { ...ev.revealed };
+        if (ev.revealed) {
+          base.revealed = { ...ev.revealed };
+          if (ev.revealed.pressure) base.revealed.pressure = { ...ev.revealed.pressure };
+        }
         if (ev.surprised) base.surprised = true;
         if (ev.optional) base.optional = true;
         if (ev.treasure) base.treasure = { ...ev.treasure };
@@ -637,8 +650,12 @@ export function createPlanesState() {
       ev.attempt = 0;
       beginEvent(ev, Number(passed));
     } else {
+      const before = state.pressure;
       if (outcome === "pressure-up" && !passed) state.pressure = Math.min(4, state.pressure + 1);
       if (outcome === "pressure-down" && passed) state.pressure = Math.max(0, state.pressure - 1);
+      if (outcome === "pressure-up" || outcome === "pressure-down") {
+        ev.revealed.pressure = { before, after: state.pressure };
+      }
       if (outcome === "treasure" && passed) awardTreasure(ev);
       exhaustSentCharacters(ev);
       ev.status = "done";

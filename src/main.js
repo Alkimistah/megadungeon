@@ -1062,8 +1062,10 @@ async function importSessionFile() {
     if (!elements.rangeDialog.open) return;
     restoreSession(decodeSessionCode(code));
     elements.rangeDialog.close();
-  } catch {
-    if (elements.rangeDialog.open) {
+  } catch (error) {
+    if (elements.rangeDialog.open && error?.code === "PLANES_OLD_SESSION") {
+      showSessionStatus("Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.");
+    } else if (elements.rangeDialog.open) {
       showSessionStatus("Não foi possível importar o arquivo. Selecione um .txt com o código MD1 completo.");
     }
   } finally {
@@ -1630,8 +1632,14 @@ function bindEvents() {
     try {
       restoreSession(savedExpedition);
       elements.rangeDialog.close();
-    } catch {
-      showSessionStatus("Não foi possível continuar a expedição salva. Você pode importar o arquivo de sessão.");
+    } catch (error) {
+      if (error?.code === "PLANES_OLD_SESSION") {
+        savedExpedition = null;
+        elements.resumeSection.hidden = true;
+        showSessionStatus("Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.");
+      } else {
+        showSessionStatus("Não foi possível continuar a expedição salva. Você pode importar o arquivo de sessão.");
+      }
     }
   });
 

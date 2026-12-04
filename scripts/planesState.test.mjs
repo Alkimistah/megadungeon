@@ -1002,9 +1002,10 @@ test("suspeito: os dez desfechos", () => {
       startWith(state, id, "azul");
       assert.deepEqual(state.resolveSuspicious(id, passed), { outcome, passed });
       const revealed = getEvent(state, id);
-      assert.deepEqual(revealed.revealed, { scene: title, outcome, passed });
       assert.equal(state.resolveSuspicious(id, passed), false);
       const delta = outcome === "pressure-up" && !passed ? 1 : outcome === "pressure-down" && passed ? -1 : 0;
+      const pressure = outcome === "pressure-up" || outcome === "pressure-down" ? { before: 1, after: 1 + delta } : undefined;
+      assert.deepEqual(revealed.revealed, { scene: title, outcome, passed, ...(pressure && { pressure }) });
       assert.equal(state.getSnapshot().pressure, 1 + delta);
       assert.deepEqual(state.getSnapshot().phenomena, phenomena);
       assert.deepEqual(revealed.sent, ["azul"]);
@@ -1044,6 +1045,51 @@ test("suspeito: os dez desfechos", () => {
     assert.deepEqual(state.resolveSuspicious(event.id, passed), { outcome, passed });
     assert.equal(state.getSnapshot().pressure, pressure);
   }
+});
+
+test("suspeito: pressão da revelação persiste no limite, no salvamento e no próximo dia", () => {
+  const cases = [
+    ["pressure-up", false, 3, 4],
+    ["pressure-up", false, 4, 4],
+    ["pressure-down", true, 1, 0],
+    ["pressure-down", true, 0, 0]
+  ];
+  for (const [outcome, passed, before, after] of cases) {
+    const { state, event: { id } } = findSuspicious(outcome);
+    for (let day = 0; day < before; day += 1) assert.equal(state.endDay(), true);
+    startWith(state, id);
+    assert.deepEqual(state.resolveSuspicious(id, passed), { outcome, passed });
+    const expected = { before, after };
+    const snapshot = getEvent(state, id);
+    assert.deepEqual(snapshot.revealed.pressure, expected);
+    snapshot.revealed.pressure.after = -1;
+    assert.deepEqual(getEvent(state, id).revealed.pressure, expected);
+
+    const restored = createPlanesState();
+    restored.initialize({}, JSON.parse(JSON.stringify(state.exportSessionState())));
+    assert.deepEqual(getEvent(restored, id).revealed.pressure, expected);
+    assert.equal(restored.endDay(), true);
+    assert.deepEqual(getEvent(restored, id).revealed.pressure, expected);
+  }
+});
+
+test("suspeito: sessão recusa pressão ausente, incoerente ou em resultado indevido", () => {
+  const { state, event: { id } } = findSuspicious("pressure-up");
+  startWith(state, id);
+  assert.deepEqual(state.resolveSuspicious(id, false), { outcome: "pressure-up", passed: false });
+  for (const pressure of [undefined, { before: 0, after: 0 }, { before: -1, after: 0 }, { before: 4, after: 5 }]) {
+    const saved = state.exportSessionState();
+    const { revealed } = saved.events.find((ev) => ev.id === id);
+    if (pressure === undefined) delete revealed.pressure;
+    else revealed.pressure = pressure;
+    assert.throws(() => createPlanesState().initialize({}, saved), /Formato de estado salvo/);
+  }
+  const treasure = findSuspicious("treasure");
+  startWith(treasure.state, treasure.event.id);
+  treasure.state.resolveSuspicious(treasure.event.id, true);
+  const saved = treasure.state.exportSessionState();
+  saved.events.find((ev) => ev.id === treasure.event.id).revealed.pressure = { before: 0, after: 0 };
+  assert.throws(() => createPlanesState().initialize({}, saved), /Formato de estado salvo/);
 });
 
 test("suspeito: perder não repete a vantagem", () => {

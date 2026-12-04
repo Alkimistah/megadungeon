@@ -1,5 +1,6 @@
 import { assetUrl } from "../assetUrl.js";
 import { getCreatureById } from "../creatureCatalog/index.js";
+import { rollIslandSectorTreasure } from "../archipelagoSectorTreasure.js";
 import { createEncounterCombatPage } from "../nodeDialog.js";
 import { createNodeTacticalMap } from "../nodeTacticalMap.js";
 import { createFireTacticalMap } from "./fireMaps.js";
@@ -42,7 +43,7 @@ function getTrayStatusText(snapshot, selectedCount) {
   return "Todos estão exaustos.";
 }
 
-function createKindBadge(kind) {
+function createKindBadge({ kind, optional, revealed }) {
   const wrap = document.createElement("div");
   wrap.className = "planes-event-kind";
 
@@ -52,7 +53,13 @@ function createKindBadge(kind) {
 
   const label = document.createElement("span");
 
-  if (kind === "challenge") {
+  if (optional || (kind === "suspicious" && revealed?.outcome === "treasure")) {
+    icon.src = assetUrl("/assets/icons/treasure.svg");
+    label.textContent = optional ? "Tesouro guardado · opcional" : "Tesouro";
+  } else if (kind === "suspicious") {
+    icon.src = assetUrl("/assets/icons/unknown.svg");
+    label.textContent = revealed ? "Pressão do plano" : "Algo suspeito";
+  } else if (kind === "challenge") {
     icon.src = assetUrl("/assets/icons/arcticons--rpg-dice.svg");
     icon.classList.add("planes-kind-icon-dice");
     label.textContent = "Desafio de perícias";
@@ -66,6 +73,54 @@ function createKindBadge(kind) {
 
   wrap.append(icon, label);
   return wrap;
+}
+
+function revelationText({ outcome, passed, pressure }) {
+  switch (outcome) {
+    case "pressure-up":
+      if (passed) return "O plano reage, mas o grupo percebe a tempo. A pressão não muda.";
+      return pressure.before === pressure.after
+        ? "O plano reage. A pressão continua Extrema."
+        : `O plano reage. A pressão sobe para ${PRESSURE_LEVELS[pressure.after].name}.`;
+    case "pressure-down":
+      if (!passed) return "O fogo se acalmaria, mas o momento passa. Nada acontece.";
+      return pressure.before === pressure.after
+        ? "O fogo se acalma. A pressão continua Nula."
+        : `O fogo se acalma. A pressão desce para ${PRESSURE_LEVELS[pressure.after].name}.`;
+    case "treasure":
+      return passed ? "Era um tesouro, e ele é do grupo." : "Era um tesouro, mas ele se perde no fogo.";
+    case "combat":
+      return passed ? "São inimigos, e eles não esperavam o grupo: começam surpreendidos." : "São inimigos, e o combate começa.";
+    case "challenge":
+      return passed ? "É um desafio, e o grupo começa com 1 sucesso." : "É um desafio, e o grupo começa do zero.";
+  }
+}
+
+function buildTreasureSummary({ challenge, seed }) {
+  const summary = document.createElement("div");
+  summary.className = "planes-treasure-summary";
+  summary.setAttribute("aria-live", "polite");
+
+  async function load() {
+    const message = document.createElement("p");
+    message.textContent = "Carregando tesouro…";
+    summary.replaceChildren(message);
+    try {
+      const { renderSummary } = await import("../treasure/treasureDialog.js");
+      renderSummary(summary, rollIslandSectorTreasure(challenge, seed).gains);
+    } catch {
+      message.textContent = "Não foi possível abrir o tesouro. Tente de novo.";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "planes-end";
+      retry.textContent = "Tentar de novo";
+      retry.addEventListener("click", load);
+      summary.replaceChildren(message, retry);
+    }
+  }
+
+  void load();
+  return summary;
 }
 
 function captureFocusTarget(container) {
@@ -147,9 +202,10 @@ export function createPlanesRenderer({
     }
   }
 
-  function openPlanesDialog({ trigger, fallbackSelector, buildContent }) {
+  function openPlanesDialog({ trigger, fallbackSelector, className = "", buildContent }) {
     const dialog = document.createElement("dialog");
     dialog.className = "planes-dialog";
+    if (className) dialog.classList.add(className);
 
     const inner = document.createElement("div");
     inner.className = "planes-dialog-in";
@@ -356,6 +412,11 @@ export function createPlanesRenderer({
 
         actionsWrap.appendChild(confirmBtn);
         inner.append(closeBtn, title, msg, actionsWrap);
+        if (snapshot.events.some((ev) => ev.optional && ev.status === "open")) {
+          const warning = document.createElement("p");
+          warning.textContent = "O tesouro guardado fica para trás.";
+          inner.insertBefore(warning, actionsWrap);
+        }
       }
     });
   }
@@ -367,6 +428,78 @@ export function createPlanesRenderer({
       who.appendChild(createMeeple(charId, { disabled: true }));
     }
     return who;
+  }
+
+  function buildTreasureView(treasure, close) {
+    const view = document.createElement("section");
+    view.className = "planes-treasure-view";
+    const title = document.createElement("h2");
+    title.textContent = "Tesouro conquistado";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "planes-dialog-close";
+    closeBtn.textContent = "Voltar ao andar";
+    closeBtn.addEventListener("click", close);
+    view.append(closeBtn, title, buildTreasureSummary(treasure));
+    return view;
+  }
+
+  function openSuspiciousDialog(eventId, tier, trigger) {
+    const event = getSnapshot().events.find(({ id }) => id === eventId);
+    const eventButton = `.planes-go[data-event-go="${eventId}"]`;
+    openPlanesDialog({
+      trigger,
+      fallbackSelector: `${eventButton}, .planes-end[data-action="end-day"]`,
+      className: "planes-suspicious-dialog",
+      buildContent: (inner, close) => {
+        const title = document.createElement("h2");
+        title.textContent = event.title;
+        const who = buildSentMeeplesRow(event.sent);
+        const text = document.createElement("p");
+        const skills = document.createElement("strong");
+        skills.textContent = event.skills.join(" ou ");
+        text.append("Um personagem faz um teste de ", skills, `, CD ${tier.dc}.`);
+        const buttons = document.createElement("div");
+        buttons.className = "planes-dialog-actions";
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "planes-dialog-close";
+        back.textContent = "Voltar ao andar";
+        back.addEventListener("click", close);
+
+        for (const passed of [true, false]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = passed ? "Passou" : "Falhou";
+          if (passed) button.className = "is-primary";
+          button.addEventListener("click", () => {
+            if (!actions.resolveSuspicious(eventId, passed)) return;
+            const result = getSnapshot().events.find(({ id }) => id === eventId);
+            onChanged?.();
+            text.textContent = revelationText(result.revealed);
+            const next = document.createElement("button");
+            next.type = "button";
+            next.className = "is-primary";
+            const combat = result.kind === "combat";
+            const challenge = result.kind === "challenge";
+            next.textContent = combat ? "Começar o combate" : challenge ? "Começar o desafio" : "Voltar ao andar";
+            next.addEventListener("click", () => {
+              close();
+              const newTrigger = container.querySelector(eventButton);
+              if (combat) openCombatDialog(eventId, newTrigger);
+              if (challenge) openChallengeDialog(eventId, tier, newTrigger);
+            });
+            buttons.replaceChildren(next);
+            inner.replaceChildren(title, who, text);
+            if (result.treasure) inner.appendChild(buildTreasureSummary(result.treasure));
+            inner.appendChild(buttons);
+            next.focus();
+          });
+          buttons.appendChild(button);
+        }
+        inner.append(back, title, who, text, buttons);
+      }
+    });
   }
 
   function openChallengeDialog(eventId, tier, trigger) {
@@ -484,6 +617,12 @@ export function createPlanesRenderer({
       }
 
       inner.replaceChildren(title, who, desc, testsWrap);
+      if (progress.bonus) {
+        const bonus = document.createElement("p");
+        bonus.className = "planes-phen-notice";
+        bonus.textContent = "1 sucesso veio do teste inicial.";
+        inner.insertBefore(bonus, testsWrap);
+      }
       if (ev.river) {
         const warning = document.createElement("p");
         warning.className = "planes-phen-notice";
@@ -574,9 +713,15 @@ export function createPlanesRenderer({
       body.classList.add("is-text-encounter");
     }
 
-    if (ev.combatPhenomena.length > 0 || ev.river) {
+    if (ev.combatPhenomena.length > 0 || ev.river || ev.surprised) {
       const notices = document.createElement("div");
       notices.className = "planes-combat-phenomena";
+      if (ev.surprised) {
+        const notice = document.createElement("p");
+        notice.className = "planes-phen-notice";
+        notice.textContent = "Os inimigos começam surpreendidos.";
+        notices.appendChild(notice);
+      }
       for (const phenomenon of snapshot.phenomena.filter(({ id }) => ev.combatPhenomena.includes(id))) {
         const notice = document.createElement("div");
         notice.className = "planes-phen-notice";
@@ -712,7 +857,15 @@ export function createPlanesRenderer({
       }
 
       if (actions.resolveCombat(eventId, true)) {
-        close();
+        if (ev.optional) {
+          const { treasure } = getSnapshot().events.find(({ id }) => id === eventId);
+          const victory = buildTreasureView(treasure, close);
+          victory.classList.add("planes-boss-victory", "planes-treasure-victory");
+          layout.replaceChildren(victory);
+          victory.querySelector("button").focus();
+        } else {
+          close();
+        }
         onChanged?.();
       }
     });
@@ -986,14 +1139,16 @@ export function createPlanesRenderer({
     const grid = document.createElement("section");
     grid.className = "planes-floor-grid";
     const evCount = snapshot.events.length;
+    if (evCount >= 7) grid.classList.add("is-wide");
     grid.style.gridTemplateColumns =
-      evCount <= 1 ? "minmax(0, 1fr)" : evCount <= 4 ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))";
+      `repeat(${evCount <= 4 ? 2 : evCount <= 6 ? 3 : 4}, minmax(0, 1fr))`;
 
     for (const ev of snapshot.events) {
       const card = document.createElement("div");
       card.className = "planes-event";
       if (ev.status === "done") card.classList.add("is-done");
       if (ev.kind === "boss") card.classList.add("is-boss");
+      if (ev.optional) card.classList.add("is-optional");
 
       if (ev.status === "open") {
         const hit = document.createElement("button");
@@ -1011,7 +1166,7 @@ export function createPlanesRenderer({
         card.appendChild(hit);
       }
 
-      card.appendChild(createKindBadge(ev.kind));
+      card.appendChild(createKindBadge(ev));
 
       const title = document.createElement("h3");
       title.textContent = ev.title;
@@ -1033,18 +1188,26 @@ export function createPlanesRenderer({
       } else {
         const desc = document.createElement("p");
         desc.className = "planes-event-desc";
-        desc.textContent = ev.text;
+        desc.textContent = ev.kind === "suspicious" && ev.revealed ? revelationText(ev.revealed) : ev.text;
         card.appendChild(desc);
 
         const meta = document.createElement("p");
         meta.className = "planes-event-meta";
-        if (ev.kind === "challenge") {
+        if (ev.kind === "suspicious") {
+          if (ev.skills) meta.textContent = `${ev.skills.join(" ou ")}, CD ${tier.dc}`;
+        } else if (ev.kind === "challenge") {
           meta.textContent = `${ev.river && ev.status !== "done" ? 4 : 3} sucessos antes de 2 falhas`;
         } else {
           const nd = ev.node?.challenge?.total ?? tier?.challenge ?? "";
           meta.textContent = `ND ${nd}`;
         }
-        card.appendChild(meta);
+        if (meta.textContent) card.appendChild(meta);
+      }
+      if (ev.revealed) {
+        const origin = document.createElement("p");
+        origin.className = "planes-event-origin";
+        origin.textContent = `Era: ${ev.revealed.scene}`;
+        card.appendChild(origin);
       }
 
       if (ev.status === "done") {
@@ -1052,6 +1215,17 @@ export function createPlanesRenderer({
         doneEl.className = "planes-event-done";
         doneEl.textContent = "Resolvido";
         card.appendChild(doneEl);
+        if (ev.treasure) {
+          const view = document.createElement("button");
+          view.type = "button";
+          view.className = "planes-go";
+          view.textContent = "Ver tesouro";
+          view.addEventListener("click", () => openPlanesDialog({
+            trigger: view,
+            buildContent: (inner, close) => inner.appendChild(buildTreasureView(ev.treasure, close))
+          }));
+          card.appendChild(view);
+        }
       } else {
         if (ev.river) {
           const notice = document.createElement("p");
@@ -1089,6 +1263,8 @@ export function createPlanesRenderer({
             }
             if (ev.kind === "challenge") {
               openChallengeDialog(ev.id, tier, goBtn);
+            } else if (ev.kind === "suspicious") {
+              openSuspiciousDialog(ev.id, tier, goBtn);
             } else {
               openCombatDialog(ev.id, goBtn);
             }

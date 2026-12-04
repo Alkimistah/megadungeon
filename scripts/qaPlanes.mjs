@@ -11,6 +11,7 @@ import { createPlanesState } from "../src/planes/planesState.js";
 import { createFireTacticalMap, getFireVariation } from "../src/planes/fireMaps.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
+import { getCreatureById } from "../src/creatureCatalog/index.js";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const PREVIEW_URL = APP_URL.includes("?") ? `${APP_URL}&planos=1` : `${APP_URL}?planos=1`;
@@ -54,19 +55,24 @@ function createFireFloor(seed, floor, partySize) {
   state.enterPlane("fogo");
   while (state.getSnapshot().floor < floor) {
     const { characters, events } = state.getSnapshot();
-    events.forEach(({ id, kind }, index) => {
+    events.forEach(({ id }, index) => {
       state.send([characters[index].id], id);
       state.startEvent(id);
-      if (kind === "challenge") {
-        const { challenge } = state.getSnapshot().events.find((event) => event.id === id);
-        for (const row of challenge.progress.rows.keys()) state.setChallengeMark(id, row, "success");
+      let event = state.getSnapshot().events.find((entry) => entry.id === id);
+      if (event.kind === "suspicious") {
+        state.resolveSuspicious(id, true);
+        event = state.getSnapshot().events.find((entry) => entry.id === id);
+      }
+      if (event.status === "done") return;
+      if (event.kind === "challenge") {
+        for (const row of event.challenge.progress.rows.keys()) state.setChallengeMark(id, row, "success");
         state.finishChallenge(id);
       } else {
         state.resolveCombat(id, true);
       }
     });
     state.endDay();
-    state.descend();
+    if (!state.descend()) throw new Error(`A sessão de QA não conseguiu descer até o andar ${floor}.`);
   }
   return state;
 }
@@ -298,7 +304,7 @@ function findFireDay(floor, day, matches) {
 }
 
 async function capturePhenomena(page, name) {
-  if (CAPTURE_PHENOMENA) await page.screenshot({ path: join(PHENOMENA_PREVIEWS, name + ".png") });
+  if (CAPTURE_PHENOMENA) await page.screenshot({ path: join(PHENOMENA_PREVIEWS, "tarefa-5-" + name + ".png") });
 }
 
 async function loadFireDay(page, state) {
@@ -485,9 +491,254 @@ async function checkFirePhenomena(browser) {
   }
 }
 
+const REVELATIONS = {
+  "pressure-up": ["O plano reage. A pressão sobe para Moderada.", "O plano reage, mas o grupo percebe a tempo. A pressão não muda."],
+  "pressure-down": ["O fogo se acalmaria, mas o momento passa. Nada acontece.", "O fogo se acalma. A pressão desce para Nula."],
+  treasure: ["Era um tesouro, mas ele se perde no fogo.", "Era um tesouro, e ele é do grupo."],
+  combat: ["São inimigos, e o combate começa.", "São inimigos, e eles não esperavam o grupo: começam surpreendidos."],
+  challenge: ["É um desafio, e o grupo começa do zero.", "É um desafio, e o grupo começa com 1 sucesso."]
+};
+const OLD_SESSION_MESSAGE = "Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.";
+
+async function resumePlanes(page) {
+  await page.reload();
+  await page.locator("#rangeDialog[open]").waitFor();
+  await page.locator("#resumeExpedition").click();
+  await page.locator(".planes-floor").waitFor();
+}
+
+async function endPlanesDay(page) {
+  await page.getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+  await page.locator("dialog.planes-dialog[open]").getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+  await page.locator("dialog.planes-dialog[open]").waitFor({ state: "detached" });
+}
+
+async function checkSuspiciousRevelations(page) {
+  for (const [outcome, texts] of Object.entries(REVELATIONS)) {
+    for (const passed of [true, false]) {
+      const state = findFireDay(31, 2, (game) => game.exportSessionState().events.some((ev) => ev.reserved?.outcome === outcome));
+      const { id, title, skills, reserved } = state.exportSessionState().events.find((ev) => ev.reserved?.outcome === outcome);
+      state.send(["azul"], id);
+      await loadFireDay(page, state);
+      const card = page.locator(".planes-event").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+      const go = page.locator(`.planes-go[data-event-go="${id}"]`);
+      const secret = [reserved.combat.title, reserved.challenge.title, reserved.outcome,
+        ...reserved.combat.node.fixedComposition.creatures.map(({ id: creatureId }) => getCreatureById(creatureId).name)];
+      const noSecret = async (loc) => {
+        const html = await loc.evaluate((el) => el.outerHTML);
+        return secret.every((part) => !html.includes(part));
+      };
+      check(await card.getByText("Algo suspeito", { exact: true }).isVisible()
+        && await card.getByText(`${skills.join(" ou ")}, CD 24`, { exact: true }).isVisible()
+        && await noSecret(card), "O cartão mostra só a cena e as perícias, sem vazar o conteúdo no HTML");
+      await go.click();
+      const dlg = page.locator("dialog.planes-suspicious-dialog[open]");
+      check(await dlg.isVisible(), `A janela do teste abre para ${outcome}`);
+      if (!(await dlg.isVisible())) return;
+      check((await dlg.innerText()).includes(`Um personagem faz um teste de ${skills.join(" ou ")}, CD 24.`)
+        && await noSecret(dlg), "A janela antes da escolha não contém o conteúdo reservado nem em atributos");
+      if (outcome === "pressure-up" && passed) {
+        await capturePhenomena(page, "janela-do-teste");
+        await dlg.getByRole("button", { name: "Voltar ao andar", exact: true }).click();
+        await resumePlanes(page);
+        await go.click();
+        check(await noSecret(dlg), "Recarregar com teste pendente mantém o segredo");
+      }
+      await dlg.getByRole("button", { name: passed ? "Passou" : "Falhou", exact: true }).click();
+      const text = texts[Number(passed)];
+      check(await dlg.getByText(text, { exact: true }).isVisible(), `${outcome} (${passed}): frase literal da revelação`);
+      if (passed && outcome === "treasure") await dlg.locator(".treasure-summary-block").first().waitFor();
+      if (passed) await capturePhenomena(page, `revelacao-${outcome}`);
+      if (outcome === "combat" || outcome === "challenge") {
+        const next = outcome === "combat" ? "Começar o combate" : "Começar o desafio";
+        check(await dlg.getByRole("button", { name: next, exact: true }).isVisible(), `Revelação oferece ${next}`);
+        if (!passed) continue;
+        if (outcome === "challenge") {
+          await page.keyboard.press("Escape");
+          await resumePlanes(page);
+          check(await go.getByText("Continuar", { exact: true }).isVisible(), "Revelação já feita continua após recarregar");
+          await go.click();
+          const challenge = page.locator("dialog.planes-challenge-dialog[open]");
+          check(await challenge.getByText("1 sucesso veio do teste inicial.", { exact: true }).isVisible(), "Desafio mostra o bônus de 1 sucesso");
+          for (const row of [0, 1]) await challenge.locator(".planes-test").nth(row).getByRole("button", { name: "Sucesso" }).click();
+          await challenge.getByRole("button", { name: "Desafio vencido: voltar ao andar" }).click();
+        } else {
+          await dlg.getByRole("button", { name: next, exact: true }).click();
+          const combat = page.locator("dialog.planes-combat-dialog[open]");
+          check(await combat.getByText("Os inimigos começam surpreendidos.", { exact: true }).isVisible(), "A primeira luta revela a surpresa");
+          await combat.getByRole("button", { name: "Abrir mapa tático" }).click();
+          const map = page.locator(".tactical-map-fullscreen[open]");
+          await map.waitFor();
+          await checkFireMap(map, FIRE_MAPS[reserved.combat.title]);
+        }
+      } else {
+        await dlg.getByRole("button", { name: "Voltar ao andar", exact: true }).click();
+        check(await card.getByText(text, { exact: true }).isVisible()
+          && await card.getByText(`Era: ${title}`, { exact: true }).isVisible(), "Cartão mantém a cena e a frase da revelação");
+        if (outcome.startsWith("pressure-")) {
+          await resumePlanes(page);
+          check(await card.getByText(text, { exact: true }).isVisible(), "A frase de pressão sobrevive ao recarregar");
+          await endPlanesDay(page);
+          check(await card.getByText(text, { exact: true }).isVisible(), "A frase de pressão permanece após encerrar o dia");
+        }
+      }
+    }
+  }
+  for (const [outcome, day, passed, text] of [
+    ["pressure-up", 5, false, "O plano reage. A pressão continua Extrema."],
+    ["pressure-down", 1, true, "O fogo se acalma. A pressão continua Nula."]
+  ]) {
+    const state = findFireDay(31, day, (game) => game.exportSessionState().events.some((ev) => ev.reserved?.outcome === outcome));
+    const { id, title } = state.exportSessionState().events.find((ev) => ev.reserved?.outcome === outcome);
+    state.send(["azul"], id);
+    await loadFireDay(page, state);
+    await page.locator(`.planes-go[data-event-go="${id}"]`).click();
+    const dlg = page.locator("dialog.planes-suspicious-dialog[open]");
+    await dlg.getByRole("button", { name: passed ? "Passou" : "Falhou", exact: true }).click();
+    check(await dlg.getByText(text, { exact: true }).isVisible(), `${outcome}: frase no limite`);
+    await dlg.getByRole("button", { name: "Voltar ao andar", exact: true }).click();
+    await resumePlanes(page);
+    await endPlanesDay(page);
+    const card = page.locator(".planes-event").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+    check(await card.getByText(text, { exact: true }).isVisible(), `${outcome}: limite preservado após recarregar e encerrar o dia`);
+  }
+}
+
+async function checkGuardedTreasure(page) {
+  const state = createFireFloor("qa-tesouro-guardado", 32, 8);
+  const { id, title } = state.getSnapshot().events.find(({ optional }) => optional);
+  state.send(["azul"], id);
+  await loadFireDay(page, state);
+  const card = page.locator(".planes-event").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  check(await card.getByText("Tesouro guardado · opcional", { exact: true }).isVisible(), "Tesouro tem cartão opcional próprio");
+  await page.locator(`.planes-go[data-event-go="${id}"]`).click();
+  const combat = page.locator("dialog.planes-combat-dialog[open]");
+  await combat.getByRole("button", { name: "Venceram", exact: true }).click();
+  check(await combat.getByRole("heading", { name: "Tesouro conquistado" }).isVisible(), "Tesouro abre na mesma janela do combate");
+  if (!(await combat.isVisible())) return;
+  const line = combat.locator(".treasure-summary-block").first();
+  await line.waitFor();
+  const list = await combat.locator(".planes-treasure-summary").innerText();
+  await capturePhenomena(page, "tesouro-conquistado");
+  await combat.getByRole("button", { name: "Voltar ao andar", exact: true }).click();
+  await resumePlanes(page);
+  await card.getByRole("button", { name: "Ver tesouro", exact: true }).click();
+  const savedList = page.locator("dialog[open] .planes-treasure-summary");
+  await savedList.locator(".treasure-summary-block").first().waitFor();
+  check(await savedList.innerText() === list, "Tesouro reaberto após recarregar mantém a lista");
+
+  const leaving = createFireFloor("qa-deixar-tesouro", 32, 8);
+  for (const [index, event] of leaving.getSnapshot().events.filter(({ optional }) => !optional).entries()) {
+    leaving.send([leaving.getSnapshot().characters[index].id], event.id);
+    leaving.startEvent(event.id);
+    if (event.kind === "suspicious") leaving.resolveSuspicious(event.id, false);
+    const current = leaving.getSnapshot().events.find(({ id }) => id === event.id);
+    if (current.status === "done") continue;
+    if (current.kind === "combat") leaving.resolveCombat(current.id, true);
+    else {
+      for (const row of current.challenge.progress.rows.keys()) leaving.setChallengeMark(current.id, row, "success");
+      leaving.finishChallenge(current.id);
+    }
+  }
+  await loadFireDay(page, leaving);
+  const descend = page.getByRole("button", { name: "Descer ao andar 33", exact: true });
+  await descend.click();
+  const dialog = page.locator("dialog.planes-dialog[open]");
+  check(await dialog.getByText("O tesouro guardado fica para trás.", { exact: true }).isVisible(), "Descer avisa que o tesouro aberto fica para trás");
+  await dialog.getByRole("button", { name: "Descer ao andar 33", exact: true }).click();
+  check(await page.getByRole("heading", { name: "Plano do Fogo · Andar 33", exact: true }).isVisible(), "Descida com tesouro opcional aberto chega ao 33");
+}
+
+async function checkOldSession(page) {
+  const original = decodeSessionCode(buildForestSessionCode(6));
+  const old = decodeSessionCode(buildPlanesSessionCode());
+  old.planesState.version = 1;
+  await page.goto(PREVIEW_URL);
+  await page.locator("#rangeDialog[open]").waitFor();
+  await page.evaluate(({ original, old }) => new Promise((resolve, reject) => {
+    const request = indexedDB.open("mega-dungeon", 1);
+    request.onerror = () => reject(request.error);
+    request.onupgradeneeded = () => request.result.createObjectStore("autosaves");
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction("autosaves", "readwrite");
+      const store = tx.objectStore("autosaves");
+      store.put(original, "current");
+      store.put(old, "planes-preview");
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  }), { original, old });
+  const unchanged = async () => JSON.stringify(await readAutosaveKey(page, "current")) === JSON.stringify(original)
+    && JSON.stringify(await readAutosaveKey(page, "planes-preview")) === JSON.stringify(old);
+  const status = page.locator("#sessionStatus:not([hidden])");
+  await page.reload();
+  await page.locator("#resumeExpedition").click();
+  check(await status.innerText() === OLD_SESSION_MESSAGE && await page.locator("#resumeSection").isHidden(),
+    "Versão 1 no Continuar mostra a mensagem e esconde a opção");
+  check(await unchanged(), "Falha ao continuar versão 1 preserva ambos os salvamentos");
+  await page.reload();
+  await page.locator("#resumeExpedition").waitFor();
+  check(await unchanged(), "Recarregar após falha preserva ambos os salvamentos");
+  await importSessionViaFile(page, encodeSessionCode(old));
+  await status.waitFor();
+  check(await status.innerText() === OLD_SESSION_MESSAGE && await unchanged(), "Importar versão 1 mostra a mensagem sem gravar");
+  await page.locator("#resumeExpedition").click();
+  let prompts = 0;
+  const countPrompt = () => { prompts += 1; };
+  page.on("dialog", countPrompt);
+  await page.locator('[data-range="planes-31-50"]').click();
+  await page.locator("#rangeConfirm").click();
+  await page.locator(".planes-hall").waitFor();
+  page.off("dialog", countPrompt);
+  check(prompts === 0 && JSON.stringify(await readAutosaveKey(page, "current")) === JSON.stringify(original),
+    "Começar outra expedição dispensa confirmação e preserva a expedição real");
+}
+
+async function checkFullFireFloor(page) {
+  for (const day of [1, 2]) {
+    const state = findFireDay(34, day, (game) => game.getSnapshot().riverEventId !== null);
+    await loadFireDay(page, state);
+    const tests = day === 1
+      ? [VIEWPORT, { width: 1920, height: 945 }, { width: 1138, height: 640 }, { width: 712, height: 1138 }, { width: 390, height: 844 }]
+      : [VIEWPORT];
+    for (const viewport of tests) {
+      await page.setViewportSize(viewport);
+      const layout = await page.locator(".planes-floor").evaluate((floor) => {
+        const cards = [...floor.querySelectorAll(".planes-event")];
+        const tray = floor.querySelector(".planes-tray");
+        const panel = floor.querySelector(".planes-phen");
+        const regions = [...cards, tray, floor.querySelector(".planes-floor-side")].map((el) => el.getBoundingClientRect());
+        const overlaps = regions.some((a, index) => regions.slice(index + 1).some((b) =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+        return {
+          cards: cards.length, players: tray.querySelectorAll(".planes-meeple").length,
+          buttons: panel.querySelectorAll("button").length, overlaps,
+          fits: [...cards, tray, panel, document.getElementById("container"), document.documentElement].every((el) => el.scrollWidth <= el.clientWidth)
+            && [...cards, tray, panel].every((el) => el.scrollHeight <= el.clientHeight)
+        };
+      });
+      check(layout.cards === 7 && layout.players === 8 && layout.buttons === day + 1 && !layout.overlaps && layout.fits,
+        `Andar 34, dia ${day}, ${viewport.width}×${viewport.height}: 7 cartões, 8 personagens e ${day + 1} fenômenos sem corte ou sobreposição (${JSON.stringify(layout)})`);
+      if (day === 1 && viewport === VIEWPORT) await capturePhenomena(page, "andar-34-cheio");
+    }
+    await page.setViewportSize(VIEWPORT);
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: CHROME_PATH, args: ["--no-sandbox"] });
   try {
+    const task5 = await openFreshContext(browser);
+    try {
+      task5.page.on("dialog", (dialog) => dialog.accept());
+      await checkSuspiciousRevelations(task5.page);
+      await checkGuardedTreasure(task5.page);
+      await checkOldSession(task5.page);
+      await checkFullFireFloor(task5.page);
+    } finally {
+      await task5.context.close();
+    }
     const { context, page } = await openFreshContext(browser);
 
     const planeImageRequests = [];
@@ -715,7 +966,7 @@ async function main() {
     const fireBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--page").trim());
     check(fireBg.toLowerCase() === "#17100d", `Recarregar no andar do fogo aplica tema do fogo (${fireBg})`);
 
-    // Tarefa 3.6: sessão montada com 6 eventos e 8 personagens em 1138x712
+    // Sessão montada com 7 eventos e 8 personagens em 1138x712.
     const layoutPage = await context.newPage();
     layoutPage.on("pageerror", (error) => pageErrors.push(error.message));
     layoutPage.on("console", (msg) => {
@@ -750,7 +1001,7 @@ async function main() {
       };
     });
 
-    check(layoutMetrics.containerScrollY <= 0 && layoutMetrics.containerScrollX <= 0, `1138x712 com 6 eventos e 8 personagens sem rolagem no #container (X=${layoutMetrics.containerScrollX}, Y=${layoutMetrics.containerScrollY})`);
+    check(layoutMetrics.containerScrollY <= 0 && layoutMetrics.containerScrollX <= 0, `1138x712 com 7 eventos e 8 personagens sem rolagem no #container (X=${layoutMetrics.containerScrollX}, Y=${layoutMetrics.containerScrollY})`);
     check(Math.abs(layoutMetrics.sideWidth - 262) <= 1, `Coluna da direita mede 262px (mediu ${layoutMetrics.sideWidth})`);
     check(!layoutMetrics.sideClipped && !layoutMetrics.trayClipped && !layoutMetrics.cardsClipped, "Nada cortado nos cartões, na fila e na coluna");
     check(layoutMetrics.smallTargets.length === 0, `Alvos de toque >= 40px (menores: ${JSON.stringify(layoutMetrics.smallTargets)})`);
@@ -1049,9 +1300,16 @@ async function main() {
           await freeMeeple.click();
           await card.locator(".planes-event-hit").click();
         }
-        const isChallenge = (await card.textContent()).includes("Desafio de perícias");
+        const kind = await card.locator(".planes-event-kind").textContent();
         await card.locator(".planes-go").click();
-        if (isChallenge) {
+        if (kind === "Algo suspeito") {
+          const dlg = targetPage.locator("dialog.planes-suspicious-dialog[open]");
+          await dlg.getByRole("button", { name: "Passou", exact: true }).click();
+          await targetPage.keyboard.press("Escape");
+          await dlg.waitFor({ state: "detached" });
+          continue;
+        }
+        if (kind === "Desafio de perícias") {
           const dlg = targetPage.locator("dialog.planes-dialog[open]");
           await dlg.waitFor();
           const rows = await dlg.locator(".planes-test").count();
@@ -1064,6 +1322,10 @@ async function main() {
           const dlg = targetPage.locator("dialog.archipelago-dialog.archipelago-encounter-dialog[open]");
           await dlg.waitFor();
           await dlg.getByRole("button", { name: "Venceram", exact: true }).click();
+          if (kind === "Tesouro guardado · opcional") {
+            await dlg.getByRole("heading", { name: "Tesouro conquistado" }).waitFor();
+            await dlg.getByRole("button", { name: "Voltar ao andar", exact: true }).click();
+          }
           await dlg.waitFor({ state: "detached" });
         }
       }

@@ -584,7 +584,29 @@
 }
 
 .planes-event.is-boss {
+  grid-column: 1 / -1;
   border-color: var(--hot);
+}
+
+.planes-event.is-optional {
+  border-style: dashed;
+}
+
+.planes-floor-grid.is-wide .planes-event {
+  padding-inline: 7px;
+}
+
+.planes-floor-grid.is-wide .planes-seats .planes-meeple {
+  width: 44px;
+  height: 44px;
+}
+
+.planes-floor-grid.is-wide .planes-seats:empty {
+  min-height: 0;
+}
+
+.planes-event .planes-go {
+  min-height: 44px;
 }
 
 .planes-event.is-done {
@@ -636,6 +658,11 @@
   font-size: 14px;
   color: var(--hot);
   margin-top: 3px;
+}
+
+.planes-event-origin {
+  font-size: 13px;
+  color: var(--tx2);
 }
 
 .planes-event-done {
@@ -1157,6 +1184,32 @@ p.planes-phen-notice {
   margin: 0;
   font-size: 16px;
   line-height: 1.5;
+}
+
+.planes-treasure-victory {
+  width: min(768px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+}
+
+.planes-treasure-view h2 {
+  overflow-wrap: anywhere;
+}
+
+.planes-treasure-summary {
+  clear: both;
+  display: grid;
+  gap: 8px;
+}
+
+.planes-treasure-summary .treasure-summary-block {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.planes-treasure-summary .treasure-component {
+  font-size: 13px;
 }
 
 @media (max-width: 900px) {
