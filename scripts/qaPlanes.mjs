@@ -497,7 +497,7 @@ async function checkFirePhenomena(browser) {
 
 const REVELATIONS = {
   "pressure-up": ["O plano reage. A pressão sobe para Moderada.", "O plano reage, mas o grupo percebe a tempo. A pressão não muda."],
-  "pressure-down": ["O fogo se acalmaria, mas o momento passa. Nada acontece.", "O fogo se acalma. A pressão desce para Nula."],
+  "pressure-down": ["Era uma chance de acalmar o fogo, e o grupo a perdeu. A pressão não muda.", "O fogo se acalma. A pressão desce para Nula."],
   treasure: ["Era um tesouro, mas ele se perde no fogo.", "Era um tesouro, e ele é do grupo."],
   combat: ["São inimigos, e o combate começa.", "São inimigos, e eles não esperavam o grupo: começam surpreendidos."],
   challenge: ["É um desafio, e o grupo começa do zero.", "É um desafio, e o grupo começa com 1 sucesso."]
@@ -728,6 +728,53 @@ async function checkFullFireFloor(page) {
     }
     await page.setViewportSize(VIEWPORT);
   }
+}
+
+async function checkPlaneColors(page) {
+  const state = createFireFloor("qa-plane-colors", 31, 6);
+  const combatEv = state.getSnapshot().events.find((ev) => ev.kind === "combat");
+  state.send(["azul"], "contain");
+  state.send(["cinza"], combatEv.id);
+  await loadFireDay(page, state);
+
+  const floorPlane = await page.locator(".planes-floor").getAttribute("data-plane");
+  const headerPlane = await page.locator("#planesHeaderProgress").getAttribute("data-plane");
+  const pipBg = await page.locator("#planesHeaderProgress i.is-on").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  check(floorPlane === "fogo" && headerPlane === "fogo", `Andar e progresso marcam data-plane="fogo" (${floorPlane}, ${headerPlane})`);
+  check(pipBg === "rgb(242, 166, 90)", `Pip aceso usa a cor do Fogo (${pipBg})`);
+
+  await page.locator("[data-contain-go]").click();
+  const dialog = page.locator("dialog.planes-dialog[open]");
+  await dialog.waitFor();
+  const dialogAttr = await dialog.getAttribute("data-plane");
+  const dialogColors = await dialog.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { bg: s.backgroundColor, border: s.borderTopColor, color: s.color };
+  });
+  check(dialogAttr === "fogo", `Janela de conter marca data-plane="fogo" (${dialogAttr})`);
+  check(dialogColors.bg === "rgb(23, 16, 13)" && dialogColors.border === "rgb(138, 74, 49)" && dialogColors.color === "rgb(247, 234, 224)",
+    `Janela de conter mantém cores do Fogo (${JSON.stringify(dialogColors)})`);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+
+  await page.locator(`.planes-go[data-event-go="${combatEv.id}"]`).click();
+  const combat = page.locator("dialog.planes-combat-dialog[open]");
+  await combat.waitFor();
+  const combatAttr = await combat.getAttribute("data-plane");
+  const combatColors = await combat.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const header = el.querySelector(".planes-combat-header");
+    return {
+      bg: s.backgroundColor,
+      border: s.borderTopColor,
+      color: s.color,
+      headerBg: header ? getComputedStyle(header).backgroundColor : null
+    };
+  });
+  check(combatAttr === "fogo", `Janela de combate marca data-plane="fogo" (${combatAttr})`);
+  check(combatColors.bg === "rgb(23, 16, 13)" && combatColors.border === "rgb(138, 74, 49)"
+    && combatColors.color === "rgb(247, 234, 224)" && combatColors.headerBg === "rgb(36, 24, 19)",
+  `Janela de combate mantém cores do Fogo (${JSON.stringify(combatColors)})`);
 }
 
 async function capture2d(page, name) {
@@ -1018,6 +1065,7 @@ async function main() {
       await checkGuardedTreasure(task5.page);
       await checkOldSession(task5.page);
       await checkFullFireFloor(task5.page);
+      await checkPlaneColors(task5.page);
     } finally {
       await task5.context.close();
     }

@@ -6,9 +6,11 @@ import { createNodeTacticalMap } from "../nodeTacticalMap.js";
 import { createFireTacticalMap } from "./fireMaps.js";
 import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
 import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
-import { firePlane } from "./firePlane.js";
+import { getPlane } from "./planesRegistry.js";
 import { createMeeple, MEEPLE_SPECS } from "./meeples.js";
 import { getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
+
+const MAP_BUILDERS = { fogo: createFireTacticalMap };
 
 function pct(x) {
   return `${(x / 15.36).toFixed(2)}%`;
@@ -75,7 +77,7 @@ function createKindBadge({ kind, optional, revealed }) {
   return wrap;
 }
 
-function revelationText({ outcome, passed, pressure }) {
+function revelationText(plane, { outcome, passed, pressure }) {
   switch (outcome) {
     case "pressure-up":
       if (passed) return "O plano reage, mas o grupo percebe a tempo. A pressão não muda.";
@@ -83,12 +85,12 @@ function revelationText({ outcome, passed, pressure }) {
         ? "O plano reage. A pressão continua Extrema."
         : `O plano reage. A pressão sobe para ${PRESSURE_LEVELS[pressure.after].name}.`;
     case "pressure-down":
-      if (!passed) return "O fogo se acalmaria, mas o momento passa. Nada acontece.";
+      if (!passed) return plane.revelation.missed;
       return pressure.before === pressure.after
-        ? "O fogo se acalma. A pressão continua Nula."
-        : `O fogo se acalma. A pressão desce para ${PRESSURE_LEVELS[pressure.after].name}.`;
+        ? `${plane.revelation.calmed} A pressão continua Nula.`
+        : `${plane.revelation.calmed} A pressão desce para ${PRESSURE_LEVELS[pressure.after].name}.`;
     case "treasure":
-      return passed ? "Era um tesouro, e ele é do grupo." : "Era um tesouro, mas ele se perde no fogo.";
+      return passed ? "Era um tesouro, e ele é do grupo." : plane.revelation.treasureLost;
     case "combat":
       return passed ? "São inimigos, e eles não esperavam o grupo: começam surpreendidos." : "São inimigos, e o combate começa.";
     case "challenge":
@@ -175,15 +177,18 @@ export function createPlanesRenderer({
       if (els.titleElement) els.titleElement.textContent = "Planos Elementais · Salão das portas";
       if (els.headerProgress) {
         els.headerProgress.hidden = true;
+        delete els.headerProgress.dataset.plane;
         els.headerProgress.replaceChildren();
       }
       if (els.dayCounters) els.dayCounters.hidden = false;
       if (els.floorDayTracker) els.floorDayTracker.hidden = true;
       if (els.expeditionDayValue) els.expeditionDayValue.textContent = String(snapshot.expeditionDays);
     } else {
-      if (els.titleElement) els.titleElement.textContent = `Plano do Fogo · Andar ${snapshot.floor}`;
+      const plane = getPlane(snapshot.planeId);
+      if (els.titleElement) els.titleElement.textContent = `${plane.name} · Andar ${snapshot.floor}`;
       if (els.headerProgress) {
         els.headerProgress.hidden = false;
+        els.headerProgress.dataset.plane = snapshot.planeId;
         els.headerProgress.setAttribute("aria-label", `Andar ${snapshot.step} de 5 do plano`);
         const nodes = [];
         for (let i = 1; i <= 5; i += 1) {
@@ -208,6 +213,8 @@ export function createPlanesRenderer({
     const dialog = document.createElement("dialog");
     dialog.className = "planes-dialog";
     if (className) dialog.classList.add(className);
+    const planeId = getSnapshot()?.planeId;
+    if (planeId) dialog.dataset.plane = planeId;
 
     const inner = document.createElement("div");
     inner.className = "planes-dialog-in";
@@ -477,8 +484,9 @@ export function createPlanesRenderer({
           button.addEventListener("click", () => {
             if (!actions.resolveSuspicious(eventId, passed)) return;
             const result = getSnapshot().events.find(({ id }) => id === eventId);
+            const plane = getPlane(getSnapshot().planeId);
             onChanged?.();
-            text.textContent = revelationText(result.revealed);
+            text.textContent = revelationText(plane, result.revealed);
             const next = document.createElement("button");
             next.type = "button";
             next.className = "is-primary";
@@ -505,11 +513,14 @@ export function createPlanesRenderer({
   }
 
   function openChallengeDialog(eventId, tier, trigger) {
-    const initial = getSnapshot()?.events.find((e) => e.id === eventId);
+    const initialSnapshot = getSnapshot();
+    const initial = initialSnapshot?.events.find((e) => e.id === eventId);
     if (!initial || !initial.challenge?.progress) return;
+    const plane = getPlane(initialSnapshot.planeId);
 
     const dialog = document.createElement("dialog");
     dialog.className = "planes-dialog planes-challenge-dialog";
+    if (initialSnapshot.planeId) dialog.dataset.plane = initialSnapshot.planeId;
 
     const inner = document.createElement("div");
     inner.className = "planes-dialog-in";
@@ -553,7 +564,7 @@ export function createPlanesRenderer({
         line.className = "planes-test";
 
         const skillLabel = document.createElement("span");
-        skillLabel.textContent = row.river ? `${row.skill} (rio de lava)` : row.skill;
+        skillLabel.textContent = row.river ? `${row.skill} (${plane.crossing.rowLabel})` : row.skill;
 
         const yesBtn = document.createElement("button");
         yesBtn.type = "button";
@@ -628,7 +639,7 @@ export function createPlanesRenderer({
       if (ev.river) {
         const warning = document.createElement("p");
         warning.className = "planes-phen-notice";
-        warning.textContent = "Falhar no teste do rio causa 4d6 de fogo.";
+        warning.textContent = plane.crossing.failureText;
         inner.appendChild(warning);
       }
       inner.append(countEl, actionsWrap);
@@ -735,6 +746,7 @@ export function createPlanesRenderer({
     const snapshot = getSnapshot();
     const ev = snapshot?.events.find((e) => e.id === eventId);
     if (!ev || !ev.node) return;
+    const plane = getPlane(snapshot.planeId);
 
     const hasGuards = ev.id === "floor-50-boss" && ev.bossPressure === 4;
     const mapKey = `planes:${ev.node.id}${ev.river ? ":rio" : ""}${hasGuards ? ":guardas" : ""}`;
@@ -743,6 +755,7 @@ export function createPlanesRenderer({
 
     const dialog = document.createElement("dialog");
     dialog.className = "archipelago-dialog archipelago-encounter-dialog planes-combat-dialog";
+    if (snapshot.planeId) dialog.dataset.plane = snapshot.planeId;
 
     const layout = document.createElement("div");
     layout.className = "archipelago-encounter-layout";
@@ -801,9 +814,9 @@ export function createPlanesRenderer({
       if (ev.river) {
         const notice = document.createElement("p");
         notice.className = "planes-phen-notice";
-        notice.textContent = "Rio de lava: o mapa tático já mostra a lava rasa.";
+        notice.textContent = plane.crossing.combatText;
         notices.appendChild(notice);
-        noticeTitles.push("Rio de lava");
+        noticeTitles.push(plane.crossing.name);
       }
       noticesContent.appendChild(notices);
     }
@@ -879,7 +892,7 @@ export function createPlanesRenderer({
       mapBtn.append(mapIcon, mapSpan);
       mapBtn.addEventListener("click", () => {
         tacticalEncounterSession.setPartySize(ev.sent.length);
-        const map = createFireTacticalMap(ev, { seed: snapshot.seed, river: ev.river })
+        const map = MAP_BUILDERS[snapshot.planeId]?.(ev, { seed: snapshot.seed, river: ev.river })
           ?? createNodeTacticalMap(ev.node);
         openTacticalMapFullscreen(map, {
           state: tacticalEncounterSession.openMap(mapKey, map)
@@ -1128,7 +1141,19 @@ export function createPlanesRenderer({
     container.replaceChildren(hall);
   }
 
+  function appendDoorRule(panel, planeId) {
+    const rule = PLANE_DOORS.find((door) => door.id === planeId)?.rule;
+    if (!rule) return;
+    const box = document.createElement("div");
+    box.className = "planes-phen-rule";
+    const title = document.createElement("b");
+    title.textContent = rule.title;
+    box.append(title, document.createTextNode(rule.text));
+    panel.appendChild(box);
+  }
+
   function buildPhenomenaPanel(snapshot) {
+    const plane = getPlane(snapshot.planeId);
     const day = `${snapshot.seed}:${snapshot.floor}:${snapshot.dayOnFloor}`;
     if (phenomenonDay !== day) {
       phenomenonDay = day;
@@ -1147,6 +1172,7 @@ export function createPlanesRenderer({
       const quiet = document.createElement("p");
       quiet.textContent = "Nenhum. O plano está quieto.";
       panel.appendChild(quiet);
+      appendDoorRule(panel, snapshot.planeId);
       return panel;
     }
 
@@ -1164,7 +1190,7 @@ export function createPlanesRenderer({
       const name = document.createElement("strong");
       name.textContent = phenomenon.name;
       const when = document.createElement("span");
-      when.textContent = phenomenon.id === "rio" && riverTarget ? `Em "${riverTarget.title}"` : phenomenon.when;
+      when.textContent = phenomenon.id === plane.crossing.id && riverTarget ? `Em "${riverTarget.title}"` : phenomenon.when;
       label.append(name, when);
 
       const rule = document.createElement("p");
@@ -1197,11 +1223,13 @@ export function createPlanesRenderer({
     }
 
     if (multiple) updatePhenomenaPanel();
+    appendDoorRule(panel, snapshot.planeId);
     return panel;
   }
 
   function renderFloor(snapshot) {
-    onThemeChange?.(firePlane.theme);
+    const plane = getPlane(snapshot.planeId);
+    onThemeChange?.(plane.theme);
 
     const freeIds = new Set(snapshot.characters.filter((c) => c.status === "free").map((c) => c.id));
     selectedCharacterIds = selectedCharacterIds.filter((id) => freeIds.has(id));
@@ -1211,6 +1239,7 @@ export function createPlanesRenderer({
 
     const floorEl = document.createElement("div");
     floorEl.className = "planes-floor planes-screen";
+    floorEl.dataset.plane = snapshot.planeId;
     if (selectedCharacterIds.length > 0) {
       floorEl.classList.add("is-ready");
     }
@@ -1218,7 +1247,7 @@ export function createPlanesRenderer({
     const land = document.createElement("div");
     land.className = "planes-floor-land";
     land.setAttribute("aria-hidden", "true");
-    land.style.backgroundImage = `url(${assetUrl("/assets/planes/paisagem-fogo.webp")})`;
+    land.style.backgroundImage = `url(${assetUrl(`/assets/planes/${plane.landscape}`)})`;
     floorEl.appendChild(land);
 
     const grid = document.createElement("section");
@@ -1277,7 +1306,7 @@ export function createPlanesRenderer({
       } else {
         const desc = document.createElement("p");
         desc.className = "planes-event-desc";
-        desc.textContent = ev.kind === "suspicious" && ev.revealed ? revelationText(ev.revealed) : ev.text;
+        desc.textContent = ev.kind === "suspicious" && ev.revealed ? revelationText(plane, ev.revealed) : ev.text;
         card.appendChild(desc);
 
         const meta = document.createElement("p");
@@ -1319,7 +1348,7 @@ export function createPlanesRenderer({
         if (ev.river) {
           const notice = document.createElement("p");
           notice.className = "planes-event-river";
-          notice.textContent = "Rio de lava hoje";
+          notice.textContent = plane.crossing.cardText;
           card.appendChild(notice);
         }
         const seats = document.createElement("div");

@@ -4,6 +4,12 @@ export const firePlane = {
   id: "fogo",
   name: "Plano do Fogo",
   terrainName: "Basalto",
+  landscape: "paisagem-fogo.webp",
+  revelation: {
+    calmed: "O fogo se acalma.",
+    missed: "Era uma chance de acalmar o fogo, e o grupo a perdeu. A pressão não muda.",
+    treasureLost: "Era um tesouro, mas ele se perde no fogo."
+  },
   theme: {
     page: "#17100d",
     header: "#34190f",
