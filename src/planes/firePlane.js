@@ -1,6 +1,9 @@
+import { BOSS_PRESSURE_POWERS, getFedBossCreature } from "./fireBoss.js";
+
 export const firePlane = {
   id: "fogo",
   name: "Plano do Fogo",
+  terrainName: "Basalto",
   theme: {
     page: "#17100d",
     header: "#34190f",
@@ -26,7 +29,16 @@ export const firePlane = {
     ]
   },
   containSkills: ["Cura", "Guerra", "Intimidação", "Ofício"],
-  columnDamage: { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" },
+  initiativeDamage: { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" },
+  crossing: {
+    id: "rio",
+    name: "Rio de lava",
+    skills: ["Acrobacia", "Atletismo"],
+    rowLabel: "rio de lava",
+    failureText: "Falhar no teste do rio causa 4d6 de fogo.",
+    cardText: "Rio de lava hoje",
+    combatText: "Rio de lava: o mapa tático já mostra a lava rasa."
+  },
   phenomena: [
     {
       id: "vento",
@@ -44,8 +56,8 @@ export const firePlane = {
       id: "colunas",
       name: "Colunas de chamas",
       when: "No primeiro combate",
-      text: "Iniciativa 1d20+10. Nas 3 primeiras rodadas, o chão brilha sob dois personagens. Na vez das colunas, {colunas} de fogo num raio de 3m. Reflexos CD {cd} reduz à metade.",
-      combatText: "As colunas entram na iniciativa, com 1d20+10. Nas 3 primeiras rodadas, assim que a rodada começa, o chão brilha sob dois personagens sorteados. Quem agir antes das colunas pode sair. Na vez delas, o fogo sobe num raio de 3m em cada ponto: {colunas} de fogo, e Reflexos CD {cd} reduz à metade."
+      text: "Iniciativa 1d20+10. Nas 3 primeiras rodadas, o chão brilha sob dois personagens. Na vez das colunas, {dano} de fogo num raio de 3m. Reflexos CD {cd} reduz à metade.",
+      combatText: "As colunas entram na iniciativa, com 1d20+10. Nas 3 primeiras rodadas, assim que a rodada começa, o chão brilha sob dois personagens sorteados. Quem agir antes das colunas pode sair. Na vez delas, o fogo sobe num raio de 3m em cada ponto: {dano} de fogo, e Reflexos CD {cd} reduz à metade."
     },
     {
       id: "fumaca",
@@ -160,6 +172,12 @@ export const firePlane = {
       challenge: 15,
       narration: "O lago de piche se mexe. O que parecia a margem é o corpo dele, e cada bolha que estoura ilumina o teto da caverna."
     }
+  },
+  getRoster: getFireRoster,
+  finalBoss: {
+    powers: BOSS_PRESSURE_POWERS,
+    guards: { id: "salamandra-guerreira-nd-9", quantity: 2 },
+    feed: getFedBossCreature
   }
 };
 

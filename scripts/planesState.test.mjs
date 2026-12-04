@@ -4,6 +4,7 @@ import { PLANE_DOORS, PRESSURE_LEVELS, PLANES_TIERS, getPlanesTier } from "../sr
 import { firePlane, getFireRoster } from "../src/planes/firePlane.js";
 import { BOSS_PRESSURE_POWERS, getFedBossCreature } from "../src/planes/fireBoss.js";
 import { createPlanesState, drawDayPhenomena } from "../src/planes/planesState.js";
+import { getPlane, getPlayablePlane } from "../src/planes/planesRegistry.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { withCreatureAdded, withCreatureHealthChange } from "../src/encounterCreatureHealth.js";
@@ -166,7 +167,7 @@ test("patamares", () => {
   assert.deepEqual(PLANES_TIERS.map((t) => t.challenge), [9, 10, 11, 12]);
   assert.deepEqual(PLANES_TIERS.map((t) => t.dc), [24, 25, 26, 27]);
   assert.deepEqual(PLANES_TIERS.map((t) => t.resistDc), [28, 30, 31, 33]);
-  assert.deepEqual(firePlane.columnDamage, { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" });
+  assert.deepEqual(firePlane.initiativeDamage, { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" });
   for (const [floor, cd, damage] of [
     [32, 28, "8d6"],
     [37, 30, "9d6"],
@@ -882,7 +883,7 @@ test("fenômenos: conter a pressão não muda o dia, e muda a manhã seguinte", 
 
 test("fenômenos: valores do patamar", () => {
   assert.deepEqual(PLANES_TIERS.map(({ resistDc }) => resistDc), [28, 30, 31, 33]);
-  assert.deepEqual(firePlane.columnDamage, { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" });
+  assert.deepEqual(firePlane.initiativeDamage, { 31: "8d6", 36: "9d6", 41: "10d6", 46: "11d6" });
   for (const [floor, cd, damage] of [[32, 28, "8d6"], [37, 30, "9d6"], [42, 31, "10d6"], [47, 33, "11d6"]]) {
     const state = findPhenomenaDay((snap) => hasPhenomenon(snap, "colunas"), { floor, day: 1 });
     const { phenomena } = state.getSnapshot();
@@ -1496,4 +1497,23 @@ test("fim do 50", () => {
   for (const door of PLANE_DOORS) {
     assert.equal(s.enterPlane(door.id), false);
   }
+});
+
+test("registro: só planos com porta aberta são jogáveis", () => {
+  assert.equal(getPlane("fogo"), firePlane);
+  assert.equal(getPlayablePlane("fogo"), firePlane);
+  for (const id of ["agua", "terra", "ar", "trevas", "luz", "toString", "", null, undefined]) {
+    assert.equal(getPlayablePlane(id), null, String(id));
+  }
+});
+
+test("sessão num andar exige um plano jogável", () => {
+  const state = createPlanesState();
+  state.initialize({ seed: "plano-desconhecido", partySize: 6 });
+  state.enterPlane("fogo");
+  const saved = state.exportSessionState();
+  for (const planeId of ["agua", "gelo", "toString", null, undefined]) {
+    assert.throws(() => createPlanesState().initialize({}, { ...saved, planeId }), String(planeId));
+  }
+  createPlanesState().initialize({}, saved);
 });

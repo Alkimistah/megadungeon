@@ -1,0 +1,18 @@
+import { firePlane } from "./firePlane.js";
+import { PLANE_DOORS } from "./planesContent.js";
+
+const PLANES_BY_ID = new Map([
+  [firePlane.id, firePlane]
+]);
+
+export function getPlane(planeId) {
+  if (typeof planeId !== "string") return null;
+  return PLANES_BY_ID.get(planeId) ?? null;
+}
+
+export function getPlayablePlane(planeId) {
+  const plane = getPlane(planeId);
+  if (!plane) return null;
+  const door = PLANE_DOORS.find((d) => d.id === planeId);
+  return door?.playable === true ? plane : null;
+}
