@@ -6803,7 +6803,7 @@ export const dracomanteSuperior = {
             "name": "Bola de Fogo",
             "timing": "padrão",
             "cost": "11 PM",
-            "text": "O dracomante causa 15d6+23 pontos de dano de fogo em todas as criaturas e objetos livres numa esfera de 6m em alcance médio (Ref reduz à metade)."
+            "text": "O dracomante causa 15d6+8 pontos de dano de fogo em todas as criaturas e objetos livres numa esfera de 6m em alcance médio (Ref reduz à metade)."
         },
         {
             "name": "Campo de Força",
