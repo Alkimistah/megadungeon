@@ -22,6 +22,8 @@ const CAPTURE_PHENOMENA = process.argv.includes("--capturas-etapa-2c");
 const PHENOMENA_PREVIEWS = "tmp/previas/planos-etapa-2c";
 const CAPTURE_ETAPA_2D = process.argv.includes("--capturas-etapa-2d");
 const ETAPA_2D_PREVIEWS = "tmp/previas/planos-etapa-2d";
+const CAPTURE_ETAPA_3A = process.argv.includes("--capturas-etapa-3a");
+const ETAPA_3A_PREVIEWS = "tmp/previas/planos-etapa-3a";
 
 const failures = [];
 const pageErrors = [];
@@ -782,6 +784,155 @@ async function capture2d(page, name) {
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(ETAPA_2D_PREVIEWS, `${name}.png`) });
+}
+
+async function captureEtapa3a(page, name) {
+  if (!CAPTURE_ETAPA_3A) return;
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(ETAPA_3A_PREVIEWS, `${name}.png`) });
+}
+
+function hexContrastWithWhite(hex) {
+  const clean = hex.trim().replace(/^#/, "");
+  const rgb = [0, 2, 4].map((offset) => {
+    const channel = parseInt(clean.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  return (1 + 0.05) / (lum + 0.05);
+}
+
+async function checkWaterScreen(browser) {
+  if (CAPTURE_ETAPA_3A) await mkdir(ETAPA_3A_PREVIEWS, { recursive: true });
+  const { context, page } = await openFreshContext(browser, { hasTouch: true });
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+    const fireState = findFireDay(33, 4, (state) => state.getSnapshot().pressure === 4);
+    await loadFireDay(page, fireState);
+    check(await page.locator(".planes-phen-rule").count() === 0, "No Fogo, .planes-phen-rule não existe");
+
+    const waterResult = await page.evaluate(async (baseSnapshot) => {
+      const { createPlanesRenderer } = await import("/megadungeon/src/planes/planesRenderer.js");
+      const { drawDayPhenomena } = await import("/megadungeon/src/planes/planesState.js");
+      const { waterPlane } = await import("/megadungeon/src/planes/waterPlane.js");
+      const { applyTheme } = await import("/megadungeon/src/floorRanges.js");
+      const drawn = drawDayPhenomena({
+        seed: baseSnapshot.seed,
+        floor: baseSnapshot.floor,
+        dayOnFloor: baseSnapshot.dayOnFloor,
+        pressure: baseSnapshot.pressure,
+        events: baseSnapshot.events
+      }, waterPlane);
+      let currentSnapshot = {
+        ...baseSnapshot,
+        planeId: "agua",
+        phenomena: drawn.phenomena,
+        riverEventId: drawn.riverEventId
+      };
+      const noop = new Proxy({}, { get: () => () => false });
+      const renderer = createPlanesRenderer({
+        container: document.getElementById("extendedExploration"),
+        getSnapshot: () => currentSnapshot,
+        actions: noop,
+        getRangeTitleElements: () => ({
+          titleElement: document.getElementById("floorRangeTitle"),
+          headerProgress: document.getElementById("planesHeaderProgress"),
+          dayCounters: document.getElementById("planesDayCounters"),
+          floorDayTracker: document.getElementById("planesFloorDayTracker"),
+          floorDayValue: document.getElementById("planesFloorDayValue"),
+          expeditionDayValue: document.getElementById("planesExpeditionDayValue")
+        }),
+        getPartySize: () => baseSnapshot.characters.length,
+        onThemeChange: applyTheme
+      });
+      window.__qaSetWaterPhenomena = (phenomena, riverEventId = null) => {
+        currentSnapshot = { ...currentSnapshot, phenomena, riverEventId };
+        renderer.render();
+      };
+      renderer.render();
+      return { phenomenonIds: drawn.phenomena.map((p) => p.id) };
+    }, fireState.getSnapshot());
+
+    check(waterResult.phenomenonIds.length === 3, `Água andar 33 pressão Extrema mostra 3 fenômenos (${waterResult.phenomenonIds.length})`);
+    const titleText = await page.locator("#floorRangeTitle").textContent();
+    check(titleText?.trim() === "Plano da Água · Andar 33", `Título da Água deve ser "Plano da Água · Andar 33" (achou "${titleText}")`);
+    const floorPlane = await page.locator(".planes-floor").getAttribute("data-plane");
+    const headerPlane = await page.locator("#planesHeaderProgress").getAttribute("data-plane");
+    check(floorPlane === "agua" && headerPlane === "agua", `Água marca data-plane="agua" (${floorPlane}, ${headerPlane})`);
+    const landBg = await page.locator(".planes-floor-land").evaluate((el) => getComputedStyle(el).backgroundImage);
+    check(landBg.includes("paisagem-agua.webp"), `Fundo da Água usa paisagem-agua.webp (${landBg})`);
+
+    const actVars = await page.locator(".planes-floor").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        act: style.getPropertyValue("--act"),
+        actHover: style.getPropertyValue("--act-hover")
+      };
+    });
+    const actContrast = hexContrastWithWhite(actVars.act);
+    const actHoverContrast = hexContrastWithWhite(actVars.actHover);
+    check(actContrast >= 4.5 && actHoverContrast >= 4.5,
+      `Contraste de --act (${actContrast.toFixed(2)}) e --act-hover (${actHoverContrast.toFixed(2)}) com branco >= 4.5`);
+
+    const waterDoor = PLANE_DOORS.find((door) => door.id === "agua");
+    const panel = page.locator(".planes-phen");
+    const ruleBox = panel.locator(".planes-phen-rule");
+    const isRuleVisible = async () => await ruleBox.isVisible()
+      && await ruleBox.textContent() === waterDoor.rule.title + waterDoor.rule.text;
+    const viewports = [
+      VIEWPORT,
+      { width: 1138, height: 640 },
+      { width: 1920, height: 945 },
+      { width: 712, height: 1138 },
+      { width: 390, height: 844 }
+    ];
+
+    const checkRuleAndLayout = async (labelSuffix) => {
+      check(await isRuleVisible(),
+        `Regra da Água visível (${labelSuffix})`);
+      for (const viewport of viewports) {
+        await page.setViewportSize(viewport);
+        const layout = await panel.evaluate((box) => {
+          const container = document.getElementById("container");
+          const rule = box.querySelector(".planes-phen-rule");
+          const ruleRect = rule ? rule.getBoundingClientRect() : null;
+          const boxRect = box.getBoundingClientRect();
+          return {
+            horizontal: [document.documentElement, container, box].every((el) => el.scrollWidth <= el.clientWidth),
+            panelFits: box.scrollHeight <= box.clientHeight,
+            ruleFits: Boolean(ruleRect) && ruleRect.bottom <= boxRect.bottom + 1 && ruleRect.right <= boxRect.right + 1
+          };
+        });
+        const label = `${viewport.width}×${viewport.height} (${labelSuffix})`;
+        check(layout.horizontal, `${label}: sem corte horizontal`);
+        if (viewport.width >= 1138) {
+          check(layout.panelFits && layout.ruleFits, `${label}: sem corte vertical no painel e na regra`);
+        }
+      }
+      await page.setViewportSize(VIEWPORT);
+    };
+
+    await checkRuleAndLayout("3 fenômenos fechados");
+    await captureEtapa3a(page, "andar-33-3-fenomenos");
+
+    for (let i = 0; i < waterResult.phenomenonIds.length; i += 1) {
+      const id = waterResult.phenomenonIds[i];
+      const toggle = panel.locator(`[data-phenomenon-toggle="${id}"]`);
+      await toggle.click();
+      await checkRuleAndLayout(`fenômeno ${id} aberto`);
+      if (i === 0) await captureEtapa3a(page, "andar-33-1-aberto");
+      await toggle.click();
+    }
+
+    await page.evaluate(() => window.__qaSetWaterPhenomena([], null));
+    check(await panel.getByText("Nenhum. O plano está quieto.", { exact: true }).isVisible()
+      && await isRuleVisible(),
+    "Água sem fenômenos mostra aviso quieto e regra juntos");
+    await captureEtapa3a(page, "andar-33-sem-fenomenos");
+  } finally {
+    await context.close();
+  }
 }
 
 function readMapTerrain(map) {
@@ -1795,6 +1946,7 @@ async function main() {
     await checkImportedFireCombatSeeds(browser);
     await checkFirePhenomena(browser);
     await checkPlanes41to50(browser);
+    await checkWaterScreen(browser);
 
     await context.close();
   } finally {
