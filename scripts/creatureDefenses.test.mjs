@@ -203,7 +203,7 @@ test("calculateCreatureDamage aplica regras de dano, imunidade, vulnerabilidade,
 });
 
 test("parseCreatureDefenses cobre todo o catálogo com os números esperados", () => {
-  assert.equal(creatureCatalog.length, 787);
+  assert.equal(creatureCatalog.length, 811);
 
   let immuneCount = 0;
   let vulnerableCount = 0;
@@ -224,9 +224,9 @@ test("parseCreatureDefenses cobre todo o catálogo com os números esperados", (
     if (parsed.review.length > 0) reviewIds.push(creature.id);
   }
 
-  assert.equal(immuneCount, 176);
-  assert.equal(vulnerableCount, 71);
-  assert.equal(reductionCount, 348);
+  assert.equal(immuneCount, 195);
+  assert.equal(vulnerableCount, 77);
+  assert.equal(reductionCount, 359);
   assert.equal(incorporealCount, 20);
   assert.equal(undeadCount, 95);
   assert.equal(unknownReductionCount, 15);

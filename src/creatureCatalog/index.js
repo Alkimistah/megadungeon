@@ -10,6 +10,7 @@ import { basicBookRoleByCreatureId, sourceByCreatureId, threatsBookRoleByCreatur
 import { getCrystalVariant } from "./crystalVariants.js";
 import { getVolcanicVariant } from "./volcanicVariants.js";
 import { getIceVariants } from "./iceVariants.js";
+import { getFireVariants } from "./fireVariants.js";
 import { ecologyByCreatureId } from "./ecology.js";
 import { NEUTRAL_ECOLOGY, validateEcology } from "./ecologyVocabulary.js";
 import { inferThreatRole, getThreatRole } from "../threatCreationRules.js";
@@ -123,7 +124,8 @@ export const creaturesByType = Object.fromEntries(
     const crystalVariants = catalog.map(getCrystalVariant).filter(Boolean);
     const volcanicVariants = catalog.map(getVolcanicVariant).filter(Boolean);
     const iceVariants = catalog.flatMap(getIceVariants);
-    return [type, [...catalog, ...crystalVariants, ...volcanicVariants, ...iceVariants].map(withEcology)];
+    const fireVariants = catalog.flatMap(getFireVariants);
+    return [type, [...catalog, ...crystalVariants, ...volcanicVariants, ...iceVariants, ...fireVariants].map(withEcology)];
   })
 );
 

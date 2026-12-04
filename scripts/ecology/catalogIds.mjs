@@ -11,6 +11,7 @@ import { eventCreatures } from "../../src/creatureCatalog/events.js";
 import { getCrystalVariant } from "../../src/creatureCatalog/crystalVariants.js";
 import { getVolcanicVariant } from "../../src/creatureCatalog/volcanicVariants.js";
 import { getIceVariants } from "../../src/creatureCatalog/iceVariants.js";
+import { getFireVariants } from "../../src/creatureCatalog/fireVariants.js";
 import { bestiaryCreatures } from "../../src/creatureCatalog/bestiary.js";
 
 // As fichas existentes precedem as inclusões do Bestiário.
@@ -24,6 +25,7 @@ export function rawCreatures() {
       if (variant) seen.set(variant.id, variant);
     }
     for (const variant of getIceVariants(creature)) seen.set(variant.id, variant);
+    for (const variant of getFireVariants(creature)) seen.set(variant.id, variant);
   }
   return seen;
 }
