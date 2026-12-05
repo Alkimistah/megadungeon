@@ -17,6 +17,7 @@
     "qa:tactical-party": "node scripts/qaTacticalParty.mjs",
     "qa:enemy-art": "node scripts/qaEnemyArt.mjs",
     "qa:tactical-areas": "node scripts/qaTacticalAreas.mjs",
+    "qa:tactical-move": "node scripts/qaTacticalMove.mjs",
     "qa:tactical-panel": "node scripts/qaTacticalPanel.mjs",
     "test:tactical-share": "node --test scripts/tacticalShare.test.mjs",
     "qa:player-map": "node scripts/qaPlayerMap.mjs",

@@ -1,5 +1,6 @@
 import { assetUrl } from "./assetUrl.js";
 import { createTacticalAreaTool } from "./tacticalAreaTool.js";
+import { createTacticalMoveTool } from "./tacticalMoveTool.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { cellName, columnName } from "./tacticalShare.js";
@@ -217,7 +218,14 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
   const layer = createElement("div", "tactical-piece-layer");
   const tokens = new Map();
   grid.appendChild(layer);
-  const areaTool = state ? createTacticalAreaTool({ grid, pieceLayer: layer, scene, state, interactive: areaInteractive }) : null;
+  const areaTool = state ? createTacticalAreaTool({
+    grid, pieceLayer: layer, scene, state, interactive: areaInteractive,
+    onOpen: () => moveTool?.close()
+  }) : null;
+  const moveTool = state ? createTacticalMoveTool({
+    grid, pieceLayer: layer, scene, state, interactive: areaInteractive,
+    onOpen: () => areaTool?.close()
+  }) : null;
 
   // Toldo: desenhado por cima das peças (sem capturar cliques), com contorno único por feature.
   const canopyCells = scene.features.filter((entry) => entry.type === "canopy").flatMap((entry) =>
@@ -277,6 +285,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     updateLegend?.(pieces);
     updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares);
     areaTool?.update();
+    moveTool?.update();
   }
 
   update();
@@ -285,7 +294,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     else unsubscribe();
   });
   frame.append(colsRuler, rowsRuler, grid);
-  return { grid: frame, unsubscribe, areaTool };
+  return { grid: frame, unsubscribe, areaTool, moveTool };
 }
 
 export function createTacticalGrid(tacticalMap, { state } = {}) {
@@ -418,9 +427,14 @@ function createBoardContents(tacticalMap, state, options = {}) {
   const pieceControls = state ? createPieceControls(state, options.onSelectionChange) : null;
   const board = renderTacticalGrid(scene, state, (pieces) => updateTacticalLegend(legend, scene, pieces), pieceControls?.update, options);
   if (board.areaTool?.trigger && pieceControls) {
+    board.areaTool.trigger.classList.add("tactical-area-trigger");
     pieceControls.buttons.appendChild(board.areaTool.trigger);
     pieceControls.addControl.append(board.areaTool.card, board.areaTool.list);
     board.areaTool.update();
+  }
+  if (board.moveTool && pieceControls) {
+    pieceControls.buttons.appendChild(board.moveTool.trigger);
+    board.areaTool.card.after(board.moveTool.card);
   }
   return { ...board, legend, addControl: pieceControls?.addControl };
 }
@@ -501,7 +515,7 @@ function createExportButton(tacticalMap, state) {
   return button;
 }
 
-function createTacticalPanelToggle(overlay, environmentPanel, areaCard, updateTitle) {
+function createTacticalPanelToggle(overlay, environmentPanel, cards, updateTitle) {
   environmentPanel.id = `tactical-environment-panel-${++environmentPanelId}`;
   const toggle = createButton("", "tactical-panel-toggle", () => {
     panelCollapsed = !panelCollapsed;
@@ -520,11 +534,9 @@ function createTacticalPanelToggle(overlay, environmentPanel, areaCard, updateTi
     updateTitle();
   }
 
-  if (areaCard) {
-    const syncDisabled = () => { toggle.disabled = !areaCard.hidden; };
-    areaCard.addEventListener("tactical-area-card-change", syncDisabled);
-    syncDisabled();
-  }
+  const syncDisabled = () => { toggle.disabled = cards.some(card => !card.hidden); };
+  for (const card of cards) card.addEventListener("tactical-area-card-change", syncDisabled);
+  syncDisabled();
   sync();
   return toggle;
 }
@@ -592,7 +604,8 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   panel.appendChild(header);
   if (environmentPanel) {
     content.appendChild(environmentPanel);
-    content.appendChild(createTacticalPanelToggle(overlay, environmentPanel, board.areaTool?.card, updateTitle));
+    const cards = [board.areaTool?.card, board.moveTool?.card].filter(Boolean);
+    content.appendChild(createTacticalPanelToggle(overlay, environmentPanel, cards, updateTitle));
   }
   mapColumn.append(board.grid, board.legend);
   if (board.addControl && !board.addControl.parentElement) mapColumn.appendChild(board.addControl);

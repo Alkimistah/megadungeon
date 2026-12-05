@@ -43,7 +43,7 @@ function formatMeters(size) {
   return `${String(size).replace(".", ",")} m`;
 }
 
-function formatPieceName(piece) {
+export function formatPieceName(piece) {
   return piece.side === "enemy" && piece.glyph ? `${piece.name} (${piece.glyph})` : piece.name;
 }
 
@@ -55,7 +55,7 @@ function isDirected(area) {
   return area?.shape === "cone" || area?.shape === "line";
 }
 
-export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interactive = false }) {
+export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interactive = false, onOpen }) {
   const areaLayer = createEl("div", "tactical-area-layer");
   grid.insertBefore(areaLayer, pieceLayer);
 
@@ -90,6 +90,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
   let cardAreaId = null;
 
   const trigger = createBtn("Área de efeito", () => {
+    onOpen?.();
     const initialShape = state.pieces.length ? "cone" : "circle";
     selectedAreaId = null;
     active = createArea(initialShape, {
@@ -275,8 +276,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
         trigger.focus();
       }));
       actions.appendChild(createBtn("Cancelar", () => {
-        active = null;
-        update();
+        close();
         trigger.focus();
       }));
 
@@ -315,8 +315,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
       update();
     }));
     actions.appendChild(createBtn("Voltar", () => {
-      selectedAreaId = null;
-      update();
+      close();
     }));
 
     card.append(title, hitsBox, actions);
@@ -449,7 +448,13 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
     activePointerId = null;
   });
 
-  return { trigger, card, list, update };
+  function close() {
+    active = null;
+    selectedAreaId = null;
+    update();
+  }
+
+  return { trigger, card, list, update, close };
 }
 
 function drawAreaCells(container, area, isActive, scene, pieces, onSelect) {
