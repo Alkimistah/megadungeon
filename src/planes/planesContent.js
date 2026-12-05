@@ -28,7 +28,7 @@ export const PLANE_DOORS = [
       title: "Quem nada, nada no ar",
       text: "Quem tem natação também a usa fora d’água, a até 1,5m do chão."
     },
-    playable: false,
+    playable: true,
     region: [258, 514]
   },
   {

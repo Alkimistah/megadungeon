@@ -13,12 +13,12 @@ const events = [
 const draw = (options) =>
   drawDayPhenomena({ seed: "agua", floor: 32, dayOnFloor: 1, pressure: 4, events, ...options }, waterPlane);
 
-test("água: registrada, com a porta fechada", () => {
+test("água: registrada, com a porta aberta", () => {
   assert.equal(getPlane("agua"), waterPlane);
-  assert.equal(getPlayablePlane("agua"), null);
+  assert.equal(getPlayablePlane("agua"), waterPlane);
   const state = createPlanesState();
   state.initialize({ seed: "porta", partySize: 6 });
-  assert.equal(state.enterPlane("agua"), false);
+  assert.equal(state.enterPlane("agua"), true);
 });
 
 test("água: fenômenos com o valor do patamar e sem marcação sobrando", () => {
@@ -48,10 +48,9 @@ test("água: sem correnteza no andar do chefe", () => {
   }
 });
 
-test("água: mesmos campos do fogo, menos os que chegam depois", () => {
-  const later = ["places", "rosters", "getRoster", "bosses", "finalBoss", "terrainName"];
-  assert.deepEqual(Object.keys(waterPlane).sort(), Object.keys(firePlane).filter((key) => !later.includes(key)).sort());
-  for (const field of ["theme", "crossing", "revelation"]) {
+test("água: mesmos campos do fogo", () => {
+  assert.deepEqual(Object.keys(waterPlane).sort(), [...Object.keys(firePlane), "acceptsGroup"].sort());
+  for (const field of ["theme", "crossing", "revelation", "finalBoss"]) {
     assert.deepEqual(Object.keys(waterPlane[field]).sort(), Object.keys(firePlane[field]).sort());
   }
   assert.ok([...waterPlane.challenges, ...waterPlane.suspicious].every(({ title, skills }) => title && skills.length >= 2));

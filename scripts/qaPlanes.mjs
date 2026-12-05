@@ -14,6 +14,7 @@ import { getWaterVariation } from "../src/planes/waterMaps.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
+import { checkWaterFloors } from "./qaPlanesWater.mjs";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const PREVIEW_URL = APP_URL.includes("?") ? `${APP_URL}&planos=1` : `${APP_URL}?planos=1`;
@@ -27,6 +28,8 @@ const CAPTURE_ETAPA_3A = process.argv.includes("--capturas-etapa-3a");
 const ETAPA_3A_PREVIEWS = "tmp/previas/planos-etapa-3a";
 const CAPTURE_ETAPA_3B = process.argv.includes("--capturas-etapa-3b");
 const ETAPA_3B_PREVIEWS = "tmp/previas/planos-etapa-3b";
+const CAPTURE_ETAPA_3D = process.argv.includes("--capturas-etapa-3d");
+const ETAPA_3D_PREVIEWS = "tmp/previas/planos-etapa-3d";
 
 const failures = [];
 const pageErrors = [];
@@ -509,8 +512,13 @@ const REVELATIONS = {
 };
 const OLD_SESSION_MESSAGE = "Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.";
 
-async function resumePlanes(page) {
+async function reloadSaved(page) {
+  await page.waitForTimeout(300);
   await page.reload();
+}
+
+async function resumePlanes(page) {
+  await reloadSaved(page);
   await page.locator("#rangeDialog[open]").waitFor();
   await page.locator("#resumeExpedition").click();
   await page.locator(".planes-floor").waitFor();
@@ -681,12 +689,12 @@ async function checkOldSession(page) {
   const unchanged = async () => JSON.stringify(await readAutosaveKey(page, "current")) === JSON.stringify(original)
     && JSON.stringify(await readAutosaveKey(page, "planes-preview")) === JSON.stringify(old);
   const status = page.locator("#sessionStatus:not([hidden])");
-  await page.reload();
+  await reloadSaved(page);
   await page.locator("#resumeExpedition").click();
   check(await status.innerText() === OLD_SESSION_MESSAGE && await page.locator("#resumeSection").isHidden(),
     "Versão 1 no Continuar mostra a mensagem e esconde a opção");
   check(await unchanged(), "Falha ao continuar versão 1 preserva ambos os salvamentos");
-  await page.reload();
+  await reloadSaved(page);
   await page.locator("#resumeExpedition").waitFor();
   check(await unchanged(), "Recarregar após falha preserva ambos os salvamentos");
   await importSessionViaFile(page, encodeSessionCode(old));
@@ -794,6 +802,14 @@ async function captureEtapa3a(page, name) {
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(ETAPA_3A_PREVIEWS, `${name}.png`) });
+}
+
+async function captureEtapa3d(page, name) {
+  if (!CAPTURE_ETAPA_3D) return;
+  await mkdir(ETAPA_3D_PREVIEWS, { recursive: true });
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(ETAPA_3D_PREVIEWS, `${name}.png`) });
 }
 
 function hexContrastWithWhite(hex) {
@@ -1194,7 +1210,7 @@ async function checkPlanes41to50(browser) {
     await page.locator("#rangeDialog[open]").waitFor();
     await importSessionViaFile(page, buildPlanesSessionCode(hall41));
     await page.locator(".planes-hall").waitFor();
-    await page.locator('[data-door="agua"]').click();
+    await page.locator('[data-door="terra"]').click();
     check(await page.getByRole("button", { name: "Em construção", exact: true }).isDisabled(), "Salão do 41 mantém as outras portas em construção");
     await page.getByRole("button", { name: "Fechar a porta", exact: true }).click();
     await page.locator('[data-door="fogo"]').click();
@@ -1461,7 +1477,7 @@ async function main() {
     // Salão: 6 portas com nome acessível; cada uma mostra seu texto; só fogo atravessa; Fechar a porta volta; Encerrar expedição não aparece no 31
     const doors = [
       { label: "Porta do Plano do Fogo", text: "O suor seca antes de escorrer.", playable: true },
-      { label: "Porta do Plano da Água", text: "O chão está molhado", playable: false },
+      { label: "Porta do Plano da Água", text: "O chão está molhado", playable: true },
       { label: "Porta do Plano da Terra", text: "O chão treme de leve", playable: false },
       { label: "Porta do Plano do Ar", text: "O vento assobia por baixo da porta", playable: false },
       { label: "Porta do Plano das Trevas", text: "A luz das tochas se inclina", playable: false },
@@ -1502,7 +1518,7 @@ async function main() {
     await page.locator("#treasureDialog").waitFor({ state: "hidden" });
 
     // Recarregar no salão e continuar
-    await page.reload();
+    await reloadSaved(page);
     await page.locator("#rangeDialog[open]").waitFor();
     await page.locator("#resumeExpedition").click();
     await page.locator("#rangeDialog").waitFor({ state: "hidden" });
@@ -1604,7 +1620,7 @@ async function main() {
     check((await page.locator('.planes-hold .planes-seats .planes-meeple[data-character-id="cinza"]').count()) === 1, "Esc fecha janela de conter sem gastar ação");
 
     // Tarefa 3.5: recarregar com enviados: tudo volta, com as cores do fogo
-    await page.reload();
+    await reloadSaved(page);
     await page.locator("#rangeDialog[open]").waitFor();
     await page.locator("#resumeExpedition").click();
     await page.locator("#rangeDialog").waitFor({ state: "hidden" });
@@ -2109,6 +2125,9 @@ async function main() {
     await checkPlanes41to50(browser);
     await checkWaterScreen(browser);
     await checkWaterMaps(browser);
+    await checkWaterFloors(browser, {
+      check, openFreshContext, loadDay: loadFireDay, checkPlayerMapMatches, capture: captureEtapa3d
+    });
 
     await context.close();
   } finally {

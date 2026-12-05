@@ -1,6 +1,11 @@
+import { getCreatureById } from "../creatureCatalog/index.js";
+import { WATER_BOSS_POWERS, getFedWaterBoss } from "./waterBoss.js";
+import { WATER_PLACE_NAMES } from "./waterMaps.js";
+
 export const waterPlane = {
   id: "agua",
   name: "Plano da Água",
+  terrainName: "Pedra molhada",
   landscape: "paisagem-agua.webp",
   revelation: {
     calmed: "A água se acalma.",
@@ -99,9 +104,94 @@ export const waterPlane = {
       skills: ["Atletismo", "Percepção", "Sobrevivência", "Cura", "Iniciativa"]
     }
   ],
+  places: WATER_PLACE_NAMES,
   suspicious: [
     { title: "Uma bolha de ar com uma porta dentro", skills: ["Misticismo", "Percepção"] },
     { title: "Alguém parado dentro do gelo", skills: ["Cura", "Intuição"] },
     { title: "Um sino tocando no fundo do poço", skills: ["Conhecimento", "Investigação"] }
-  ]
+  ],
+  rosters: {
+    31: [
+      "cardume-de-aquinne",
+      "stagh-nd-6",
+      "corgann",
+      "yazzu-nd-9",
+      "elfo-do-gelo-acolito-da-geada",
+      "gigante-do-gelo",
+      "keylor-nd-7",
+      "verme-do-gelo-larva-nd-8",
+      "golem-de-nor-grande",
+      "urso-das-neves",
+      "glacioll",
+      "afogado-nd-7",
+      "lula-gigante",
+      "mega-selako-nd-9",
+      "elfo-do-mar-druida-nd-8",
+      "fobossuco"
+    ],
+    41: [
+      "cardume-de-aquinne-nd-8",
+      "stagh-nd-8",
+      "corgann-nd-10",
+      "yazzu",
+      "elfo-do-gelo-acolito-da-geada-nd-8",
+      "gigante-do-gelo-nd-11",
+      "keylor",
+      "verme-do-gelo-larva",
+      "golem-de-nor-enorme",
+      "urso-das-neves-nd-8",
+      "glacioll-nd-8",
+      "afogado-nd-9",
+      "lula-gigante-nd-9",
+      "mega-selako-nd-11",
+      "elfo-do-mar-druida",
+      "fobossuco-nd-8"
+    ]
+  },
+  bosses: {
+    35: {
+      title: "A Lâmina da Geada",
+      creatureId: "elfo-do-gelo-campeao-da-neve",
+      challenge: 11,
+      narration: "A neve para de cair em volta dele. O elfo saca o machado e a espada e espera alguém dar o primeiro passo."
+    },
+    40: {
+      title: "A Dama das Marés",
+      creatureId: "nereida",
+      challenge: 12,
+      narration: "A água sobe os degraus atrás dela como a cauda de um vestido. Ela olha o grupo e começa a escolher quem fará cada papel."
+    },
+    45: {
+      title: "O Kraken Jovem",
+      creatureId: "kraken-nd-13",
+      challenge: 13,
+      narration: "O poço no centro do salão é fundo demais para ter chão. Três tentáculos sobem, um de cada lado do grupo.",
+      companions: [{ id: "tentaculo-do-kraken-nd-13", quantity: 3 }]
+    },
+    50: {
+      title: "A Tempestade que Anda",
+      creatureId: "namasqall-nd-15",
+      challenge: 15,
+      narration: "Chove para cima. No meio da tempestade, uma coluna de água gira e ergue braços sem mãos na direção do grupo."
+    }
+  },
+  getRoster: getWaterRoster,
+  acceptsGroup: (entries) => entries.every(({ creature, quantity }) => creature.size !== "Colossal" || quantity <= 2),
+  finalBoss: {
+    powers: WATER_BOSS_POWERS,
+    guards: { id: "corgann-nd-10", quantity: 2 },
+    feed: getFedWaterBoss
+  }
 };
+
+export function getWaterRoster(floor, place = null) {
+  if (!Number.isInteger(floor) || floor < 31 || floor > 50) return [];
+  const base = floor <= 40 ? waterPlane.rosters[31] : waterPlane.rosters[41];
+  if (place === "O poço azul") {
+    return base.filter((id) => /natação/.test(getCreatureById(id)?.stats?.speedText ?? ""));
+  }
+  if (place === "Gruta de gelo" || place === "Cisterna alagada") {
+    return base.filter((id) => getCreatureById(id)?.size !== "Colossal");
+  }
+  return [...base];
+}

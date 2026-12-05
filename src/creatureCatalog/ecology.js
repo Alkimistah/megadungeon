@@ -697,6 +697,7 @@ export const ecologyByCreatureId = {
   "tempestade-de-lagartos": { terrains: ["aquatico", "pantano", "subterraneo"], places: ["masmorra", "urbano"], conditions: [], group: "bando", rarity: "comum", manualOnly: false, reviewed: false },
   "tendriculo": { terrains: ["floresta"], places: [], conditions: [], group: "solitaria", rarity: "incomum", manualOnly: false, reviewed: false },
   "tengu-bandoleiro": { terrains: [], places: [], conditions: [], group: "bando", rarity: "comum", manualOnly: false, reviewed: false },
+  "tentaculo-do-kraken-nd-13": { terrains: [], places: [], conditions: [], group: null, rarity: "comum", manualOnly: true, reviewed: false },
   "terrier": { terrains: [], places: ["planos-elementais"], conditions: [], group: "solitaria", rarity: "incomum", manualOnly: false, reviewed: false },
   "texugo": { terrains: ["subterraneo"], forestTerrains: ["floresta", "subterraneo"], places: ["ruinas"], conditions: [], family: "mustelideos", group: "solitaria", rarity: "incomum", manualOnly: false, reviewed: false },
   "thuwarokk": { terrains: [], places: ["tormenta"], conditions: [], group: "solitaria", rarity: "rara", manualOnly: false, reviewed: false },

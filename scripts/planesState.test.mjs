@@ -83,7 +83,7 @@ test("conteúdo: sensações idênticas à spec, criaturas no catálogo com ND e
   assert.deepEqual(PLANE_DOORS.map((d) => d.id), ["fogo", "agua", "terra", "ar", "trevas", "luz"]);
   for (const door of PLANE_DOORS) {
     assert.equal(door.sensation, expectedSensations[door.id]);
-    assert.equal(door.playable, door.id === "fogo");
+    assert.equal(door.playable, ["fogo", "agua"].includes(door.id));
     if (door.id === "fogo") assert.equal(door.rule, null);
     else assert.ok(door.rule?.title && door.rule?.text);
     assert.equal(door.region.length, 2);
@@ -614,7 +614,7 @@ test("grupo: setPartySize(4) remove verde enviado, recusa em evento começado, a
 test("descida e chefe: descend recusado pendente, exausto continua exausto, chefe 35 -> 36 e chefe 40 -> 41", () => {
   const state = createPlanesState();
   state.initialize({ seed: "CHEFE-1", partySize: 6 });
-  assert.equal(state.enterPlane("agua"), false);
+  assert.equal(state.enterPlane("terra"), false);
   assert.equal(state.enterPlane("fogo"), true);
 
   // Resolver 4 eventos sem encerrar o dia para testar exaustão na descida
@@ -1502,7 +1502,7 @@ test("fim do 50", () => {
 test("registro: só planos com porta aberta são jogáveis", () => {
   assert.equal(getPlane("fogo"), firePlane);
   assert.equal(getPlayablePlane("fogo"), firePlane);
-  for (const id of ["agua", "terra", "ar", "trevas", "luz", "toString", "", null, undefined]) {
+  for (const id of ["terra", "ar", "trevas", "luz", "toString", "", null, undefined]) {
     assert.equal(getPlayablePlane(id), null, String(id));
   }
 });
@@ -1512,7 +1512,7 @@ test("sessão num andar exige um plano jogável", () => {
   state.initialize({ seed: "plano-desconhecido", partySize: 6 });
   state.enterPlane("fogo");
   const saved = state.exportSessionState();
-  for (const planeId of ["agua", "gelo", "toString", null, undefined]) {
+  for (const planeId of ["terra", "gelo", "toString", null, undefined]) {
     assert.throws(() => createPlanesState().initialize({}, { ...saved, planeId }), String(planeId));
   }
   createPlanesState().initialize({}, saved);
