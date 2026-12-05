@@ -774,7 +774,9 @@ Modo próprio (`mode: "planes"`) para a faixa 31–50. O Plano do Fogo é jogáv
 - **Arquivos principais:**
   - `src/floorProfiles/planes31to50.js`: perfil da faixa (níveis 10 a 14, tema base e `mode: "planes"`).
   - `src/planes/planesContent.js`: definição das seis portas, escala de pressão e os quatro patamares (`PLANES_TIERS`: 31–35 ND 9 / CD 24, 36–40 ND 10 / CD 25, 41–45 ND 11 / CD 26, 46–50 ND 12 / CD 27).
+  - `src/creatureCatalog/planeVariants.js`: cálculo comum das fichas adaptadas por ND pela tabela de *Ameaças de Arton* (`buildPlaneVariant`, `withPlaneOrigin`), compartilhado entre os planos.
   - `src/creatureCatalog/fireVariants.js`: as 24 fichas do Plano do Fogo com ND ajustado (5 a 15), derivadas das fichas do livro. `adaptedFrom` guarda o nome da criatura original, e `regionalVariantOf` as tira do sorteio automático das outras faixas.
+  - `src/creatureCatalog/waterVariants.js`: as 22 fichas do Plano da Água (adaptadas por ND, `cardume-de-aquinne`, `kraken-nd-13`, `tentaculo-do-kraken-nd-13`, `afogado-nd-7` e a variante do `glacioll` de `iceVariants.js`), todas com `regionalVariantOf` para ficar fora do sorteio das outras faixas.
   - `src/planes/planesRegistry.js`: registro dos planos (`getPlane` e `getPlayablePlane`, que exige `playable: true` na porta em `planesContent.js`).
   - `src/planes/planeMaps.js`: motor comum dos mapas (`createPlaneMaps`), que recebe os desenhos e as regras de cada plano. Hoje só `fireMaps.js` o usa; `planesRenderer.js` escolhe o mapa pelo plano em `MAP_BUILDERS`.
   - `src/planes/waterPlane.js`: dados iniciais do Plano da Água (textos, tema, fenômenos, desafios, cenas suspeitas, `crossing`, `revelation`, `containSkills` e `initiativeDamage`), ainda com a porta fechada (`playable: false`).
@@ -785,7 +787,7 @@ Modo próprio (`mode: "planes"`) para a faixa 31–50. O Plano do Fogo é jogáv
   - `src/planes/planesState.js`: máquina de estado pura (salão ou andar, sorteio determinístico por seed, envios, exaustão, pressão, dias, progresso de desafios e combates em andamento).
   - `src/planes/planesRenderer.js`, `src/planes/meeples.js`, `src/planes/planes.css`: telas do salão, andar, janelas de combate/chefe/desafio/conter/encerrar dia/descer e miniaturas SVG. As cores de cada plano vêm de `[data-plane="<id>"]` em `planes.css`, aplicado no andar, no progresso do cabeçalho e nas janelas de conter e combate.
   - **Contrato de um plano:** cada objeto de plano expõe `id`, `name`, `landscape`, `theme`, `containSkills`, `initiativeDamage`, `crossing` (`id`, `name`, `skills`, `rowLabel`, `failureText`, `cardText`, `combatText`), `revelation` (`calmed`, `missed`, `treasureLost`), `phenomena`, `challenges` e `suspicious` (usados nas telas de andar, fenômenos, conter, desafio, suspeito e encerrar dia), além dos campos que chegam na abertura do plano (`terrainName`, `places`, `rosters`, `getRoster`, `bosses` e `finalBoss`, usados no sorteio de encontros, mapas e chefes).
-  - **Testes de referência:** `npm run test:planes` (`scripts/planesState.test.mjs`, `scripts/fireMaps.test.mjs`, `scripts/fireCreatures.test.mjs`, `scripts/planesGolden.test.mjs` e `scripts/waterPlane.test.mjs`) e `npm run qa:planes`.
+  - **Testes de referência:** `npm run test:planes` (`scripts/planesState.test.mjs`, `scripts/fireMaps.test.mjs`, `scripts/fireCreatures.test.mjs`, `scripts/planesGolden.test.mjs`, `scripts/waterPlane.test.mjs` e `scripts/waterCreatures.test.mjs`) e `npm run qa:planes`.
   - `scripts/buildPlanesImages.mjs`: gera os WebP do salão e da paisagem em `public/assets/planes/`.
 - **Regras do estado:**
   - O grupo parte do salão das portas (`location: "hall"`), escolhe uma porta jogável (atualmente Fogo) e desce cinco andares (`step` 1 a 5), enfrentando o chefe no 5º andar (35, 40, 45 e 50).
@@ -800,5 +802,5 @@ Modo próprio (`mode: "planes"`) para a faixa 31–50. O Plano do Fogo é jogáv
 - **Sessão:** o estado dos Planos usa a versão 2. A versão 1 é recusada ao continuar ou importar e a tentativa de abertura preserva o salvamento.
 - **Etapas seguintes (o que falta para abrir ao grupo):**
   - **Etapa 2 (Fogo completo):** concluída (criaturas com ND ajustado em `fireVariants.js`, elenco por andar, quatro patamares e chefes 45 e 50).
-  - **Etapa 3 (Demais planos):** 3A concluída; a porta da Água abre no 3D (Água, Terra, Ar, Trevas e Luz, um por vez).
+  - **Etapa 3 (Demais planos):** 3A concluída; 3C concluída; as fichas só entram em jogo no 3D, quando a porta da Água abre (Água, Terra, Ar, Trevas e Luz, um por vez).
   - **Etapa 4 (Missões e abertura):** missões, entradas em 31/36/41/46, custos, avisos e remoção de `preview: true` para liberar a faixa ao grupo.

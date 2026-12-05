@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { catalogCreatureIds } from "./ecology/catalogIds.mjs";
 import { creatureCatalog, creaturesByType, getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
+import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { FLOOR_RANGES } from "../src/floorRanges.js";
 import { getThreatRole } from "../src/threatCreationRules.js";
 
@@ -32,6 +33,7 @@ const BASE_ORDER = {
 };
 
 const fireIds = new Set([...Object.keys(APPROVED), "hidra-nd-9", "hidra-nd-11"]);
+const waterIds = new Set(creatureCatalog.flatMap(getWaterVariants).map(({ id }) => id));
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -129,7 +131,7 @@ test("fora do sorteio das outras faixas", () => {
     assert.ok(getAutomaticCreatureCatalog(profile).every(({ id }) => !fireIds.has(id)), profile?.id);
   }
   for (const [type, creatures] of Object.entries(creaturesByType)) {
-    const ids = creatures.map(({ id }) => id);
+    const ids = creatures.map(({ id }) => id).filter((id) => !waterIds.has(id));
     const old = ids.filter((id) => !fireIds.has(id));
     const forms = ids.filter((id) => fireIds.has(id));
     assert.equal(hash(old), BASE_ORDER[type], type);
