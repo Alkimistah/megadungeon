@@ -58,6 +58,8 @@ function playExpedition(seed, onCombat) {
     const snapshot = state.getSnapshot();
     if (snapshot.floor > 50) return snapshot.floor;
     if (snapshot.location === "hall") {
+      // Cada plano só se joga uma vez por expedição. Aqui a Água vai do 31 ao 50 para cobrir os quatro patamares.
+      state.initialize({}, { ...state.exportSessionState(), donePlanes: [] });
       assert.equal(state.enterPlane("agua"), true);
       continue;
     }

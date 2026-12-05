@@ -14,7 +14,7 @@ import { getWaterVariation } from "../src/planes/waterMaps.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
-import { checkWaterFloors } from "./qaPlanesWater.mjs";
+import { checkDoneDoors, checkWaterFloors } from "./qaPlanesWater.mjs";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const PREVIEW_URL = APP_URL.includes("?") ? `${APP_URL}&planos=1` : `${APP_URL}?planos=1`;
@@ -323,6 +323,13 @@ async function loadFireDay(page, state) {
   await page.locator("#rangeDialog[open]").waitFor();
   await importSessionViaFile(page, buildPlanesSessionCode(state));
   await page.locator(".planes-floor").waitFor();
+}
+
+async function loadHall(page, state) {
+  await page.goto(PREVIEW_URL);
+  await page.locator("#rangeDialog[open]").waitFor();
+  await importSessionViaFile(page, buildPlanesSessionCode(state));
+  await page.locator(".planes-hall").waitFor();
 }
 
 async function checkPhenomenaPanel(page) {
@@ -2026,10 +2033,12 @@ async function main() {
     await combatDialog.getByRole("button", { name: "Voltar ao salão" }).click();
     await combatDialog.waitFor({ state: "detached" });
 
-    // Salão em 36 -> atravessar fogo -> andares 36..40
+    // Salão em 36 -> porta do fogo fechada -> atravessar água -> andares 36..40
     await runPage.locator(".planes-hall").waitFor();
     check((await runPage.locator(".planes-hall-floor").textContent()).includes("Andares 36 a 40"), "Salão após 35 mostra Andares 36 a 40");
-    await runPage.getByRole("button", { name: "Porta do Plano do Fogo" }).click();
+    await runPage.getByRole("button", { name: "Porta do Plano do Fogo, já vencido" }).click();
+    check(await runPage.locator(".planes-hall-go").isDisabled(), "Porta do Fogo fica desabilitada no salão do 36");
+    await runPage.getByRole("button", { name: "Porta do Plano da Água" }).click();
     await runPage.getByRole("button", { name: "Atravessar: andar 36" }).click();
     await runPage.locator(".planes-floor").waitFor();
 
@@ -2042,10 +2051,10 @@ async function main() {
       await downDlg.waitFor({ state: "detached" });
     }
 
-    // Andar 40: Chefe O Gênio sem Amo (Gizzehi, ND 12)
+    // Andar 40: Chefe A Dama das Marés (Nereida, ND 12)
     check((await runPage.locator(".header-main h1").innerText()).includes("Andar 40"), "Chegou ao andar 40");
     const boss40Text = await runPage.locator(".planes-event.is-boss").textContent();
-    check(boss40Text.includes("O Gênio sem Amo") && boss40Text.includes("Gizzehi") && boss40Text.includes("ND 12") && boss40Text.includes("Uma figura de fogo flutua"), "Cartão do chefe 40 mostra título, livro, ND e narração");
+    check(boss40Text.includes("A Dama das Marés") && boss40Text.includes("Nereida") && boss40Text.includes("ND 12") && boss40Text.includes("A água sobe os degraus"), "Cartão do chefe 40 mostra título, livro, ND e narração");
     await runPage.locator(".planes-tray .planes-meeple:not(.is-away):not(.is-tired)").first().click();
     await runPage.locator(".planes-event.is-boss .planes-event-hit").click();
     await runPage.locator(".planes-event.is-boss .planes-go").click();
@@ -2127,6 +2136,9 @@ async function main() {
     await checkWaterMaps(browser);
     await checkWaterFloors(browser, {
       check, openFreshContext, loadDay: loadFireDay, checkPlayerMapMatches, capture: captureEtapa3d
+    });
+    await checkDoneDoors(browser, {
+      check, openFreshContext, loadHall, capture: captureEtapa3d
     });
 
     await context.close();

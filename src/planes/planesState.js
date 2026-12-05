@@ -331,6 +331,14 @@ function validateSavedState(saved) {
     ev.id === saved.combatPhenomenaEventId && ev.status === "started" && (ev.kind === "combat" || ev.kind === "boss")
   ))) return false;
   if (saved.location === "hall" && (seen.size > 0 || saved.firstCombatStarted)) return false;
+  if (saved.donePlanes !== undefined) {
+    if (!Array.isArray(saved.donePlanes)) return false;
+    const doneSet = new Set();
+    for (const id of saved.donePlanes) {
+      if (typeof id !== "string" || !getPlane(id) || doneSet.has(id) || id === saved.planeId) return false;
+      doneSet.add(id);
+    }
+  }
   return true;
 }
 
@@ -378,6 +386,7 @@ export function createPlanesState() {
         throw new Error("Formato de estado salvo dos Planos Elementais desconhecido.");
       }
       state = cloneJson(saved);
+      if (!state.donePlanes) state.donePlanes = [];
       return;
     }
 
@@ -404,7 +413,8 @@ export function createPlanesState() {
       combatPhenomenaEventId: null,
       containSkill: null,
       containAttempt: 0,
-      containSent: null
+      containSent: null,
+      donePlanes: []
     };
   }
 
@@ -430,6 +440,7 @@ export function createPlanesState() {
       pressure: state.pressure,
       dayOnFloor: state.dayOnFloor,
       expeditionDays: state.expeditionDays,
+      donePlanes: [...state.donePlanes],
       phenomena: state.phenomena.map((phenomenon) => ({ ...phenomenon })),
       riverEventId: state.riverEventId,
       characters: state.characters.map((c) => ({ ...c })),
@@ -517,6 +528,7 @@ export function createPlanesState() {
 
   function enterPlane(planeId) {
     if (state.location !== "hall") return false;
+    if (state.donePlanes.includes(planeId)) return false;
     if (!getPlanesTier(state.floor)) return false;
     const plane = getPlayablePlane(planeId);
     if (!plane) return false;
@@ -744,6 +756,7 @@ export function createPlanesState() {
 
     if (state.combatPhenomenaEventId === ev.id) state.combatPhenomenaEventId = null;
     if (won && ev.kind === "boss") {
+      if (state.planeId && !state.donePlanes.includes(state.planeId)) state.donePlanes.push(state.planeId);
       state.location = "hall";
       state.planeId = null;
       state.step = null;

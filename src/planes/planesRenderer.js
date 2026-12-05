@@ -990,6 +990,7 @@ export function createPlanesRenderer({
 
     const finished = snapshot.floor > 50;
     const activeDoorId = finished ? null : selectedDoorId;
+    const doneSet = new Set(snapshot.donePlanes || []);
 
     const hall = document.createElement("div");
     hall.className = "planes-hall planes-screen";
@@ -1024,7 +1025,7 @@ export function createPlanesRenderer({
       btn.type = "button";
       btn.className = "planes-door";
       btn.dataset.door = door.id;
-      btn.setAttribute("aria-label", `Porta do ${door.name}`);
+      btn.setAttribute("aria-label", doneSet.has(door.id) ? `Porta do ${door.name}, já vencido` : `Porta do ${door.name}`);
       btn.setAttribute("aria-pressed", String(activeDoorId === door.id));
       if (finished) btn.disabled = true;
       btn.style.left = pct(door.region[0]);
@@ -1082,7 +1083,8 @@ export function createPlanesRenderer({
       const goBtn = document.createElement("button");
       goBtn.type = "button";
       goBtn.className = "planes-hall-go";
-      const canEnter = selectedDoor.playable && !finished;
+      const selectedDone = doneSet.has(selectedDoor.id);
+      const canEnter = selectedDoor.playable && !finished && !selectedDone;
       if (canEnter) {
         goBtn.textContent = `Atravessar: andar ${snapshot.floor}`;
         goBtn.addEventListener("click", () => {
@@ -1093,7 +1095,7 @@ export function createPlanesRenderer({
           }
         });
       } else {
-        goBtn.textContent = "Em construção";
+        goBtn.textContent = selectedDone ? "Já vencido nesta expedição" : "Em construção";
         goBtn.disabled = true;
       }
 
@@ -1118,6 +1120,13 @@ export function createPlanesRenderer({
         rangeTitle.textContent = `Andares ${snapshot.floor} a ${snapshot.floor + 4}`;
         const rangeHint = document.createTextNode("Toque numa porta para o grupo se aproximar dela.");
         ruleEl.append(rangeTitle, rangeHint);
+        const doneNames = PLANE_DOORS.filter((d) => doneSet.has(d.id)).map((d) => d.name);
+        if (doneNames.length > 0) {
+          const doneEl = document.createElement("p");
+          doneEl.className = "planes-hall-done";
+          doneEl.textContent = `Já vencidos: ${doneNames.join(", ")}.`;
+          ruleEl.appendChild(doneEl);
+        }
       }
       floorPanel.appendChild(ruleEl);
 

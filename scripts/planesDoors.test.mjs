@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createPlanesState } from "../src/planes/planesState.js";
+
+function hallAt(floor, donePlanes = []) {
+  const state = createPlanesState();
+  state.initialize({ seed: `portas-${floor}`, partySize: 6 });
+  state.initialize({}, { ...state.exportSessionState(), floor, donePlanes });
+  return state;
+}
+
+// Entra direto no andar do chefe e luta com ele.
+function fightBoss(state, planeId, won) {
+  const { floor } = state.getSnapshot();
+  assert.equal(state.enterPlane(planeId), true);
+  assert.equal(state.send(["azul"], `floor-${floor}-boss`), true);
+  assert.equal(state.startEvent(`floor-${floor}-boss`), true);
+  assert.equal(state.resolveCombat(`floor-${floor}-boss`, won), true);
+}
+
+test("vencer o chefe fecha a porta do plano até o fim da expedição", () => {
+  const state = hallAt(35);
+  assert.deepEqual(state.getSnapshot().donePlanes, []);
+  fightBoss(state, "agua", true);
+  assert.deepEqual(state.getSnapshot().donePlanes, ["agua"]);
+  const before = JSON.stringify(state.exportSessionState());
+  assert.equal(state.enterPlane("agua"), false);
+  assert.equal(JSON.stringify(state.exportSessionState()), before);
+
+  // A regra sobrevive ao salvamento, e a outra porta continua aberta.
+  const restored = createPlanesState();
+  restored.initialize({}, JSON.parse(before));
+  assert.equal(restored.enterPlane("agua"), false);
+  assert.equal(restored.enterPlane("fogo"), true);
+});
+
+test("a porta continua fechada depois de outro plano", () => {
+  const state = hallAt(40, ["agua"]);
+  fightBoss(state, "fogo", true);
+  assert.deepEqual(state.getSnapshot().donePlanes, ["agua", "fogo"]);
+  assert.equal(state.getSnapshot().floor, 41);
+  for (const id of ["agua", "fogo"]) assert.equal(state.enterPlane(id), false);
+});
+
+test("perder para o chefe não fecha nada", () => {
+  const state = hallAt(35);
+  fightBoss(state, "agua", false);
+  assert.deepEqual(state.getSnapshot().donePlanes, []);
+  assert.equal(state.getSnapshot().location, "floor");
+});
+
+test("expedição nova abre todas as portas", () => {
+  const state = hallAt(41, ["agua", "fogo"]);
+  state.initialize({ seed: "nova", partySize: 6 });
+  assert.deepEqual(state.getSnapshot().donePlanes, []);
+  assert.equal(state.enterPlane("agua"), true);
+});
+
+test("sessão salva antes da regra continua, e lista inválida é recusada", () => {
+  const { donePlanes, ...old } = hallAt(36).exportSessionState();
+  const state = createPlanesState();
+  state.initialize({}, old);
+  assert.deepEqual(state.getSnapshot().donePlanes, []);
+  assert.deepEqual(state.exportSessionState().donePlanes, []);
+
+  for (const invalid of [null, "fogo", ["fogo", "fogo"], ["gelo"], [1], ["toString"]]) {
+    assert.throws(() => createPlanesState().initialize({}, { ...old, donePlanes: invalid }), JSON.stringify(invalid));
+  }
+  const inFire = hallAt(36);
+  inFire.enterPlane("fogo");
+  assert.throws(() => createPlanesState().initialize({}, { ...inFire.exportSessionState(), donePlanes: ["fogo"] }));
+});

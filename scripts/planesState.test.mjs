@@ -45,13 +45,19 @@ function winOpenEvents(state, { skipOptional = false } = {}) {
   }
 }
 
+// Na mesa, cada plano só se joga uma vez por expedição. Aqui o Fogo se repete para cobrir os quatro patamares.
+function enterFireAgain(state) {
+  state.initialize({}, { ...state.exportSessionState(), donePlanes: [] });
+  return state.enterPlane("fogo");
+}
+
 function enterFire(seed, floor = 31) {
   const state = createPlanesState();
   state.initialize({ seed, partySize: 8 });
   assert.equal(state.enterPlane("fogo"), true);
   while (state.getSnapshot().floor < floor) {
     winOpenEvents(state);
-    if (state.getSnapshot().location === "hall") assert.equal(state.enterPlane("fogo"), true);
+    if (state.getSnapshot().location === "hall") assert.equal(enterFireAgain(state), true);
     else assert.equal(state.descend(), true);
   }
   return state;
@@ -269,7 +275,7 @@ test("andares de 31 a 50", () => {
         assert.equal(snap.events[0].kind, "boss");
         startWith(state, snap.events[0].id, "azul");
         winStartedEvent(state, snap.events[0]);
-        if (floor < 50) assert.equal(state.enterPlane("fogo"), true);
+        if (floor < 50) assert.equal(enterFireAgain(state), true);
       }
     }
   }
@@ -315,7 +321,7 @@ test("mapa: 60 combates e os dois chefes têm uma peça por inimigo e não sobre
   bossState.initialize({ seed: "BOSS-MAP", partySize: 6 });
   bossState.enterPlane("fogo");
   for (const targetBossFloor of [35, 40]) {
-    if (targetBossFloor === 40) bossState.enterPlane("fogo");
+    if (targetBossFloor === 40) enterFireAgain(bossState);
     for (let step = 1; step <= 4; step += 1) {
       for (const ev of bossState.getSnapshot().events) {
         bossState.send(["azul"], ev.id);
@@ -661,7 +667,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
   assert.equal(snap.expeditionDays, daysBeforeBoss35 + 1);
 
   // Entra no 36 e vai até o 40
-  assert.equal(state.enterPlane("fogo"), true);
+  assert.equal(enterFireAgain(state), true);
   for (let step = 1; step <= 4; step += 1) {
     for (const ev of state.getSnapshot().events) {
       state.send(["azul"], ev.id);
@@ -680,7 +686,7 @@ test("descida e chefe: descend recusado pendente, exausto continua exausto, chef
   snap = state.getSnapshot();
   assert.equal(snap.location, "hall");
   assert.equal(snap.floor, 41);
-  assert.equal(state.enterPlane("fogo"), true);
+  assert.equal(enterFireAgain(state), true);
 });
 
 test("salvamento: 11 pontos mantêm snapshot idêntico após JSON roundtrip e permitem próxima ação; estado inválido lança erro", () => {
@@ -764,7 +770,7 @@ test("salvamento: 11 pontos mantêm snapshot idêntico após JSON roundtrip e pe
   s.resolveCombat(boss.id, true);
   s = roundtrip(s);
   assert.equal(s.getSnapshot().floor, 36);
-  assert.equal(s.enterPlane("fogo"), true);
+  assert.equal(enterFireAgain(s), true);
 
   // 8. Desafio com rio já começado
   s = findPhenomenaDay(({ events }) => events.some((ev) => ev.kind === "challenge" && ev.river));
@@ -810,7 +816,7 @@ test("salvamento: 11 pontos mantêm snapshot idêntico após JSON roundtrip e pe
   s = roundtrip(s);
   assert.equal(s.getSnapshot().location, "hall");
   assert.equal(s.getSnapshot().floor, 41);
-  assert.equal(s.enterPlane("fogo"), true);
+  assert.equal(enterFireAgain(s), true);
 
   // 13. Chefe do 50 ferido e começado em Extrema.
   s = enterFire("chefe-50-salvo", 50);

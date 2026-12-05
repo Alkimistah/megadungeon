@@ -147,3 +147,42 @@ export async function checkWaterFloors(browser, { check, openFreshContext, loadD
     await context.close();
   }
 }
+
+// Salão com planos já vencidos. `loadHall` importa a sessão e espera o salão.
+export async function checkDoneDoors(browser, { check, openFreshContext, loadHall, capture }) {
+  const { context, page } = await openFreshContext(browser);
+  const hallText = page.locator(".planes-hall-floor");
+  const doneHint = page.locator(".planes-hall-done");
+  const go = page.locator(".planes-hall-go");
+  const hall = (floor, donePlanes) => {
+    const state = createPlanesState();
+    state.initialize({ seed: "qa-portas", partySize: 6 });
+    state.initialize({}, { ...state.exportSessionState(), floor, donePlanes });
+    return state;
+  };
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+    await loadHall(page, hall(31, []));
+    check(await doneHint.count() === 0, "Salão do 31 não fala de planos vencidos");
+
+    await loadHall(page, hall(36, ["agua"]));
+    check(await doneHint.innerText() === "Já vencidos: Plano da Água.", "Salão do 36 lista a Água");
+    await page.getByRole("button", { name: "Porta do Plano da Água, já vencido", exact: true }).click();
+    check(await go.isDisabled() && await go.innerText() === "Já vencido nesta expedição", "A porta da Água não abre de novo");
+    await capture(page, "porta-vencida");
+    await page.locator('[data-door="fogo"]').click();
+    check(await go.isEnabled() && await go.innerText() === "Atravessar: andar 36", "A porta do Fogo continua aberta");
+
+    await loadHall(page, hall(41, ["agua", "fogo"]));
+    check(await hallText.getByRole("button", { name: "Encerrar expedição", exact: true }).isEnabled(), "Sem porta para abrir, dá para encerrar a expedição");
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      check(fits && await doneHint.isVisible(), `Salão com dois planos vencidos cabe em ${viewport.width}×${viewport.height}`);
+    }
+    await page.setViewportSize(VIEWPORTS[0]);
+    await capture(page, "salao-dois-vencidos");
+  } finally {
+    await context.close();
+  }
+}

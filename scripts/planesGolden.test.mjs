@@ -26,10 +26,11 @@ function playExpedition(seed, record) {
     const snapshot = state.getSnapshot();
     if (snapshot.floor > 50) return snapshot.floor;
     if (snapshot.location === "hall") {
+      state.initialize({}, { ...state.exportSessionState(), donePlanes: [] });
       state.enterPlane("fogo");
       continue;
     }
-    record(snapshot, state.exportSessionState());
+    record({ ...snapshot, donePlanes: undefined }, { ...state.exportSessionState(), donePlanes: undefined });
     if (snapshot.canDescend) {
       state.descend();
       continue;
