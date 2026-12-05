@@ -12,6 +12,7 @@
     "test:praxis": "node --test scripts/praxisCity.test.mjs",
     "test:creature-defenses": "node --test scripts/creatureDefenses.test.mjs",
     "test:tactical-areas": "node --test scripts/tacticalAreas.test.mjs",
+    "test:tactical-movement": "node --test scripts/tacticalMovement.test.mjs",
     "test:tactical-pieces": "node --test scripts/tacticalParty.test.mjs scripts/tacticalEncounterSession.test.mjs scripts/tacticalEnemyArt.test.mjs",
     "qa:tactical-party": "node scripts/qaTacticalParty.mjs",
     "qa:enemy-art": "node scripts/qaEnemyArt.mjs",
