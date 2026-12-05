@@ -169,8 +169,12 @@ export async function checkDoneDoors(browser, { check, openFreshContext, loadHal
     check(await doneHint.innerText() === "Já vencidos: Plano da Água.", "Salão do 36 lista a Água");
     await page.getByRole("button", { name: "Porta do Plano da Água, já vencido", exact: true }).click();
     check(await go.isDisabled() && await go.innerText() === "Já vencido nesta expedição", "A porta da Água não abre de novo");
+    check(await page.locator(".planes-hall-spent").count() === 1 && await page.locator(".planes-hall-open.is-open").count() === 0, "A porta da Água aparece apagada e fechada");
+    check(await hallText.getByRole("button", { name: "Voltar", exact: true }).isVisible(), "A porta vencida tem o botão Voltar");
     await capture(page, "porta-vencida");
     await page.locator('[data-door="fogo"]').click();
+    check(await page.locator(".planes-hall-open.is-open").count() === 1, "A porta do Fogo abre");
+    check(await hallText.getByRole("button", { name: "Fechar a porta", exact: true }).isVisible(), "A porta aberta tem o botão Fechar a porta");
     check(await go.isEnabled() && await go.innerText() === "Atravessar: andar 36", "A porta do Fogo continua aberta");
 
     await loadHall(page, hall(41, ["agua", "fogo"]));

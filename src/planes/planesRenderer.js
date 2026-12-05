@@ -1009,15 +1009,16 @@ export function createPlanesRenderer({
     imgWrap.appendChild(shutImg);
 
     for (const door of PLANE_DOORS) {
-      const openImg = document.createElement("img");
-      openImg.className = "planes-hall-open";
-      if (activeDoorId === door.id) openImg.classList.add("is-open");
-      openImg.src = assetUrl("/assets/planes/salao-aberto.webp");
-      openImg.alt = "";
+      const spent = doneSet.has(door.id);
+      const doorImg = document.createElement("img");
+      doorImg.className = spent ? "planes-hall-spent" : "planes-hall-open";
+      if (activeDoorId === door.id) doorImg.classList.add(spent ? "is-selected" : "is-open");
+      doorImg.src = assetUrl(spent ? "/assets/planes/salao-fechado.webp" : "/assets/planes/salao-aberto.webp");
+      doorImg.alt = "";
       const mask = buildDoorMask(door.region);
-      openImg.style.maskImage = mask;
-      openImg.style.webkitMaskImage = mask;
-      imgWrap.appendChild(openImg);
+      doorImg.style.maskImage = mask;
+      doorImg.style.webkitMaskImage = mask;
+      imgWrap.appendChild(doorImg);
     }
 
     for (const door of PLANE_DOORS) {
@@ -1101,7 +1102,7 @@ export function createPlanesRenderer({
 
       const closeBtn = document.createElement("button");
       closeBtn.type = "button";
-      closeBtn.textContent = "Fechar a porta";
+      closeBtn.textContent = selectedDone ? "Voltar" : "Fechar a porta";
       closeBtn.addEventListener("click", () => {
         selectedDoorId = null;
         render();

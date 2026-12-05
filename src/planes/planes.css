@@ -92,6 +92,7 @@
 }
 
 .planes-hall-shut,
+.planes-hall-spent,
 .planes-hall-open {
   position: absolute;
   inset: 0;
@@ -107,6 +108,15 @@
 
 .planes-hall.has-selection .planes-hall-shut {
   filter: brightness(0.5) saturate(0.7);
+}
+
+.planes-hall-spent {
+  filter: saturate(0.12) brightness(0.6);
+  pointer-events: none;
+}
+
+.planes-hall.has-selection .planes-hall-spent:not(.is-selected) {
+  filter: saturate(0.12) brightness(0.35);
 }
 
 .planes-hall-open {
