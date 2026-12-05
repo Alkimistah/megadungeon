@@ -359,8 +359,9 @@ const fireMaps = createPlaneMaps({
   crossings: RIVERS,
   swaps: SWAPS,
   shallowTile: "shallow-lava",
-  crossingFeature: ["Rio de lava (fenômeno)", "Lava rasa de ponta a ponta. Terreno difícil e 2d6 de dano de fogo por rodada. Quem é imune a fogo não sofre o dano."],
-  concealmentLabel: "Cinza no ar"
+  crossingTerrain: new Set(["floor", "difficult", "obstacle", "slope"]),
+  crossingFeature: () => ["Rio de lava (fenômeno)", "Lava rasa de ponta a ponta. Terreno difícil e 2d6 de dano de fogo por rodada. Quem é imune a fogo não sofre o dano."],
+  cloud: { type: "concealment", label: "Cinza no ar" }
 });
 
 export const FIRE_PLACE_NAMES = fireMaps.placeNames;

@@ -1,3 +1,4 @@
+import { getCreatureById } from "../creatureCatalog/index.js";
 import { createRng } from "../random.js";
 import { createTacticalScene } from "../tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "../tacticalScenePieces.js";
@@ -20,11 +21,11 @@ export function board(w, h, fill = "floor") {
     many(value, rectangles) {
       rectangles.forEach(bounds => rect(value, ...bounds));
     },
-    blob(value, cx, cy, rx, ry) {
+    blob(value, cx, cy, rx, ry, over = ["floor"]) {
       for (let y = 0; y < h; y += 1) {
         for (let x = 0; x < w; x += 1) {
           const distance = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + Math.sin(x * 2.1 + y * 1.3) * 0.14;
-          if (distance < 1 && get(x, y) === "floor") set(x, y, value);
+          if (distance < 1 && over.includes(get(x, y))) set(x, y, value);
         }
       }
     },
@@ -41,7 +42,7 @@ export function board(w, h, fill = "floor") {
 
 export const cols = (x1, x2, rows) => [...rows.map(y => [x1, y]), ...rows.map(y => [x2, y])];
 
-const RIVER_TERRAIN = new Set(["floor", "difficult", "obstacle", "slope"]);
+const canSwim = unit => /natação/i.test(getCreatureById(unit?.creatureId)?.stats?.speedText ?? "");
 
 function baseOf({ t, w, h }) {
   const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -75,16 +76,19 @@ export function createPlaneMaps({
   crossings,
   swaps,
   shallowTile,
+  crossingTerrain,
   crossingFeature,
-  concealmentLabel
+  hasFlow = false,
+  cloud
 }) {
   const placeNames = Object.freeze(Object.keys(places));
   const bossFloors = Object.freeze(Object.keys(bosses).map(Number));
 
-  const blockedStarts = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", shallowTile]);
+  const blockedStarts = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", "deep-water", shallowTile]);
   const canStartOn = tile => tile != null && !blockedStarts.has(tile);
+  const canUnitStartOn = (tile, unit) => canStartOn(tile) || (tile === "deep-water" && canSwim(unit));
 
-  function addRiver(place, { from, to }, rng) {
+  function addRiver(place, { from, to }, rng, flipV) {
     const shallow = [];
     let width = 2 + Math.floor(rng() * 2);
     let run = 0;
@@ -98,20 +102,20 @@ export function createPlaneMaps({
       run -= 1;
       if (y) x += Math.max(-1, Math.min(1, Math.round(goal) - x));
       for (let i = x; i < x + width; i += 1) {
-        if (!RIVER_TERRAIN.has(place.get(i, y))) continue;
+        if (!crossingTerrain.has(place.get(i, y))) continue;
         place.set(i, y, "floor");
         shallow.push(y * place.w + i);
       }
     }
     place.shallow = shallow;
     place.smoke = place.smoke.filter(index => !shallow.includes(index));
-    place.features.unshift(crossingFeature);
+    place.features.unshift(crossingFeature({ flipV }));
   }
 
   function getPlace(name, { flipH = false, flipV = false, swap = false, river = null } = {}) {
     const place = places[name]();
     if (swap) Object.assign(place, swaps[name]);
-    if (river) addRiver(place, crossings[name], river);
+    if (river) addRiver(place, crossings[name], river, flipV);
 
     const { w, h } = place;
     const at = (x, y) => [flipH ? w - 1 - x : x, flipV ? h - 1 - y : y];
@@ -122,6 +126,7 @@ export function createPlaneMaps({
     const [ax, ay, aw, ah] = place.area;
     return {
       ...place,
+      ...(river && hasFlow && flipV ? { flow: "up" } : {}),
       t: place.t.map((_, index) => place.t[mirror(index)]),
       smoke: place.smoke.map(mirror),
       shallow: place.shallow?.map(mirror),
@@ -136,23 +141,25 @@ export function createPlaneMaps({
     else if (Object.hasOwn(places, key)) layout = getPlace(key, options);
     else return null;
 
-    const { w, h, t, shallow = [], smoke, party, area = null, boss = null, guards = [], name, effect, features } = layout;
+    const { w, h, t, shallow = [], smoke, party, area = null, boss = null, guards = [], ground, flow, name, effect, features } = layout;
     const terrainBase = baseOf(layout);
     const terrain = [...t];
     for (const index of shallow) terrain[index] = shallowTile;
     return {
       width: w, height: h, terrain, terrainBase, smoke: [...new Set(smoke)].sort((a, b) => a - b),
-      party, area, boss, guards, name, effect, features: features.map(([name, effect]) => ({ name, effect }))
+      party, area, boss, guards, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),
+      name, effect, features: features.map(([name, effect]) => ({ name, effect }))
     };
   }
 
   function tryPlaceEnemies({ width, height, terrain, area }, units, rng, party) {
     const [ax, ay, aw, ah] = area;
     const cells = [];
-    const canOccupy = index => canStartOn(terrain[index]);
+    const canOccupy = (index, unit) => canUnitStartOn(terrain[index], unit);
+    const anyCanOccupy = index => units.some(unit => canOccupy(index, unit));
     for (let y = ay; y < ay + ah; y += 1) {
       for (let x = ax; x < ax + aw; x += 1) {
-        if (canOccupy(y * width + x)) cells.push([x, y, rng()]);
+        if (anyCanOccupy(y * width + x)) cells.push([x, y, rng()]);
       }
     }
     cells.sort((a, b) => a[2] - b[2]);
@@ -169,12 +176,12 @@ export function createPlaneMaps({
     for (let column = 0; column < width / 2; column += 1) {
       const x = right ? width - 1 - column : column;
       for (let y = 0; y < height; y += 1) {
-        if (canOccupy(y * width + x)) back.push([x, y]);
+        if (anyCanOccupy(y * width + x)) back.push([x, y]);
       }
     }
     return placeTacticalEncounterUnits(sorted, preferred, [...preferred, ...back], { width, height }, party, {
       canOccupy,
-      canPrefer: index => canOccupy(index) && inArea(index)
+      canPrefer: (index, unit) => canOccupy(index, unit) && inArea(index)
     });
   }
 
@@ -205,7 +212,7 @@ export function createPlaneMaps({
         for (let row = y; fits && row < y + unit.height; row += 1) {
           for (let col = x; col < x + unit.width; col += 1) {
             const tile = row * width + col;
-            if (occupied.has(tile) || !canStartOn(terrain[tile])) {
+            if (occupied.has(tile) || !canUnitStartOn(terrain[tile], unit)) {
               fits = false;
               break;
             }
@@ -232,7 +239,7 @@ export function createPlaneMaps({
         for (let y = piece.y; y < piece.y + piece.height; y += 1) {
           for (let x = piece.x; x < piece.x + piece.width; x += 1) {
             const index = y * layout.width + x;
-            if (occupied.has(index) || !canStartOn(layout.terrain[index])) return true;
+            if (occupied.has(index) || !canUnitStartOn(layout.terrain[index], piece)) return true;
             occupied.add(index);
           }
         }
@@ -247,15 +254,22 @@ export function createPlaneMaps({
     const fallback = terrain.flatMap((tile, index) =>
       canStartOn(tile) ? [[index % width, Math.floor(index / width)]] : []);
     const [first] = units;
-    const inBossFootprint = index => {
-      if (!first || terrain[index] !== shallowTile) return false;
+    const inFootprint = (index, unit, [ax, ay]) => {
       const x = index % width;
       const y = Math.floor(index / width);
-      return x >= boss[0] && x < boss[0] + first.width && y >= boss[1] && y < boss[1] + first.height;
+      return x >= ax && x < ax + unit.width && y >= ay && y < ay + unit.height;
+    };
+    const inBossFootprint = index => first
+      && (terrain[index] === shallowTile || terrain[index] === "deep-water")
+      && inFootprint(index, first, boss);
+    const inGuardPosition = (index, unit) => {
+      const guard = guards[units.indexOf(unit) - 1];
+      return guard && terrain[index] === "deep-water" && inFootprint(index, unit, guard);
     };
     return placeTacticalEncounterUnits(units, [boss, ...guards], fallback, { width, height }, party, {
       canOccupy: index => canStartOn(terrain[index]),
-      canPrefer: (index, unit) => canStartOn(terrain[index]) || (unit === first && inBossFootprint(index))
+      canPrefer: (index, unit) => canStartOn(terrain[index])
+        || (unit === first ? inBossFootprint(index) : inGuardPosition(index, unit))
     });
   }
 
@@ -281,7 +295,7 @@ export function createPlaneMaps({
     }
     if (!layout) return null;
 
-    const { width, height, terrain, terrainBase, party, boss, smoke, name, effect, features } = layout;
+    const { width, height, terrain, terrainBase, party, boss, smoke, ground, flow, name, effect, features } = layout;
     const allies = getTacticalPartyPieces(party);
     const bossCreatureId = isBoss ? encounter.items.find(item => item.kind === "creature")?.creatureId : undefined;
     const units = getTacticalEncounterUnits(encounter.items, { isBoss, bossCreatureId });
@@ -290,10 +304,11 @@ export function createPlaneMaps({
       : placeEnemies(layout, units, createRng(`${seed}:${event.id}:inimigos`), allies);
     const scene = createTacticalScene({
       width, height, terrain, terrainBase, pieces: [...allies, ...enemies],
-      features: smoke.length ? [{ type: "concealment", label: concealmentLabel, indices: smoke }] : []
+      features: smoke.length ? [{ type: cloud.type, label: cloud.label, indices: smoke }] : []
     });
     return {
-      theme, scene, width, height, climate: [], enemyCount: enemies.length, trapCount: 0,
+      theme, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),
+      scene, width, height, climate: [], enemyCount: enemies.length, trapCount: 0,
       terrain: { name, effect, features }
     };
   }

@@ -1,5 +1,6 @@
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
+import { isValidTacticalTheme, readTacticalTheme } from "./tacticalThemes.js";
 
 const ERR_OLD_BROWSER = "Este navegador é antigo demais para abrir o mapa. Use um navegador atualizado.";
 const ERR_FUTURE_VERSION = "Este mapa foi criado por uma versão mais nova do app. Atualize a página.";
@@ -113,7 +114,7 @@ export function toPlayerScene(tacticalMap, pieces) {
 
   return {
     v: 1,
-    ...(tacticalMap.theme === "fogo" ? { theme: "fogo" } : {}),
+    ...readTacticalTheme(tacticalMap),
     width: scene.width,
     height: scene.height,
     terrain: [...scene.terrain],
@@ -209,7 +210,7 @@ function isValidPiece(piece, width, height) {
 function isValidPlayerScene(data) {
   if (!isGridSide(data.width) || !isGridSide(data.height)) return false;
   const cellCount = data.width * data.height;
-  return (data.theme === undefined || data.theme === "fogo")
+  return isValidTacticalTheme(data)
     && Array.isArray(data.terrain)
     && data.terrain.length === cellCount
     && data.terrain.every(isTerrainType)

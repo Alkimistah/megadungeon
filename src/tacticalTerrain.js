@@ -46,6 +46,7 @@ export const TACTICAL_FEATURE_LABELS = {
   ...SOLAR_FOCUS_LABELS,
   web: "Teia/casulo",
   wind: "Vento forte",
+  "air-bubble": "Bolha de ar",
   concealment: "Visibilidade reduzida",
   tree: TACTICAL_TERRAIN_LABELS.tree,
   obstacle: TACTICAL_TERRAIN_LABELS.obstacle,

@@ -348,3 +348,17 @@ test("só as mensagens da spec chegam ao usuário", async () => {
   assert.equal(playerMapErrorMessage(new TypeError("joins.includes is not a function")), INVALID_MESSAGE);
   assert.equal(playerMapErrorMessage(undefined), INVALID_MESSAGE);
 });
+
+test("tema da água leva chão e sentido da corrente, e só combinações conhecidas passam", async () => {
+  const scene = { width: 2, height: 1, terrain: ["floor", "current"], pieces: [] };
+  const water = toPlayerScene({ theme: "agua", ground: "neve", flow: "up", scene }, []);
+  assert.deepEqual([water.theme, water.ground, water.flow], ["agua", "neve", "up"]);
+  assert.deepEqual(await unpackPlayerScene(await packPlayerScene(water)), water);
+  const plain = toPlayerScene({ theme: "agua", scene }, []);
+  assert.ok(!Object.hasOwn(plain, "ground") && !Object.hasOwn(plain, "flow"));
+  await rejects(data => { data.theme = "agua"; data.ground = "x"; });
+  await rejects(data => { data.theme = "agua"; data.flow = "down"; });
+  await rejects(data => { data.theme = "fogo"; data.ground = "neve"; });
+  await rejects(data => { data.ground = "neve"; });
+  await rejects(data => { data.theme = "toString"; });
+});
