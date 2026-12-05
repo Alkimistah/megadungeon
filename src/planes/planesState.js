@@ -1,3 +1,4 @@
+import { formatChallengeRating } from "../challenge.js";
 import { getCreatureById } from "../creatureCatalog/index.js";
 import { getEncounterForSave } from "../encounterCreatureHealth.js";
 import { pickEncounterGroupComposition } from "../encounterGroupComposition.js";
@@ -36,7 +37,7 @@ function formatCombatText(entries) {
   return entries.map((e) => `${e.quantity}× ${e.creature.name}`).join(", ");
 }
 
-function pickUniqueComposition(catalog, target, rng, usedKeys) {
+function pickUniqueComposition(catalog, target, rng, usedKeys, acceptsGroup = null) {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const entries = pickEncounterGroupComposition({
       catalog,
@@ -47,6 +48,7 @@ function pickUniqueComposition(catalog, target, rng, usedKeys) {
       rng
     });
     if (!entries?.length) continue;
+    if (acceptsGroup && !acceptsGroup(entries)) continue;
     const key = compositionKey(entries.map((e) => ({ id: e.creature.id, quantity: e.quantity })));
     if (!usedKeys.has(key)) {
       usedKeys.add(key);
@@ -56,8 +58,8 @@ function pickUniqueComposition(catalog, target, rng, usedKeys) {
   throw new Error(`Não foi possível sortear uma composição inédita de ND ${target} para o andar.`);
 }
 
-function buildCombat(id, title, challenge, catalog, rng, usedCompositions, terrainName) {
-  const entries = pickUniqueComposition(catalog, challenge, rng, usedCompositions);
+function buildCombat(id, title, challenge, catalog, rng, usedCompositions, terrainName, acceptsGroup = null) {
+  const entries = pickUniqueComposition(catalog, challenge, rng, usedCompositions, acceptsGroup);
   return {
     title,
     text: formatCombatText(entries),
@@ -88,6 +90,7 @@ function createFloorEvents(seed, floor, plane) {
 
   if (step === 5) {
     const boss = plane.bosses[floor];
+    const companions = boss.companions?.map(({ id, quantity }) => ({ id, quantity })) || [];
     return [
       {
         id: `floor-${floor}-boss`,
@@ -107,7 +110,7 @@ function createFloorEvents(seed, floor, plane) {
             trap: 0
           },
           fixedComposition: {
-            creatures: [{ id: boss.creatureId, quantity: 1 }],
+            creatures: [{ id: boss.creatureId, quantity: 1 }, ...companions],
             traps: []
           }
         }
@@ -122,19 +125,20 @@ function createFloorEvents(seed, floor, plane) {
 
   const places = shuffle(rng, plane.places);
   const scenes = shuffle(rng, plane.challenges);
-  const catalog = plane.getRoster(floor).map((id) => getCreatureById(id)).filter(Boolean);
+  const rosterFor = (place) => plane.getRoster(floor, place).map((id) => getCreatureById(id)).filter(Boolean);
   const usedCompositions = new Set();
 
   const events = [];
 
   for (let i = 0; i < numCombats; i += 1) {
     const id = `floor-${floor}-combat-${i + 1}`;
+    const place = places[i];
     events.push({
       id,
       kind: "combat",
       status: "open",
       sent: [],
-      ...buildCombat(`${floor}-${id}`, places[i], tier.challenge, catalog, rng, usedCompositions, plane.terrainName)
+      ...buildCombat(`${floor}-${id}`, place, tier.challenge, rosterFor(place), rng, usedCompositions, plane.terrainName, plane.acceptsGroup)
     });
   }
 
@@ -154,11 +158,12 @@ function createFloorEvents(seed, floor, plane) {
     const id = `floor-${floor}-suspicious-${i + 1}`;
     const { title, skills } = suspiciousScenes[i];
     const outcomeRng = createRng(`${seed}:${id}:desfecho`);
+    const place = places[numCombats + i];
     events.push({
       id, kind: "suspicious", title, skills: [...skills], text: "Ninguém sabe o que é.", status: "open", sent: [],
       reserved: {
         outcome: pick(outcomeRng, SUSPICIOUS_OUTCOMES),
-        combat: buildCombat(`${floor}-${id}`, places[numCombats + i], tier.challenge, catalog, suspiciousRng, usedCompositions, plane.terrainName),
+        combat: buildCombat(`${floor}-${id}`, place, tier.challenge, rosterFor(place), suspiciousRng, usedCompositions, plane.terrainName, plane.acceptsGroup),
         challenge: buildChallenge(scenes[numChallenges + i])
       }
     });
@@ -166,7 +171,8 @@ function createFloorEvents(seed, floor, plane) {
 
   const ordered = shuffle(rng, events);
   if (step === 2 || step === 4) {
-    let treasureCatalog = catalog;
+    const treasurePlace = places[numCombats + numSuspicious];
+    let treasureCatalog = rosterFor(treasurePlace);
     if (step === 4) {
       const prevTreasure = createFloorEvents(seed, floor - 2, plane).find((ev) => ev.optional);
       if (prevTreasure) {
@@ -175,14 +181,14 @@ function createFloorEvents(seed, floor, plane) {
         const excludedIds = new Set(
           prevCreatures.filter((c) => getCreatureById(c.id).challengeRating === maxCR).map((c) => c.id)
         );
-        treasureCatalog = catalog.filter((c) => !excludedIds.has(c.id));
+        treasureCatalog = treasureCatalog.filter((c) => !excludedIds.has(c.id));
       }
     }
     const id = `floor-${floor}-treasure-1`;
     const treasureRng = createRng(`${seed}:${id}:guardiao`);
     ordered.push({
       id, kind: "combat", status: "open", optional: true, sent: [],
-      ...buildCombat(`${floor}-${id}`, places[numCombats + numSuspicious], tier.challenge + 1, treasureCatalog, treasureRng, usedCompositions, plane.terrainName)
+      ...buildCombat(`${floor}-${id}`, treasurePlace, tier.challenge + 1, treasureCatalog, treasureRng, usedCompositions, plane.terrainName, plane.acceptsGroup)
     });
   }
   return ordered;
@@ -642,6 +648,13 @@ export function createPlanesState() {
           mapSeed: state.seed,
           profile: { id: "planes-31-50" }
         });
+      }
+      if (ev.kind === "boss") {
+        const boss = getPlane(state.planeId).bosses[state.floor];
+        if (boss?.companions?.length && ev.node.resolvedEncounter?.budget) {
+          ev.node.resolvedEncounter.budget.creatures = ev.node.challenge.creatures;
+          ev.node.resolvedEncounter.budget.creaturesLabel = formatChallengeRating(ev.node.challenge.creatures);
+        }
       }
       if (!state.firstCombatStarted) {
         state.firstCombatStarted = true;
