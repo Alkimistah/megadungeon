@@ -9,6 +9,7 @@ import {
   unpackPlayerScene,
   playerMapErrorMessage
 } from "./tacticalShare.js";
+import { readTacticalTheme } from "./tacticalThemes.js";
 
 const MAX_QR_LINK_LENGTH = 2000;
 const QR_LEVEL_L_THRESHOLD = 1200;
@@ -140,7 +141,7 @@ export async function openExportDialog({ tacticalMap, pieces, trigger } = {}) {
 
 export function openPlayerMap(playerScene) {
   const tacticalMap = {
-    theme: playerScene.theme,
+    ...readTacticalTheme(playerScene),
     scene: {
       width: playerScene.width,
       height: playerScene.height,

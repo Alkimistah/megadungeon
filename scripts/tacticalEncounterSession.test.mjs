@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
+import { createStandaloneTacticalState, createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
 
 const player = { id: "p1", name: "Jogador 1", side: "ally", kind: "party", x: 1, y: 1, width: 1, height: 1 };
 const enemy = { id: "e1", name: "Rei Tirano", side: "enemy", kind: "boss", x: 4, y: 4, width: 3, height: 3 };
@@ -136,4 +136,15 @@ test("ninguém começa na lava rasa", () => {
   const party = state.pieces.filter(piece => piece.kind === "party");
   assert.equal(party.length, 4);
   assert.deepEqual(party.map(({ x, y }) => terrain[y * 3 + x]), Array(4).fill("floor"));
+});
+
+test("a sigla da peça ignora o artigo do nome", () => {
+  const glyphOf = name => createStandaloneTacticalState({
+    width: 9, height: 9, terrain: Array(81).fill("floor"), features: [], markers: [], climate: [],
+    pieces: [{ id: "a", name, side: "enemy", kind: "enemy", x: 8, y: 8, width: 1, height: 1 }]
+  }, 1).pieces.at(-1).glyph;
+  assert.deepEqual(
+    ["O Kraken Jovem", "A Dama das Marés", "O Mestre da Forja", "Orc", "A 1", "A"].map(glyphOf),
+    ["KJ", "DM", "MF", "OR", "A1", "A"]
+  );
 });

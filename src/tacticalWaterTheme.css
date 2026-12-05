@@ -1,0 +1,252 @@
+[data-map-theme="agua"] {
+  --page: #06151b;
+  --header: #0b2f3c;
+  --header-border: #2f88a0;
+  --surface: #0c222b;
+  --surface-alt: #12333f;
+  --panel: #06151b;
+  --border: #2f88a0;
+  --border-soft: #1c4a58;
+  --action: #0d6b86;
+  --action-hover: #1280a0;
+  --g: #4c626c;
+  --g1: #5d7580;
+  --g2: #3c4f58;
+  --o: #26404b;
+  --o1: #3b5c69;
+  --oe: #0a1a20;
+  --d: #8fa9b3;
+  --d2: #2a3b43;
+  --k: #1b2c34;
+  --k1: #0c171c;
+  --up: #7d98a3;
+  --up1: #b9d2db;
+  --up2: #2b3f48;
+}
+
+[data-map-theme="agua"][data-map-ground="neve"],
+[data-map-theme="agua"][data-map-ground="gruta"] {
+  --g: #a9c3cf;
+  --g1: #bcd4de;
+  --g2: #98b3c0;
+  --o: #4f86a0;
+  --o1: #8cc0d6;
+  --oe: #1b4356;
+  --d: #f2fafd;
+  --d2: #7c9dac;
+  --k: #3d6274;
+  --k1: #23414f;
+}
+
+[data-map-theme="agua"][data-map-ground="trilha"] {
+  --g: #7791a0;
+  --g1: #8aa4b2;
+  --g2: #667f8d;
+  --dg: #cfe2ea;
+  --o: #4f86a0;
+  --o1: #8cc0d6;
+  --oe: #1b4356;
+  --d: #fff;
+  --d2: #9bb8c5;
+  --k: #3d6274;
+  --k1: #23414f;
+}
+
+[data-map-theme="agua"][data-map-ground="coral"] {
+  --g: #8d8672;
+  --g1: #a09880;
+  --g2: #7a7462;
+  --o: #8f4a55;
+  --o1: #c07480;
+  --oe: #3d1a22;
+  --d: #dc97a0;
+  --d2: #56404a;
+}
+
+[data-map-theme="agua"][data-map-ground="fundo"] {
+  --g: #1d5266;
+  --g1: #26627a;
+  --g2: #164456;
+  --o: #8f4a55;
+  --o1: #c07480;
+  --oe: #30131a;
+  --k: #0c2029;
+  --k1: #061318;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-floor,
+[data-map-theme="agua"] .tactical-swatch.is-floor,
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-door.is-auto {
+  background: radial-gradient(circle at 28% 34%,var(--g1) 0 7%,transparent 8%),radial-gradient(circle at 70% 68%,var(--g2) 0 8%,transparent 9%),var(--g);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-difficult,
+[data-map-theme="agua"] .tactical-swatch.is-difficult {
+  background: radial-gradient(circle at 25% 30%,var(--d) 0 13%,transparent 14%),radial-gradient(circle at 68% 26%,var(--d2) 0 12%,transparent 13%),radial-gradient(circle at 45% 70%,var(--d) 0 15%,transparent 16%),radial-gradient(circle at 80% 72%,var(--d2) 0 10%,transparent 11%),var(--dg,var(--g));
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-obstacle,
+[data-map-theme="agua"] .tactical-swatch.is-obstacle {
+  background: linear-gradient(135deg,var(--o1) 0 46%,var(--o) 47%);
+  box-shadow: inset 0 0 0 2px var(--oe);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.has-item.item-obstacle::before {
+  background: linear-gradient(135deg,var(--o1) 0 46%,var(--o) 47%);
+  box-shadow: inset 0 0 0 2px var(--oe);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-wall,
+[data-map-theme="agua"] .tactical-swatch.is-wall {
+  background: linear-gradient(var(--k1),var(--k1)) 0 50%/100% 2px no-repeat,linear-gradient(var(--k1),var(--k1)) 50% 0/2px 50% no-repeat,linear-gradient(var(--k1),var(--k1)) 0 100%/2px 50% no-repeat,var(--k);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-cliff,
+[data-map-theme="agua"] .tactical-swatch.is-cliff {
+  background: repeating-linear-gradient(100deg,transparent 0 9px,var(--k1) 9px 12px),var(--k);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-top {
+  --e-top: linear-gradient(to bottom,var(--g1) 0 10%,transparent 10%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-bottom {
+  --e-bottom: linear-gradient(to top,var(--k1) 0 14%,transparent 14%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-left {
+  --e-left: linear-gradient(to right,var(--g1) 0 6%,transparent 6%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-right {
+  --e-right: linear-gradient(to left,var(--k1) 0 8%,transparent 8%);
+}
+
+/* parede natural: gruta e poço */
+
+[data-map-theme="agua"]:is([data-map-ground="gruta"], [data-map-ground="fundo"]) :is(.tactical-cell.tactical-sprite.is-wall,.tactical-swatch.is-wall) {
+  background: repeating-linear-gradient(100deg,transparent 0 9px,var(--k1) 9px 12px),var(--k);
+}
+
+/* águas: rasa clara, funda escura, correnteza com setas */
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-water,
+[data-map-theme="agua"] .tactical-swatch.is-water {
+  background: linear-gradient(90deg,transparent 20%,#a4dfec 20% 46%,transparent 46%) 0 32%/100% 6% no-repeat,linear-gradient(90deg,transparent 55%,#a4dfec 55% 80%,transparent 80%) 0 70%/100% 6% no-repeat,#3e93ab;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-deep-water,
+[data-map-theme="agua"] .tactical-swatch.is-deep-water {
+  background: linear-gradient(90deg,transparent 25%,#2a6a95 25% 60%,transparent 60%) 0 50%/100% 6% no-repeat,#0d3a5f;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-current,
+[data-map-theme="agua"] .tactical-swatch.is-current {
+  background: linear-gradient(45deg,transparent 46%,#d5f6ff 46% 54%,transparent 54%) 0 55%/50% 45% no-repeat,linear-gradient(-45deg,transparent 46%,#d5f6ff 46% 54%,transparent 54%) 100% 55%/50% 45% no-repeat,#0f7fc2;
+}
+
+[data-map-theme="agua"][data-map-flow="up"] .tactical-cell.tactical-sprite.is-current,
+[data-map-theme="agua"][data-map-flow="up"] .tactical-swatch.is-current {
+  background: linear-gradient(-45deg,transparent 46%,#d5f6ff 46% 54%,transparent 54%) 0 55%/50% 45% no-repeat,linear-gradient(45deg,transparent 46%,#d5f6ff 46% 54%,transparent 54%) 100% 55%/50% 45% no-repeat,#0f7fc2;
+}
+
+[data-map-theme="agua"] .tactical-cell[class*="shore-"]::before {
+  border-color: #d9f1f7aa;
+}
+
+/* gelo firme e gelo fino */
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-ice,
+[data-map-theme="agua"] .tactical-swatch.is-ice {
+  background: linear-gradient(120deg,transparent 30%,#ffffffb0 30% 36%,transparent 36% 58%,#ffffff80 58% 62%,transparent 62%),#7cc3dc;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-frozen-river,
+[data-map-theme="agua"] .tactical-swatch.is-frozen-river {
+  background: linear-gradient(62deg,transparent 47%,#dff6ff 47% 51%,transparent 51%),linear-gradient(-38deg,transparent 60%,#dff6ffb0 60% 63%,transparent 63%),#3f7f9d;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-deck,
+[data-map-theme="agua"] .tactical-swatch.is-deck {
+  background: linear-gradient(#4d3a2b,#4d3a2b) 0 48%/100% 6% no-repeat,linear-gradient(#4d3a2b,#4d3a2b) 0 100%/100% 5% no-repeat,#8d7357;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-foliage,
+[data-map-theme="agua"] .tactical-swatch.is-foliage {
+  background: radial-gradient(ellipse 12% 42% at 28% 52%,#6fc98b 0 98%,transparent),radial-gradient(ellipse 12% 36% at 54% 62%,#3f9a68 0 98%,transparent),radial-gradient(ellipse 12% 42% at 78% 46%,#6fc98b 0 98%,transparent),var(--g);
+}
+
+/* alto e degraus */
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-advantage {
+  background: linear-gradient(135deg,#8fa9b366 0 30%,transparent 31%),var(--up);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-bottom {
+  --e-bottom: linear-gradient(to top,#16262d 0 8%,var(--up2) 8% 26%,transparent 26%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-top {
+  --e-top: linear-gradient(to bottom,var(--up1) 0 10%,transparent 10%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-left {
+  --e-left: linear-gradient(to right,var(--up1) 0 9%,transparent 9%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-right {
+  --e-right: linear-gradient(to left,var(--up2) 0 10%,transparent 10%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-slope {
+  background: repeating-linear-gradient(to right,transparent 0 25%,#263941 25% 33.3%),#66808b;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-top) {
+  --e-top: linear-gradient(to bottom,#1d2d34 0 8%,transparent 8%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-bottom) {
+  --e-bottom: linear-gradient(to top,#1d2d34 0 8%,transparent 8%);
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-left) {
+  --e-left: none;
+}
+
+[data-map-theme="agua"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-right) {
+  --e-right: none;
+}
+
+[data-map-theme="agua"] .tactical-swatch.is-advantage {
+  background: var(--up);
+  border-color: var(--up1);
+}
+
+[data-map-theme="agua"] .tactical-swatch.is-slope {
+  background: repeating-linear-gradient(to right,#66808b 0 3px,#263941 3px 5px);
+}
+
+/* bolha de ar */
+
+[data-map-theme="agua"] .tactical-feature-sprite.is-air-bubble,
+[data-map-theme="agua"] .tactical-swatch.is-air-bubble {
+  opacity: 1;
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: radial-gradient(circle at 30% 30%,#fff 0 8%,transparent 9%),radial-gradient(circle,#c9f3ff66 0 58%,#e8fbff 60% 66%,#c9f3ff66 68%);
+}
+
+[data-map-theme="agua"] .tactical-piece.is-enemy,
+[data-map-theme="agua"] .tactical-piece.is-enemy .tactical-piece-disc,
+[data-map-theme="agua"] .tactical-piece .tactical-piece-disc.is-enemy,
+[data-map-theme="agua"] .tactical-piece-disc.is-enemy:not(.tactical-swatch) {
+  font-size: min(30px,calc(46cqw/var(--tactical-width)*var(--piece-width,1)));
+}
+
+[data-map-theme="agua"] select.tactical-map-header strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

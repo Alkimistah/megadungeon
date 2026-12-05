@@ -10,6 +10,7 @@ import { PLANE_DOORS, PRESSURE_LEVELS } from "../src/planes/planesContent.js";
 import { BOSS_PRESSURE_POWERS } from "../src/planes/fireBoss.js";
 import { createPlanesState } from "../src/planes/planesState.js";
 import { createFireTacticalMap, getFireVariation } from "../src/planes/fireMaps.js";
+import { getWaterVariation } from "../src/planes/waterMaps.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
@@ -24,6 +25,8 @@ const CAPTURE_ETAPA_2D = process.argv.includes("--capturas-etapa-2d");
 const ETAPA_2D_PREVIEWS = "tmp/previas/planos-etapa-2d";
 const CAPTURE_ETAPA_3A = process.argv.includes("--capturas-etapa-3a");
 const ETAPA_3A_PREVIEWS = "tmp/previas/planos-etapa-3a";
+const CAPTURE_ETAPA_3B = process.argv.includes("--capturas-etapa-3b");
+const ETAPA_3B_PREVIEWS = "tmp/previas/planos-etapa-3b";
 
 const failures = [];
 const pageErrors = [];
@@ -930,6 +933,164 @@ async function checkWaterScreen(browser) {
       && await isRuleVisible(),
     "Água sem fenômenos mostra aviso quieto e regra juntos");
     await captureEtapa3a(page, "andar-33-sem-fenomenos");
+  } finally {
+    await context.close();
+  }
+}
+
+async function captureEtapa3b(page, name) {
+  if (!CAPTURE_ETAPA_3B) return;
+  await page.screenshot({ path: join(ETAPA_3B_PREVIEWS, `${name}.png`) });
+}
+
+function findWaterSeed(eventId, predicate) {
+  for (let i = 0; i < 200; i += 1) {
+    const seed = `qa-agua-${i}`;
+    if (predicate(getWaterVariation(seed, eventId))) return seed;
+  }
+  throw new Error(`Seed de água não encontrada para ${eventId}`);
+}
+
+const WATER_BOSS_ITEMS = {
+  35: [["elfo-do-gelo-campeao-da-neve", 1]],
+  40: [["nereida", 1]],
+  45: [["kraken-nd-13", 1], ["tentaculo-do-kraken-nd-13", 3]],
+  50: [["namasqall-nd-15", 1], ["corgann", 2]]
+};
+
+const WATER_QA_MAPS = [
+  { key: "Banco de gelo fino", slug: "banco-de-gelo-fino", panelName: "Banco de gelo fino", width: 30, height: 20, ground: "neve" },
+  { key: "O poço azul", slug: "poco-azul", panelName: "Fundo do poço", width: 26, height: 18, ground: "fundo" },
+  { key: "Recife na maré baixa", slug: "recife-mare-baixa", panelName: "Recife descoberto pela maré", width: 30, height: 20, ground: "coral" },
+  { key: "Cais afundado", slug: "cais-afundado", panelName: "Cais quebrado", width: 26, height: 18, ground: null },
+  { key: "Gruta de gelo", slug: "gruta-de-gelo", panelName: "Gruta de gelo", width: 20, height: 14, ground: "gruta" },
+  { key: "Cisterna alagada", slug: "cisterna-alagada", panelName: "Cisterna", width: 20, height: 14, ground: null },
+  { key: 35, slug: "chefe-35", panelName: "Passo da nevasca", width: 24, height: 16, ground: "trilha" },
+  { key: 40, slug: "chefe-40", panelName: "Teatro das marés", width: 26, height: 18, ground: null },
+  { key: 45, slug: "chefe-45", panelName: "Salão do poço", width: 30, height: 20, ground: null },
+  { key: 50, slug: "chefe-50", panelName: "Olho da tempestade", width: 30, height: 20, ground: null }
+];
+
+async function checkWaterMaps(browser) {
+  if (CAPTURE_ETAPA_3B) await mkdir(ETAPA_3B_PREVIEWS, { recursive: true });
+  const { context, page } = await openFreshContext(browser);
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+    const fireState = findFireDay(33, 4, (state) => state.getSnapshot().pressure === 4);
+    await loadFireDay(page, fireState);
+
+    const openWaterMapInPage = async ({ key, seed = "qa-agua-base", river = false }) => {
+      const isBoss = typeof key === "number";
+      const event = isBoss
+        ? {
+          kind: "boss",
+          title: "Chefe",
+          id: `floor-${key}-boss`,
+          node: { resolvedEncounter: { items: WATER_BOSS_ITEMS[key].map(([creatureId, quantity]) => ({ kind: "creature", creatureId, quantity })) } }
+        }
+        : {
+          kind: "combat",
+          title: key,
+          id: "floor-31-combat-1",
+          node: { resolvedEncounter: { items: [{ kind: "creature", creatureId: "stagh-nd-6", quantity: 2 }] } }
+        };
+      await page.evaluate(async ({ event: ev, seed: s, river: r }) => {
+        document.querySelector(".tactical-map-fullscreen[open]")?.close();
+        const { createWaterTacticalMap } = await import("/megadungeon/src/planes/waterMaps.js");
+        const { openTacticalMapFullscreen } = await import("/megadungeon/src/tacticalMapRenderer.js");
+        const { createStandaloneTacticalState } = await import("/megadungeon/src/tacticalEncounterSession.js");
+        const map = createWaterTacticalMap(ev, { seed: s, river: r });
+        const state = createStandaloneTacticalState(map.scene, 6);
+        openTacticalMapFullscreen(map, { state });
+      }, { event, seed, river });
+      const mapLocator = page.locator(".tactical-map-fullscreen[open]");
+      await mapLocator.waitFor();
+      return mapLocator;
+    };
+
+    for (const spec of WATER_QA_MAPS) {
+      const map = await openWaterMapInPage({ key: spec.key });
+      check(await map.getAttribute("data-map-theme") === "agua", `${spec.key}: data-map-theme="agua"`);
+      const actualGround = await map.getAttribute("data-map-ground");
+      check(actualGround === spec.ground, `${spec.key}: data-map-ground=${spec.ground} (achou ${actualGround})`);
+      const envName = await map.locator(".tactical-environment-panel li strong").first().textContent();
+      check(envName === spec.panelName, `${spec.key}: painel mostra "${spec.panelName}" (achou "${envName}")`);
+      const cols = await map.locator(".tactical-ruler-cols span").count();
+      const rows = await map.locator(".tactical-ruler-rows span").count();
+      check(cols === spec.width && rows === spec.height, `${spec.key}: grade ${spec.width}x${spec.height} (achou ${cols}x${rows})`);
+      const fits = await map.evaluate((el) =>
+        [document.documentElement, el, el.querySelector(".tactical-map-fullscreen-panel"),
+          el.querySelector(".tactical-map-content")].every((node) => node.scrollWidth <= node.clientWidth)
+      );
+      check(fits, `${spec.key}: janela sem rolagem horizontal em 1138x712`);
+      if (spec.key === 45) {
+        const glyphs = await map.locator('.tactical-piece[data-side="enemy"] .tactical-piece-disc')
+          .evaluateAll((els) => els.map((el) => el.textContent));
+        check(JSON.stringify(glyphs) === JSON.stringify(["KJ", "T1", "T2", "T3"]),
+          `Chefe 45: siglas inimigas KJ, T1, T2, T3 (achou ${glyphs.join(", ")})`);
+      }
+      await captureEtapa3b(page, spec.slug);
+    }
+
+    const seedUp = findWaterSeed("floor-31-combat-1", (v) => v.flipV);
+    const seedDown = findWaterSeed("floor-31-combat-1", (v) => !v.flipV);
+    const mapUp = await openWaterMapInPage({ key: "Cais afundado", seed: seedUp, river: true });
+    check(await mapUp.getAttribute("data-map-flow") === "up", "Cais afundado com flipV: data-map-flow=\"up\"");
+    const bgUp = await mapUp.locator(".tactical-cell.is-current").first().evaluate((el) => getComputedStyle(el).backgroundImage);
+    await captureEtapa3b(page, "cais-correnteza-cima");
+
+    const mapDown = await openWaterMapInPage({ key: "Cais afundado", seed: seedDown, river: true });
+    check(await mapDown.getAttribute("data-map-flow") === null, "Cais afundado sem flipV: data-map-flow ausente");
+    const bgDown = await mapDown.locator(".tactical-cell.is-current").first().evaluate((el) => getComputedStyle(el).backgroundImage);
+    check(bgUp !== bgDown, "Correnteza espelhada muda o background-image de .tactical-cell.is-current");
+
+    const wellMap = await openWaterMapInPage({ key: "O poço azul", seed: seedUp, river: true });
+    await wellMap.getByRole("button", { name: "Exportar para os jogadores" }).click();
+    const linkDialog = page.locator(".tactical-share-dialog[open][data-player-link]");
+    const link = await linkDialog.getAttribute("data-player-link");
+    await page.keyboard.press("Escape");
+    await linkDialog.waitFor({ state: "detached" });
+
+    const player = await openFreshContext(browser);
+    try {
+      await player.page.setViewportSize({ width: 390, height: 844 });
+      await player.page.goto(link);
+      const playerMap = player.page.locator(".tactical-map-fullscreen[open]");
+      await playerMap.waitFor();
+      check(await playerMap.getAttribute("data-map-theme") === "agua", "Jogadores (O poço azul): data-map-theme=\"agua\"");
+      check(await playerMap.getAttribute("data-map-ground") === "fundo", "Jogadores (O poço azul): data-map-ground=\"fundo\"");
+      check(await playerMap.getAttribute("data-map-flow") === "up", "Jogadores (O poço azul): data-map-flow=\"up\"");
+      const legend = playerMap.locator(".tactical-legend");
+      check(await legend.getByText("Bolha de ar", { exact: true }).isVisible(), "Jogadores (O poço azul): legenda tem Bolha de ar");
+      check(await legend.getByText("Correnteza", { exact: true }).isVisible(), "Jogadores (O poço azul): legenda tem Correnteza");
+      const playerFits = await playerMap.evaluate((el) =>
+        [document.documentElement, el, el.querySelector(".tactical-map-fullscreen-panel"),
+          el.querySelector(".tactical-map-content")].every((node) => node.scrollWidth <= node.clientWidth)
+      );
+      check(playerFits, "Jogadores (O poço azul): nenhuma rolagem horizontal em 390x844");
+      await captureEtapa3b(player.page, "jogadores-poco-azul");
+    } finally {
+      await player.context.close();
+    }
+
+    await page.evaluate(async () => {
+      document.querySelector(".tactical-map-fullscreen[open]")?.close();
+      const { createFireTacticalMap } = await import("/megadungeon/src/planes/fireMaps.js");
+      const { openTacticalMapFullscreen } = await import("/megadungeon/src/tacticalMapRenderer.js");
+      const { createStandaloneTacticalState } = await import("/megadungeon/src/tacticalEncounterSession.js");
+      const fireMap = createFireTacticalMap({
+        kind: "combat",
+        title: "Fornalha vazia",
+        id: "floor-31-fire-1",
+        node: { resolvedEncounter: { items: [{ kind: "creature", creatureId: "uraghian-adulto", quantity: 1 }] } }
+      }, { seed: "qa-fogo-check", river: false });
+      openTacticalMapFullscreen(fireMap, { state: createStandaloneTacticalState(fireMap.scene, 6) });
+    });
+    const fireMapEl = page.locator(".tactical-map-fullscreen[open]");
+    await fireMapEl.waitFor();
+    check(await fireMapEl.getAttribute("data-map-theme") === "fogo", "Mapa do Fogo continua com data-map-theme=\"fogo\"");
+    check(await fireMapEl.getAttribute("data-map-ground") === null, "Mapa do Fogo continua sem data-map-ground");
+    check(await fireMapEl.getAttribute("data-map-flow") === null, "Mapa do Fogo continua sem data-map-flow");
   } finally {
     await context.close();
   }
@@ -1947,6 +2108,7 @@ async function main() {
     await checkFirePhenomena(browser);
     await checkPlanes41to50(browser);
     await checkWaterScreen(browser);
+    await checkWaterMaps(browser);
 
     await context.close();
   } finally {

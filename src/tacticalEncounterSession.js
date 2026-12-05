@@ -7,8 +7,11 @@ const partyBlocked = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "ob
 
 function abbreviation(name) {
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
-  const significant = words.filter(word => !/^(d[aeo]s?|e)$/iu.test(word));
-  const parts = significant.length ? significant : words;
+  const start = /^(?:[oa]s?|um|uma|uns|umas)$/iu.test(words[0] ?? "") && /^\p{L}{2,}$/u.test(words[1] ?? "")
+    ? words.slice(1)
+    : words;
+  const significant = start.filter(word => !/^(d[aeo]s?|e)$/iu.test(word));
+  const parts = significant.length ? significant : start;
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0]?.slice(0, 2) || "P")
     .toLocaleUpperCase("pt-BR");
 }

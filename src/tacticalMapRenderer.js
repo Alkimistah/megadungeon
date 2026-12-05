@@ -2,6 +2,7 @@ import { assetUrl } from "./assetUrl.js";
 import { createTacticalAreaTool } from "./tacticalAreaTool.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { cellName, columnName } from "./tacticalShare.js";
+import { readTacticalTheme } from "./tacticalThemes.js";
 import {
   TACTICAL_FEATURE_LABELS,
   TACTICAL_MARKER_GLYPHS,
@@ -22,7 +23,7 @@ let environmentPanelId = 0;
 export const TACTICAL_LEGEND_ORDER = [
   "wall", "party", "boss", "enemy", "hidden", "trap", "pit", "web",
   "water", "current", "lava", "shallow-lava", "deck", "bridge", "canopy", "tree", "foliage", "swamp", "wet", "clearing",
-  "slope", "trench", "wind", "concealment", "difficult", "polished-crystal", "crystal-shards", "mechanism",
+  "slope", "trench", "wind", "air-bubble", "concealment", "difficult", "polished-crystal", "crystal-shards", "mechanism",
   "objective", "door", "advantage", "obstacle", "reinforcement"
 ];
 
@@ -529,7 +530,10 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   if (!tacticalMap) return;
   const isPlayers = mode === "players";
   const overlay = createElement("dialog", "tactical-fullscreen tactical-map-fullscreen");
-  if (tacticalMap.theme === "fogo") overlay.dataset.mapTheme = "fogo";
+  const { theme, ground, flow } = readTacticalTheme(tacticalMap);
+  for (const [attr, value] of [["mapTheme", theme], ["mapGround", ground], ["mapFlow", flow]]) {
+    if (value) overlay.dataset[attr] = value;
+  }
   const panel = createElement("div", "tactical-fullscreen-panel tactical-map-fullscreen-panel");
   const header = createElement("div", "tactical-map-header");
   const content = createElement("div", "tactical-map-content");

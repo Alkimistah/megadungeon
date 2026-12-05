@@ -2,6 +2,7 @@
 @import "./tacticalAreas.css";
 @import "./tacticalPanelToggle.css";
 @import "./tacticalFireTheme.css";
+@import "./tacticalWaterTheme.css";
 
 :root {
   --page: #111a13;

@@ -4,13 +4,14 @@ import { rollIslandSectorTreasure } from "../archipelagoSectorTreasure.js";
 import { createEncounterCombatPage } from "../nodeDialog.js";
 import { createNodeTacticalMap } from "../nodeTacticalMap.js";
 import { createFireTacticalMap } from "./fireMaps.js";
+import { createWaterTacticalMap } from "./waterMaps.js";
 import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
 import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { getPlane } from "./planesRegistry.js";
 import { createMeeple, MEEPLE_SPECS } from "./meeples.js";
 import { getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
 
-const MAP_BUILDERS = { fogo: createFireTacticalMap };
+const MAP_BUILDERS = { fogo: createFireTacticalMap, agua: createWaterTacticalMap };
 
 function pct(x) {
   return `${(x / 15.36).toFixed(2)}%`;
