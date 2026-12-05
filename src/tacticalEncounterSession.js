@@ -1,5 +1,7 @@
+import { getCreatureById } from "./creatureCatalog/index.js";
 import { readParty } from "./party.js";
 import { MEEPLE_SPECS } from "./planes/meeples.js";
+import { getEnemyArt } from "./tacticalEnemyArt.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
 
@@ -34,7 +36,18 @@ function labelPieces(pieces) {
       glyphs.set(piece.id, glyph);
     });
   }
-  return pieces.map(piece => ({ ...piece, glyph: glyphs.get(piece.id) ?? piece.glyph }));
+  return pieces.map((piece) => {
+    const glyph = glyphs.get(piece.id) ?? piece.glyph;
+    const art = piece.art ?? (
+      piece.creatureId
+        ? getEnemyArt(
+            getCreatureById(piece.creatureId)?.type,
+            piece.kind === "boss" ? piece.creatureId : null
+          )
+        : null
+    );
+    return art ? { ...piece, glyph, art } : { ...piece, glyph };
+  });
 }
 
 function withParty(scene, party, seatByCharacter) {

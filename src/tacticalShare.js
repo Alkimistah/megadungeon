@@ -1,4 +1,5 @@
 import { CHARACTER_IDS } from "./planes/planesContent.js";
+import { isEnemyArt } from "./tacticalEnemyArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
 import { isValidTacticalTheme, readTacticalTheme } from "./tacticalThemes.js";
@@ -78,6 +79,7 @@ export function toPlayerScene(tacticalMap, pieces) {
         id,
         name: isBoss ? `Chefe ${ordinal}` : `Inimigo ${ordinal}`,
         glyph: `${isBoss ? "C" : "I"}${ordinal}`,
+        ...(isEnemyArt(piece.art) ? { art: piece.art } : {}),
         side: "enemy",
         kind: piece.kind,
         x: piece.x,
@@ -202,6 +204,7 @@ function isValidPiece(piece, width, height) {
     && typeof piece.name === "string"
     && typeof piece.glyph === "string"
     && (piece.character === undefined || (typeof piece.character === "string" && CHARACTER_IDS.includes(piece.character)))
+    && (piece.art === undefined || isEnemyArt(piece.art))
     && (piece.side === "ally" || piece.side === "enemy")
     && PIECE_KINDS.has(piece.kind)
     && Number.isInteger(piece.width) && piece.width >= 1
