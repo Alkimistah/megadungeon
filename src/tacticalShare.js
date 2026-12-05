@@ -1,3 +1,4 @@
+import { CHARACTER_IDS } from "./planes/planesContent.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
 import { isValidTacticalTheme, readTacticalTheme } from "./tacticalThemes.js";
@@ -59,6 +60,7 @@ export function toPlayerScene(tacticalMap, pieces) {
           id,
           name: piece.name,
           glyph,
+          ...(piece.character ? { character: piece.character } : {}),
           side: "ally",
           kind: piece.kind,
           x: piece.x,
@@ -199,6 +201,7 @@ function isValidPiece(piece, width, height) {
     && typeof piece.id === "string"
     && typeof piece.name === "string"
     && typeof piece.glyph === "string"
+    && (piece.character === undefined || (typeof piece.character === "string" && CHARACTER_IDS.includes(piece.character)))
     && (piece.side === "ally" || piece.side === "enemy")
     && PIECE_KINDS.has(piece.kind)
     && Number.isInteger(piece.width) && piece.width >= 1

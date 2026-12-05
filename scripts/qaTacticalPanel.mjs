@@ -27,7 +27,7 @@ async function openBoard(page, options = {}) {
       height,
       terrain,
       pieces: [
-        { id: "p1", name: "Jogador 1", kind: "party", side: "ally", glyph: "1", x: 2, y: 7, width: 1, height: 1 },
+        { id: "p1", name: "Azul", kind: "party", side: "ally", glyph: "1", x: 2, y: 7, width: 1, height: 1 },
         { id: "e1", name: enemyName, kind: "enemy", side: "enemy", glyph: "S", x: width - 4, y: 7, width: 1, height: 1 }
       ],
       features: [],
@@ -155,11 +155,11 @@ async function checkMainViewport(page, dialog) {
   const title = dialog.locator(".tactical-map-header > strong");
   const originalTitle = await title.textContent();
   await toggle.tap();
-  const piece = dialog.getByRole("button", { name: "Jogador 1", exact: true });
+  const piece = dialog.getByRole("button", { name: "Azul", exact: true });
   await piece.tap();
-  await expect(title).toHaveText("Jogador 1 · Aliado · 1×1 · 0 quadrados");
+  await expect(title).toHaveText("Azul · Aliado · 1×1 · 0 quadrados");
   await piece.press("ArrowRight");
-  await expect(title).toHaveText("Jogador 1 · Aliado · 1×1 · 1 quadrado");
+  await expect(title).toHaveText("Azul · Aliado · 1×1 · 1 quadrado");
   await toggle.tap();
   await expect(title).toHaveText(originalTitle);
 

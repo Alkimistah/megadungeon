@@ -194,3 +194,8 @@
     margin-top: 0;
   }
 }
+
+.tactical-piece.is-in-area .tactical-piece-disc.is-art {
+  outline-offset: -3px;
+  box-shadow: none;
+}

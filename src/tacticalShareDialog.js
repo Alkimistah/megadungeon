@@ -157,8 +157,12 @@ export function openPlayerMap(playerScene) {
     terrain: playerScene.info,
     climate: playerScene.climate
   };
-  const partyCount = playerScene.pieces.filter((piece) => piece.kind === "party").length;
-  const state = createStandaloneTacticalState(tacticalMap.scene, partyCount);
+  const partyPieces = playerScene.pieces.filter((piece) => piece.kind === "party");
+  const partyCharacters = partyPieces.map((piece) => piece.character).filter(Boolean);
+  const state = createStandaloneTacticalState(
+    tacticalMap.scene,
+    partyCharacters.length > 0 ? partyCharacters : partyPieces.length
+  );
   openTacticalMapFullscreen(tacticalMap, { state, mode: "players" });
 }
 

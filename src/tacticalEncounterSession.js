@@ -1,8 +1,8 @@
+import { readParty } from "./party.js";
+import { MEEPLE_SPECS } from "./planes/meeples.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
 
-const MAX_PARTY_SIZE = 8;
-const DEFAULT_PARTY_SIZE = 4;
 const partyBlocked = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", "shallow-lava"]);
 
 function abbreviation(name) {
@@ -37,10 +37,23 @@ function labelPieces(pieces) {
   return pieces.map(piece => ({ ...piece, glyph: glyphs.get(piece.id) ?? piece.glyph }));
 }
 
-function withParty(scene, count) {
-  const startingParty = scene.pieces.filter(piece => piece.kind === "party").slice(0, count);
+function withParty(scene, party, seatByCharacter) {
+  const active = new Set(party);
+  for (const charId of seatByCharacter.keys()) {
+    if (!active.has(charId)) seatByCharacter.delete(charId);
+  }
+  const usedSeats = new Set(seatByCharacter.values());
+  let nextFreeSeat = 0;
+  for (const charId of party) {
+    if (seatByCharacter.has(charId)) continue;
+    while (usedSeats.has(nextFreeSeat)) nextFreeSeat += 1;
+    seatByCharacter.set(charId, nextFreeSeat);
+    usedSeats.add(nextFreeSeat);
+  }
+
+  const scenePlaces = scene.pieces.filter(piece => piece.kind === "party");
   const otherPieces = scene.pieces.filter(piece => piece.kind !== "party");
-  const anchor = startingParty[0] ?? { x: 1, y: scene.height - 2 };
+  const anchor = scenePlaces[0] ?? { x: 1, y: scene.height - 2 };
   const candidates = scene.terrain.flatMap((type, index) => {
     if (partyBlocked.has(type)) return [];
     const x = index % scene.width;
@@ -50,14 +63,32 @@ function withParty(scene, count) {
     );
     return occupied ? [] : [{ x, y, distance: Math.abs(x - anchor.x) + Math.abs(y - anchor.y) }];
   }).sort((a, b) => a.distance - b.distance);
-  const remaining = Math.min(count - startingParty.length, candidates.length);
-  for (let index = 0; index < remaining; index++) {
-    const { x, y } = candidates[index];
-    startingParty.push({ id: `party-added:${index}`, kind: "party", side: "ally", x, y, width: 1, height: 1 });
+
+  const partyPieces = [];
+  const entries = party
+    .map(charId => ({ charId, slot: seatByCharacter.get(charId) }))
+    .sort((a, b) => a.slot - b.slot);
+
+  for (const { charId, slot } of entries) {
+    let basePiece = null;
+    if (slot < scenePlaces.length) {
+      basePiece = scenePlaces[slot];
+    } else {
+      const addedIndex = slot - scenePlaces.length;
+      if (addedIndex < candidates.length) {
+        const { x, y } = candidates[addedIndex];
+        basePiece = { id: `party-added:${addedIndex}`, kind: "party", side: "ally", x, y, width: 1, height: 1 };
+      }
+    }
+    if (!basePiece) continue;
+    partyPieces.push({
+      ...basePiece,
+      character: charId,
+      name: MEEPLE_SPECS[charId]?.name ?? charId,
+      glyph: String(slot + 1)
+    });
   }
-  return [...startingParty.map((piece, index) => ({
-    ...piece, name: `Jogador ${index + 1}`, glyph: String(index + 1)
-  })), ...otherPieces];
+  return [...partyPieces, ...otherPieces];
 }
 
 const difficultTerrain = new Set(["difficult", "foliage", "swamp", "wet", "water", "shallow-lava"]);
@@ -113,17 +144,19 @@ function movementCost(scene, pieces, from, to) {
   return cost;
 }
 
-function createState(initialScene, initialPartySize) {
+function createState(initialScene, initialParty) {
   let scene = initialScene;
-  let partySize = initialPartySize;
-  let pieces = labelPieces(withParty(scene, partySize));
+  let party = readParty(initialParty);
+  const seatByCharacter = new Map();
+  const moved = new Map();
+  const removed = new Set();
+  const removedParty = new Set();
+  let pieces = labelPieces(withParty(scene, party, seatByCharacter));
   let selectedId = null;
   let movementSquares = 0;
   let nextId = 0;
   let nextAreaId = 0;
   let areas = [];
-  const moved = new Set();
-  const removed = new Set();
   const listeners = new Set();
 
   function notify() {
@@ -159,14 +192,24 @@ function createState(initialScene, initialPartySize) {
       return () => listeners.delete(listener);
     },
 
-    reconcile(nextScene, count = partySize) {
+    reconcile(nextScene, nextParty = party) {
       scene = nextScene;
-      partySize = count;
+      party = readParty(nextParty);
+      const active = new Set(party);
+      for (const charId of [...removedParty]) {
+        if (!active.has(charId)) removedParty.delete(charId);
+      }
+      for (const [id, token] of [...moved.entries()]) {
+        if (typeof token === "string" && !active.has(token)) moved.delete(id);
+      }
       const existing = new Map(pieces.map(piece => [piece.id, piece]));
-      const currentPieces = withParty(scene, partySize).filter(piece => !removed.has(piece.id)).map(piece => {
-        const previous = existing.get(piece.id);
-        return previous && moved.has(piece.id) ? fit(piece, previous.x, previous.y) : piece;
-      });
+      const currentPieces = withParty(scene, party, seatByCharacter)
+        .filter(piece => piece.kind === "party" ? !removedParty.has(piece.character) : !removed.has(piece.id))
+        .map(piece => {
+          const previous = existing.get(piece.id);
+          const token = piece.kind === "party" ? piece.character : true;
+          return previous && moved.get(piece.id) === token ? fit(piece, previous.x, previous.y) : piece;
+        });
       const extra = pieces.filter(piece => piece.kind === "extra").map(piece => fit(piece, piece.x, piece.y));
       pieces = labelPieces([...currentPieces, ...extra]);
       if (!pieces.some(piece => piece.id === selectedId)) setSelection(null);
@@ -175,8 +218,8 @@ function createState(initialScene, initialPartySize) {
       notify();
     },
 
-    setPartySize(count) {
-      this.reconcile(scene, count);
+    setParty(nextParty) {
+      this.reconcile(scene, nextParty);
     },
 
     selectPiece(id) {
@@ -191,7 +234,7 @@ function createState(initialScene, initialPartySize) {
       const next = fit(pieces[index], x, y);
       if (next.x === pieces[index].x && next.y === pieces[index].y) return;
       if (id === selectedId) movementSquares += movementCost(scene, pieces, pieces[index], next);
-      moved.add(id);
+      moved.set(id, pieces[index].kind === "party" ? pieces[index].character : true);
       pieces = pieces.map(piece => piece.id === id ? next : piece);
       notify();
     },
@@ -214,7 +257,8 @@ function createState(initialScene, initialPartySize) {
     removePiece(id) {
       const piece = pieces.find(piece => piece.id === id);
       if (!piece) return;
-      if (piece.kind !== "extra") removed.add(id);
+      if (piece.kind === "party") removedParty.add(piece.character);
+      else if (piece.kind !== "extra") removed.add(id);
       moved.delete(id);
       pieces = labelPieces(pieces.filter(piece => piece.id !== id));
       if (selectedId === id) setSelection(null);
@@ -259,7 +303,7 @@ function createState(initialScene, initialPartySize) {
 export function createTacticalEncounterSession() {
   let activeKey = null;
   let currentState = null;
-  let partySize = DEFAULT_PARTY_SIZE;
+  let party = readParty();
 
   return {
     activate(key) {
@@ -273,10 +317,11 @@ export function createTacticalEncounterSession() {
       currentState = null;
     },
 
-    setPartySize(count) {
-      if (!Number.isInteger(count) || count < 1 || count > MAX_PARTY_SIZE || count === partySize) return;
-      partySize = count;
-      currentState?.setPartySize(count);
+    setParty(nextParty) {
+      const normalized = readParty(nextParty);
+      if (normalized.length === party.length && normalized.every((id, index) => id === party[index])) return;
+      party = normalized;
+      currentState?.setParty(party);
     },
 
     openMap(key, map) {
@@ -284,8 +329,8 @@ export function createTacticalEncounterSession() {
       this.activate(key);
       const scene = map.scene ?? readLegacyTacticalScene(map);
       if (!scene) return null;
-      if (currentState) currentState.reconcile(scene, partySize);
-      else currentState = createState(scene, partySize);
+      if (currentState) currentState.reconcile(scene, party);
+      else currentState = createState(scene, party);
       return currentState;
     }
   };
@@ -293,8 +338,8 @@ export function createTacticalEncounterSession() {
 
 export const tacticalEncounterSession = createTacticalEncounterSession();
 
-export function createStandaloneTacticalState(scene, partySize) {
-  return createState(scene, partySize);
+export function createStandaloneTacticalState(scene, party) {
+  return createState(scene, party);
 }
 
 export function getEncounterUnitLabels(items) {

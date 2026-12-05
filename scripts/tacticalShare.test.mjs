@@ -65,7 +65,7 @@ test("toPlayerScene filtra segredos em cena real da Floresta (previa-7)", () => 
 
   const allies = result.pieces.filter((piece) => piece.side === "ally");
   assert.equal(allies.length, 4);
-  assert.deepEqual(allies.map((piece) => piece.name), ["Jogador 1", "Jogador 2", "Jogador 3", "Jogador 4"]);
+  assert.deepEqual(allies.map((piece) => piece.name), ["Azul", "Cinza", "Amarelo", "Preto"]);
 
   const serialized = JSON.stringify(result);
   assert.equal(/Lobo/i.test(serialized), false);

@@ -25,7 +25,7 @@ test("keeps movement and temporary pieces until another encounter is opened", ()
 
 test("reconciles changed encounter pieces and only changes the formation for party size", () => {
   const session = createTacticalEncounterSession();
-  session.setPartySize(2);
+  session.setParty(2);
   const a = session.openMap("a", map);
   a.movePiece("p1", 4, 4);
   const additionalEnemy = { ...enemy, id: "e2", x: 8 };
@@ -34,14 +34,14 @@ test("reconciles changed encounter pieces and only changes the formation for par
   assert.deepEqual(a.pieces.filter(piece => piece.kind === "party").map(piece => [piece.x, piece.y]).slice(0, 1), [[4, 4]]);
   assert.equal(a.pieces.filter(piece => piece.kind === "party").length, 2);
   assert.equal(a.pieces.filter(piece => piece.kind === "boss").length, 2);
-  session.setPartySize(1);
+  session.setParty(1);
   assert.equal(a.pieces.filter(piece => piece.kind === "party").length, 1);
   assert.equal(a.pieces.filter(piece => piece.kind === "boss").length, 2);
 });
 
 test("removes starting pieces for the active encounter without changing its formation", () => {
   const session = createTacticalEncounterSession();
-  session.setPartySize(1);
+  session.setParty(1);
   const state = session.openMap("a", map);
   state.selectPiece(enemy.id);
   state.removePiece(enemy.id);
@@ -112,7 +112,7 @@ test("água rasa e lava rasa contam em dobro", () => {
       const terrain = [...scene.terrain];
       terrain[y * scene.width + x] = type;
       const session = createTacticalEncounterSession();
-      session.setPartySize(1);
+      session.setParty(1);
       const state = session.openMap("a", { scene: { ...scene, terrain, pieces: [piece] } });
       state.selectPiece(piece.id);
       assert.equal(state.previewMovement(x, y), cost, `${piece.side} entrando em ${type} em (${x}, ${y})`);
@@ -129,7 +129,7 @@ test("ninguém começa na lava rasa", () => {
     "floor", "floor", "floor"
   ];
   const session = createTacticalEncounterSession();
-  session.setPartySize(4);
+  session.setParty(4);
   const state = session.openMap("a", {
     scene: { ...scene, width: 3, height: 3, terrain, pieces: [{ ...player, x: 0, y: 0 }] }
   });

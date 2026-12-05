@@ -66,7 +66,7 @@ try {
   await encounter.getByRole("button", { name: "Rerrolar inimigos" }).waitFor();
   assert.equal(await encounter.locator(".encounter-reroll-actions button").count(), 1);
   await openBoard();
-  const player = board.getByRole("button", { name: "Jogador 1", exact: true });
+  const player = board.getByRole("button", { name: "Azul", exact: true });
   const original = await position(player);
   await player.press("ArrowRight");
   assert.notEqual(await position(player), original);
@@ -79,7 +79,7 @@ try {
   await islandDialog.locator(".archipelago-mission-access").first().click();
   const missionDialog = page.locator("#missionDialog[open]");
   await missionDialog.getByRole("button", { name: "Expandir" }).click();
-  await board.getByRole("button", { name: "Jogador 1", exact: true }).waitFor();
+  await board.getByRole("button", { name: "Azul", exact: true }).waitFor();
   assert.ok(await board.locator(".tactical-overlay.is-objective, .tactical-overlay.is-mechanism").count());
   await board.getByRole("button", { name: "Fechar", exact: true }).click();
   await page.locator("#missionClose").click();

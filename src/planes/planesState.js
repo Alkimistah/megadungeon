@@ -4,6 +4,7 @@ import { getEncounterForSave } from "../encounterCreatureHealth.js";
 import { pickEncounterGroupComposition } from "../encounterGroupComposition.js";
 import { resolveNodeEncounter } from "../encounterResolver.js";
 import { createRng, pick, randomInt } from "../random.js";
+import { readParty } from "../party.js";
 import { getPlane, getPlayablePlane } from "./planesRegistry.js";
 import { CHARACTER_IDS, getPlanesTier, PRESSURE_LEVELS } from "./planesContent.js";
 
@@ -375,7 +376,7 @@ export function createPlanesState() {
     char.target = null;
   }
 
-  function initialize({ seed, partySize = 6 } = {}, saved = null) {
+  function initialize({ seed, party, partySize = 6 } = {}, saved = null) {
     if (saved !== null && saved !== undefined) {
       if (saved.version === 1) {
         const error = new Error("A sessão dos Planos Elementais é de uma versão antiga.");
@@ -390,7 +391,7 @@ export function createPlanesState() {
       return;
     }
 
-    const size = Number.isInteger(partySize) && partySize >= 1 && partySize <= 8 ? partySize : 6;
+    const initialParty = readParty(party ?? partySize);
     state = {
       version: STATE_VERSION,
       seed: String(seed || "PLANOS"),
@@ -401,7 +402,7 @@ export function createPlanesState() {
       pressure: 0,
       dayOnFloor: 1,
       expeditionDays: 1,
-      characters: CHARACTER_IDS.slice(0, size).map((id) => ({
+      characters: initialParty.map((id) => ({
         id,
         status: "free",
         target: null
@@ -496,33 +497,32 @@ export function createPlanesState() {
     };
   }
 
-  function setPartySize(n) {
-    if (!Number.isInteger(n) || n < 1 || n > 8) return false;
-    const currentSize = state.characters.length;
-    if (n === currentSize) return true;
+  function setParty(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return false;
+    const allowed = new Set(CHARACTER_IDS);
+    if (!ids.every((id) => typeof id === "string" && allowed.has(id))) return false;
+    const nextIds = new Set(ids);
+    if (nextIds.size !== ids.length) return false;
 
-    if (n < currentSize) {
-      const removed = state.characters.slice(n);
-      for (const char of removed) {
-        if (char.status === "sent" && char.target && char.target !== "contain") {
-          const ev = findEvent(char.target);
-          if (ev && ev.status === "started") return false;
-        }
+    const existing = new Map(state.characters.map((char) => [char.id, char]));
+    const removed = state.characters.filter((char) => !nextIds.has(char.id));
+    for (const char of removed) {
+      if (char.status === "sent" && char.target && char.target !== "contain") {
+        const ev = findEvent(char.target);
+        if (ev && ev.status === "started") return false;
       }
-      for (const char of removed) {
-        detachCharacter(char);
-      }
-      state.characters = state.characters.slice(0, n);
-      return true;
+    }
+    for (const char of removed) {
+      detachCharacter(char);
     }
 
-    for (let i = currentSize; i < n; i += 1) {
-      state.characters.push({
-        id: CHARACTER_IDS[i],
+    state.characters = CHARACTER_IDS
+      .filter((id) => nextIds.has(id))
+      .map((id) => existing.get(id) ?? {
+        id,
         status: "free",
         target: null
       });
-    }
     return true;
   }
 
@@ -895,7 +895,7 @@ export function createPlanesState() {
   return {
     initialize,
     getSnapshot,
-    setPartySize,
+    setParty,
     enterPlane,
     send,
     recall,

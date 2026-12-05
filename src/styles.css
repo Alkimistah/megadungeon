@@ -6107,3 +6107,81 @@ details.mission-run-guidance p {
   justify-content: flex-end;
   gap: 10px;
 }
+
+/* Mais forte que as cores de .is-enemy e .is-boss: o desenho ocupa a casa, sem o círculo. */
+.tactical-piece .tactical-piece-disc.is-art,
+.tactical-swatch.tactical-piece-disc.is-art {
+  width: 104%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tactical-piece-disc.is-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px #000b);
+}
+
+.tactical-swatch.tactical-piece-disc.is-art {
+  width: 20px;
+  height: 20px;
+}
+
+.party-picker {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: rgba(15, 22, 19, 0.45);
+}
+
+.party-picker legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.party-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.party-picker-btn {
+  width: 52px;
+  height: 52px;
+  padding: 6px;
+  border: 2px solid var(--border-soft);
+  border-radius: 10px;
+  background: rgba(18, 28, 24, 0.72);
+  cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.party-picker-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(45, 72, 60, 0.78);
+}
+
+.party-picker-btn[aria-pressed="false"] {
+  opacity: 0.42;
+}
+
+.party-picker-btn svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.party-picker-status {
+  min-height: 18px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #f4d185;
+}

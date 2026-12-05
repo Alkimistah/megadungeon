@@ -28,10 +28,10 @@ async function setupBoard(page, { mode = "master", environment = "default", pane
     const terrain = Array(width * height).fill("floor");
     // C8=(2,7), D8=(3,7), C9=(2,8), D9=(3,8), G8=(6,7), N3=(13,2), M7=(12,6) 6x6
     const pieces = [
-      { id: "p1", name: "Jogador 1", kind: "party", side: "ally", glyph: "1", x: 2, y: 7, width: 1, height: 1 },
-      { id: "p2", name: "Jogador 2", kind: "party", side: "ally", glyph: "2", x: 3, y: 7, width: 1, height: 1 },
-      { id: "p3", name: "Jogador 3", kind: "party", side: "ally", glyph: "3", x: 2, y: 8, width: 1, height: 1 },
-      { id: "p4", name: "Jogador 4", kind: "party", side: "ally", glyph: "4", x: 3, y: 8, width: 1, height: 1 },
+      { id: "p1", name: "Azul", kind: "party", side: "ally", glyph: "1", x: 2, y: 7, width: 1, height: 1 },
+      { id: "p2", name: "Cinza", kind: "party", side: "ally", glyph: "2", x: 3, y: 7, width: 1, height: 1 },
+      { id: "p3", name: "Amarelo", kind: "party", side: "ally", glyph: "3", x: 2, y: 8, width: 1, height: 1 },
+      { id: "p4", name: "Preto", kind: "party", side: "ally", glyph: "4", x: 3, y: 8, width: 1, height: 1 },
       { id: "e1", name: "Goblin", kind: "enemy", side: "enemy", glyph: "G1", x: 6, y: 7, width: 1, height: 1 },
       { id: "e2", name: "Arqueiro", kind: "enemy", side: "enemy", glyph: "A1", x: 13, y: 2, width: 1, height: 1 },
       { id: "boss", name: "Colosso", kind: "boss", side: "enemy", glyph: "CO", x: 12, y: 6, width: 6, height: 6 }
@@ -229,11 +229,11 @@ async function runViewportChecks(viewportName, viewport) {
 
   // 7. Na emanação, tocar em outra peça troca o dono na lista e no select
   await card.getByRole("button", { name: "Emanação" }).click();
-  const p1Coords = await cellCoords(grid, 2, 7); // Jogador 1
+  const p1Coords = await cellCoords(grid, 2, 7); // Azul
   await touchTap(cdp, p1Coords.x, p1Coords.y);
   assert.equal(await originSelect.inputValue(), "p1", "Select Origem deve atualizar para p1");
   const auraHits = await card.locator(".tactical-area-hits").innerText();
-  assert.match(auraHits, /Jogador 2/);
+  assert.match(auraHits, /Cinza/);
 
   // 8. Cancelar não deixa área; Fixar deixa, com as peças por cima e arrastáveis de novo
   await card.getByRole("button", { name: "Cancelar" }).click();
@@ -395,7 +395,7 @@ async function runViewportChecks(viewportName, viewport) {
   await cardReopen.getByRole("button", { name: "Voltar" }).click();
 
   // Remover p2 tira emanação e mantém cone com "De: posição anterior" ao abrir Mover
-  await d3Reopen.getByRole("button", { name: "Jogador 2" }).click();
+  await d3Reopen.getByRole("button", { name: "Cinza" }).click();
   await d3Reopen.getByRole("button", { name: "Remover peça" }).click();
   assert.equal(await chipsReopen.count(), 2, "Remover dono deve remover a emanação e manter o cone");
   await chipsReopen.nth(1).click();
@@ -450,7 +450,7 @@ async function runViewportChecks(viewportName, viewport) {
   await dName.getByRole("button", { name: "Área de efeito", exact: true }).click();
   await cardName.getByRole("combobox", { name: "Origem" }).selectOption("p2");
   await cardName.getByRole("button", { name: "Fixar" }).click();
-  await dName.getByRole("button", { name: "Jogador 2" }).click();
+  await dName.getByRole("button", { name: "Cinza" }).click();
   await dName.getByRole("button", { name: "Remover peça" }).click();
   await chipsName.first().click();
   await cardName.getByRole("button", { name: "Mover", exact: true }).click();

@@ -869,7 +869,7 @@ async function checkWaterScreen(browser) {
           floorDayValue: document.getElementById("planesFloorDayValue"),
           expeditionDayValue: document.getElementById("planesExpeditionDayValue")
         }),
-        getPartySize: () => baseSnapshot.characters.length,
+        getParty: () => baseSnapshot.characters.map((c) => c.id),
         onThemeChange: applyTheme
       });
       window.__qaSetWaterPhenomena = (phenomena, riverEventId = null) => {
@@ -1601,13 +1601,12 @@ async function main() {
     await firstCard.locator(".planes-event-hit").click();
     check((await firstCard.locator('.planes-seats .planes-meeple[data-character-id="verde"]').count()) === 1, "Verde foi enviado ao evento");
     await page.locator("#settingsToggle").click();
-    await page.locator("#tacticalPartySizeInput").fill("8");
-    await page.locator("#tacticalPartySizeInput").dispatchEvent("change");
-    check((await page.locator("#tacticalPartySizeInput").inputValue()) === "6"
-      && (await page.locator("#tacticalPartySizeInput").getAttribute("max")) === "6"
+    check((await page.locator('#partyPicker [data-party-id]').count()) === 6
+      && (await page.locator('#partyPicker [aria-pressed="true"]').count()) === 6
       && (await page.locator(".planes-tray .planes-meeples .planes-meeple").count()) === 6, "O campo de jogadores vai até 6");
-    await page.locator("#tacticalPartySizeInput").fill("4");
-    await page.locator("#tacticalPartySizeInput").dispatchEvent("change");
+    await page.locator('#partyPicker [data-party-id="verde"]').click();
+    await page.locator('#partyPicker [data-party-id="vermelho"]').click();
+    check((await page.locator("#partyPicker legend").innerText()).trim() === "Quem está na mesa: 4 jogadores", "Legenda mostra 4 jogadores");
     await page.locator("#settingsToggle").click();
     check((await page.locator(".planes-tray .planes-meeples .planes-meeple").count()) === 4, "Reduzir para 4 jogadores atualiza a fila");
     check((await firstCard.locator('.planes-seats .planes-meeple[data-character-id="verde"]').count()) === 0, "Verde enviado sai do evento ao reduzir para 4 jogadores");
@@ -1730,8 +1729,9 @@ async function main() {
 
     // Garantir 6 jogadores no campo
     await runPage.locator("#settingsToggle").click();
-    await runPage.locator("#tacticalPartySizeInput").fill("6");
-    await runPage.locator("#tacticalPartySizeInput").dispatchEvent("change");
+    for (const btn of await runPage.locator('#partyPicker [aria-pressed="false"]').all()) {
+      await btn.click();
+    }
     await runPage.locator("#settingsToggle").click();
 
     await runPage.getByRole("button", { name: "Porta do Plano do Fogo" }).click();
@@ -1904,8 +1904,8 @@ async function main() {
     await combatDialog.waitFor({ state: "detached" });
 
     // 4.3 Verificar que o campo de jogadores continua 6 após sair do evento
-    const partyFieldVal = await runPage.locator("#tacticalPartySizeInput").inputValue();
-    check(partyFieldVal === "6", `Campo de jogadores mantém 6 após evento dos Planos (${partyFieldVal})`);
+    const partyFieldVal = await runPage.locator('#partyPicker [aria-pressed="true"]').count();
+    check(partyFieldVal === 6, `Campo de jogadores mantém 6 após evento dos Planos (${partyFieldVal})`);
 
     // 4.4 Desafio: Esc não fecha, clique fora não fecha, perder e recomeçar, 4ª linha, corrigir marca, recarregar no meio, vencer
     await runPage.locator('.planes-tray .planes-meeple[data-character-id="preto"]').click();
@@ -2073,7 +2073,7 @@ async function main() {
     check(await runPage.locator("#resumeSection").isHidden(), "Encerrar expedição limpa o salvamento de teste");
 
     // Na mesma sessão, abrir uma faixa normal e conferir que o mapa tático usa o número de jogadores do campo (6), e não o do último evento
-    const forestPartySize = Number(await runPage.locator("#tacticalPartySizeInput").inputValue());
+    const forestPartySize = await runPage.locator('#partyPicker [aria-pressed="true"]').count();
     await importSessionViaFile(runPage, buildForestSessionCode(forestPartySize));
     await runPage.locator("#rangeDialog").waitFor({ state: "hidden" });
     await runPage.locator(".node").first().click();

@@ -12,6 +12,8 @@
     "test:praxis": "node --test scripts/praxisCity.test.mjs",
     "test:creature-defenses": "node --test scripts/creatureDefenses.test.mjs",
     "test:tactical-areas": "node --test scripts/tacticalAreas.test.mjs",
+    "test:tactical-pieces": "node --test scripts/tacticalParty.test.mjs scripts/tacticalEncounterSession.test.mjs",
+    "qa:tactical-party": "node scripts/qaTacticalParty.mjs",
     "qa:tactical-areas": "node scripts/qaTacticalAreas.mjs",
     "qa:tactical-panel": "node scripts/qaTacticalPanel.mjs",
     "test:tactical-share": "node --test scripts/tacticalShare.test.mjs",

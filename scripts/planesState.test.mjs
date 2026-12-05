@@ -348,7 +348,7 @@ test("mapa: 60 combates e os dois chefes têm uma peça por inimigo e não sobre
     const map = createNodeTacticalMap(node);
     for (const partySize of [1, 8]) {
       const session = createTacticalEncounterSession();
-      session.setPartySize(partySize);
+      session.setParty(partySize);
       const tacticalState = session.openMap(`planes:${node.id}:${partySize}`, map);
       const enemies = tacticalState.pieces.filter((p) => p.kind === "enemy" || p.kind === "boss");
       const players = tacticalState.pieces.filter((p) => p.kind === "party");
@@ -591,30 +591,6 @@ test("dia: pressão 4 continua 4, contadores e recusa com evento começado", () 
   assert.equal(state.getSnapshot().pressure, 4);
   state.endDay();
   assert.equal(state.getSnapshot().pressure, 4);
-});
-
-test("grupo: setPartySize(4) remove verde enviado, recusa em evento começado, aceita 1..8 e recusa 0, 9 e 2.5", () => {
-  const state = createPlanesState();
-  state.initialize({ seed: "GRUPO-1", partySize: 6 });
-  state.enterPlane("fogo");
-  const ev = state.getSnapshot().events[0];
-
-  assert.equal(state.setPartySize(0), false);
-  assert.equal(state.setPartySize(9), false);
-  assert.equal(state.setPartySize(2.5), false);
-  assert.equal(state.setPartySize(8), true);
-  assert.equal(state.getSnapshot().characters.length, 8);
-
-  assert.equal(state.send(["verde"], ev.id), true);
-  assert.equal(state.setPartySize(4), true);
-  assert.equal(state.getSnapshot().characters.length, 4);
-  assert.deepEqual(state.getSnapshot().events[0].sent, []);
-
-  assert.equal(state.setPartySize(6), true);
-  assert.equal(state.send(["verde"], ev.id), true);
-  assert.equal(state.startEvent(ev.id), true);
-  assert.equal(state.setPartySize(4), false);
-  assert.equal(state.getSnapshot().characters.length, 6);
 });
 
 test("descida e chefe: descend recusado pendente, exausto continua exausto, chefe 35 -> 36 e chefe 40 -> 41", () => {

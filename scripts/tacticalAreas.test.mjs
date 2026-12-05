@@ -316,7 +316,7 @@ test("estado: saveArea, renameArea, removeArea, âncora do cone, emanação e ab
   const map = { scene };
 
   const session = createTacticalEncounterSession();
-  session.setPartySize(2);
+  session.setParty(2);
   const state = session.openMap("a", map);
   assert.deepEqual(state.areas, []);
 
@@ -364,14 +364,14 @@ test("estado: saveArea, renameArea, removeArea, âncora do cone, emanação e ab
 
   // Nova emanação no Jogador 2 (reaberto com setPartySize) some quando setPartySize reduz para 1
   session.activate("reset");
-  session.setPartySize(2);
+  session.setParty(2);
   const state2 = session.openMap("a", map);
   const party2 = state2.pieces.filter((p) => p.kind === "party")[1];
   state2.saveArea(createArea("emanation", { pieces: state2.pieces, selectedId: party2.id, board: scene }));
   state2.saveArea(createArea("circle", { pieces: state2.pieces, board: scene, color: 1 }));
   assert.equal(state2.areas.length, 2);
 
-  session.setPartySize(1);
+  session.setParty(1);
   assert.equal(state2.areas.length, 1);
   assert.equal(state2.areas[0].shape, "circle");
 

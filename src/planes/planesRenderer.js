@@ -158,7 +158,7 @@ export function createPlanesRenderer({
   getSnapshot,
   actions,
   getRangeTitleElements,
-  getPartySize,
+  getParty,
   onChanged,
   onEncounterAdjusted,
   onThemeChange,
@@ -752,7 +752,7 @@ export function createPlanesRenderer({
     const hasGuards = ev.id === "floor-50-boss" && ev.bossPressure === 4;
     const mapKey = `planes:${ev.node.id}${ev.river ? ":rio" : ""}${hasGuards ? ":guardas" : ""}`;
     tacticalEncounterSession.activate(mapKey);
-    tacticalEncounterSession.setPartySize(ev.sent.length);
+    tacticalEncounterSession.setParty(ev.sent);
 
     const dialog = document.createElement("dialog");
     dialog.className = "archipelago-dialog archipelago-encounter-dialog planes-combat-dialog";
@@ -892,7 +892,7 @@ export function createPlanesRenderer({
       mapSpan.textContent = "Mapa tático";
       mapBtn.append(mapIcon, mapSpan);
       mapBtn.addEventListener("click", () => {
-        tacticalEncounterSession.setPartySize(ev.sent.length);
+        tacticalEncounterSession.setParty(ev.sent);
         const map = MAP_BUILDERS[snapshot.planeId]?.(ev, { seed: snapshot.seed, river: ev.river })
           ?? createNodeTacticalMap(ev.node);
         openTacticalMapFullscreen(map, {
@@ -970,7 +970,7 @@ export function createPlanesRenderer({
     dialog.appendChild(layout);
 
     dialog.addEventListener("close", () => {
-      tacticalEncounterSession.setPartySize(getPartySize?.());
+      tacticalEncounterSession.setParty(getParty?.());
       dialog.remove();
       if (trigger && trigger.isConnected) {
         trigger.focus();

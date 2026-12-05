@@ -49,8 +49,8 @@ async function verifyPlayerBoard(playerPage, expectedTitle, expectedEnemyPos, en
   await board.locator(".tactical-piece.is-ally").first().waitFor();
 
   assert.equal(await board.locator(".tactical-piece.is-ally").count(), 6);
-  for (let i = 1; i <= 6; i++) {
-    assert.equal(await board.getByRole("button", { name: `Jogador ${i}`, exact: true }).count(), 1);
+  for (const name of ["Azul", "Cinza", "Amarelo", "Preto", "Verde", "Vermelho"]) {
+    assert.equal(await board.getByRole("button", { name, exact: true }).count(), 1);
   }
 
   const headerTitle = await board.locator(".tactical-map-header strong").textContent();
@@ -192,7 +192,7 @@ try {
     if (viewport.width === 1024) {
       // 4. Mover peça, Adicionar peça e Remover peça na tela dos jogadores
       const playerBoard = playerPage.locator(".tactical-map-fullscreen[open]");
-      const p1 = playerBoard.getByRole("button", { name: "Jogador 1", exact: true });
+      const p1 = playerBoard.getByRole("button", { name: "Azul", exact: true });
       await movePieceOneStep(p1);
 
       const initialAllies = await playerBoard.locator(".tactical-piece.is-ally").count();

@@ -1,5 +1,6 @@
 import { assetUrl } from "./assetUrl.js";
 import { createTacticalAreaTool } from "./tacticalAreaTool.js";
+import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { cellName, columnName } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
@@ -271,7 +272,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       token.style.setProperty("--piece-width", String(piece.width));
       token.style.setProperty("--piece-height", String(piece.height));
       if (!token.classList.contains("is-dragging")) positionPiece(token, piece.x, piece.y);
-      token.firstElementChild.textContent = piece.glyph || piece.name.slice(0, 2).toLocaleUpperCase("pt-BR");
+      drawPiece(token.firstElementChild, piece);
     }
     updateLegend?.(pieces);
     updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares);
@@ -319,7 +320,9 @@ function updateTacticalLegend(legend, scene, pieces) {
     piece
   ]));
   for (const [label, piece] of pieceTypes) {
-    appendEntry(label, createElement("span", `tactical-swatch tactical-piece-disc ${pieceColor(piece)}`, piece.glyph?.[0]));
+    const swatch = createElement("span", `tactical-swatch tactical-piece-disc ${pieceColor(piece)}`);
+    drawPieceSwatch(swatch, piece);
+    appendEntry(label, swatch);
   }
 }
 

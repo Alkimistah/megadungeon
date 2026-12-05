@@ -32,10 +32,13 @@ import { clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js"
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 import { createPlanesState } from "./planes/planesState.js";
 import { createPlanesRenderer } from "./planes/planesRenderer.js";
+import { readParty, TABLE_IDS } from "./party.js";
+import { createPartyPicker } from "./partyPicker.js";
 import { PLANE_DOORS } from "./planes/planesContent.js";
 import { createPlaneSymbolsRow } from "./planes/planeSymbols.js";
 
-const MAX_PLAYERS = 6;
+let tacticalParty = readParty(4, TABLE_IDS);
+let partyPicker = null;
 
 const elements = {
   svg: document.getElementById("map"),
@@ -109,7 +112,7 @@ const elements = {
   rangeConfirm: document.getElementById("rangeConfirm"),
   resumeExpedition: document.getElementById("resumeExpedition"),
   sessionStatus: document.getElementById("sessionStatus"),
-  tacticalPartySizeInput: document.getElementById("tacticalPartySizeInput"),
+  partyPicker: document.getElementById("partyPicker"),
   nodeDialog: document.getElementById("nodeDialog"),
   nodeDialogTitle: document.getElementById("nodeDialogTitle"),
   nodeDialogType: document.getElementById("nodeDialogType"),
@@ -653,7 +656,7 @@ const planesRenderer = createPlanesRenderer({
     floorDayValue: elements.planesFloorDayValue,
     expeditionDayValue: elements.planesExpeditionDayValue
   }),
-  getPartySize: () => Number(elements.tacticalPartySizeInput.value),
+  getParty: () => tacticalParty,
   onChanged: () => {
     refreshExplorationDisplay();
     updateInfo();
@@ -736,8 +739,10 @@ function updateTimeTracker() {
 }
 
 function getCurrentSession() {
-  const tacticalPartySize = Number(elements.tacticalPartySizeInput.value);
-  const tacticalPreferences = tacticalPartySize === 4 ? {} : { tacticalPartySize };
+  const defaultParty = readParty(4, TABLE_IDS);
+  const isDefaultParty = tacticalParty.length === defaultParty.length
+    && tacticalParty.every((id, index) => id === defaultParty[index]);
+  const tacticalPreferences = isDefaultParty ? {} : { tacticalParty };
   if (isPlanesMode()) {
     const snapshot = planesState.getSnapshot();
 
@@ -957,10 +962,10 @@ function openMissionSelectionForNewExploration() {
   missionDialogController.openSelection();
 }
 
-function setTacticalPartySize(value) {
-  const count = Number.isInteger(value) && value >= 1 ? Math.min(value, MAX_PLAYERS) : 4;
-  elements.tacticalPartySizeInput.value = String(count);
-  tacticalEncounterSession.setPartySize(count);
+function setTacticalParty(value) {
+  tacticalParty = readParty(value, TABLE_IDS);
+  partyPicker?.setParty(tacticalParty);
+  tacticalEncounterSession.setParty(tacticalParty);
 }
 
 function restoreSession(session) {
@@ -968,7 +973,7 @@ function restoreSession(session) {
     throw new Error("Sessão incompatível.");
   }
   tacticalEncounterSession.reset();
-  setTacticalPartySize(session.tacticalPartySize);
+  setTacticalParty(session.tacticalParty ?? session.tacticalPartySize);
   const savedBooks = Array.isArray(session.disabledCreatureBooks) ? session.disabledCreatureBooks : [];
   disabledCreatureBooks = creatureBooks.filter(book => savedBooks.includes(book));
   applyFloorRange(session.profile);
@@ -1008,7 +1013,7 @@ function restoreSession(session) {
   if (isPlanesMode()) {
     renderedNodeMapFloor = null;
     planesState.initialize(
-      { seed: currentMapSeed, partySize: Number(elements.tacticalPartySizeInput.value) },
+      { seed: currentMapSeed, party: tacticalParty },
       session.planesState
     );
     refreshExplorationDisplay({ startSession: true });
@@ -1281,7 +1286,7 @@ function generateMap({ reuseSeed = false, startSession = true } = {}) {
     renderedNodeMapFloor = null;
     planesState.initialize({
       seed: currentMapSeed,
-      partySize: Number(elements.tacticalPartySizeInput.value)
+      party: tacticalParty
     });
     refreshExplorationDisplay({ startSession });
     updateInfo();
@@ -1469,23 +1474,22 @@ function bindEvents() {
     window.location.reload();
   });
 
-  elements.tacticalPartySizeInput.addEventListener("change", () => {
-    const nextSize = Number(elements.tacticalPartySizeInput.value);
-    if (isPlanesMode()) {
-      const currentSize = planesState.getSnapshot().characters.length;
-      const normalized = Number.isInteger(nextSize) && nextSize >= 1 ? Math.min(nextSize, MAX_PLAYERS) : currentSize;
-      if (!planesState.setPartySize(normalized)) {
-        elements.tacticalPartySizeInput.value = String(currentSize);
-        return;
+  partyPicker = createPartyPicker({
+    container: elements.partyPicker,
+    onChange(nextParty) {
+      if (isPlanesMode()) {
+        if (!planesState.setParty(nextParty)) return false;
+        setTacticalParty(nextParty);
+        refreshExplorationDisplay();
+        updateInfo();
+      } else {
+        setTacticalParty(nextParty);
       }
-      setTacticalPartySize(normalized);
-      refreshExplorationDisplay();
-      updateInfo();
-    } else {
-      setTacticalPartySize(nextSize);
+      if (autosaveActive) void saveCurrentExpedition();
+      return true;
     }
-    if (autosaveActive) void saveCurrentExpedition();
   });
+  setTacticalParty(tacticalParty);
 
   elements.settingsToggle.addEventListener("click", () => {
     setSettingsOpen(elements.settingsPanel.hidden);
@@ -1667,7 +1671,7 @@ function bindEvents() {
 function startNewExpedition(rangeId) {
   applyFloorRange(rangeId);
   if (isPlanesMode()) {
-    setTacticalPartySize(6);
+    setTacticalParty(TABLE_IDS);
     currentMapSeed = createRandomSeed();
     if (elements.rangeDialog.open) elements.rangeDialog.close();
     missionState.reset();

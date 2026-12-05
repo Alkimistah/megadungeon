@@ -806,7 +806,9 @@ async function creatureHealthFlow() {
     if (await clearCreature.isVisible()) await clearCreature.click();
     await creature.focus();
     await creature.fill(query);
-    await manual.getByRole("option", { name: label }).first().click();
+    const options = manual.getByRole("option");
+    const names = await options.locator("> *:first-child").allInnerTexts();
+    await options.nth(Math.max(0, names.findIndex((name) => name.trim() === label))).click();
   };
   const budget = manual.getByLabel("Orçamento de combate");
   const list = manual.locator(".encounter-list-item");
