@@ -19,6 +19,7 @@
     "qa:tactical-areas": "node scripts/qaTacticalAreas.mjs",
     "qa:tactical-move": "node scripts/qaTacticalMove.mjs",
     "qa:tactical-panel": "node scripts/qaTacticalPanel.mjs",
+    "qa:node-footer": "node scripts/qaNodeFooter.mjs",
     "test:tactical-share": "node --test scripts/tacticalShare.test.mjs",
     "qa:player-map": "node scripts/qaPlayerMap.mjs",
     "test:downtime": "node --test scripts/downtimeRules.test.mjs scripts/downtimeCraftCatalog.test.mjs scripts/downtimeQuest.test.mjs",

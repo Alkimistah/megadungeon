@@ -24,6 +24,8 @@ Mega Dungeon/
 │   ├── tacticalMapRenderer.js # Renderização compartilhada de mapas táticos
 │   ├── tacticalAreas.js     # Geometria e acertos de áreas de efeito na grade
 │   ├── tacticalAreaTool.js  # Ferramenta interativa de áreas de efeito na grade
+│   ├── tacticalMovement.js  # Alcance de movimento na grade
+│   ├── tacticalMoveTool.js  # Ferramenta interativa de mover peças
 │   ├── challenge.js         # Cálculo de Nível de Desafio (ND)
 │   ├── environment.js       # Geração de clima e terreno
 │   ├── tables.js            # Tabelas de perícias e tipos de sala
@@ -250,7 +252,7 @@ Renderiza:
 - Perfil de criatura quando aplicável (tipo predominante, ND da criatura e orientação de ajuste).
 - Clima gerado (temperatura, precipitação, vento, névoa).
 - Terreno (tipo + características).
-- Ações de descoberta, escolha, descanso e conclusão. Na floresta, a modal ocupa a tela inteira, com cabeçalho e rodapé fixos. O rodapé alterna as fichas de ambiente e combate e abre o mapa tático quando disponível.
+- Ações de descoberta, escolha, descanso e conclusão. Na floresta, a modal ocupa a tela inteira, com cabeçalho e rodapé fixos. O rodapé alterna as fichas de ambiente e combate e abre o mapa tático quando disponível. Os botões ficam com Clima e terreno à esquerda, Mapa tático no meio e Criaturas à direita.
 
 ---
 

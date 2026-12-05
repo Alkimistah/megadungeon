@@ -1335,9 +1335,9 @@ export function createNodeDialogController({
       renderEnvironmentPage(node);
     }
 
-    const pageToggleButtons = canShowCombatPage(node) ? createPageToggleControls(node, viewMode) : [];
+    const [environmentButton, combatButton] = canShowCombatPage(node) ? createPageToggleControls(node, viewMode) : [];
     const tacticalMapButton = createTacticalMapControl(node);
-    const footerButtons = tacticalMapButton ? [...pageToggleButtons, tacticalMapButton] : pageToggleButtons;
+    const footerButtons = [environmentButton, tacticalMapButton, combatButton].filter(Boolean);
 
     renderModalFooter(footerElement, footerButtons);
 
