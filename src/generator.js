@@ -5,6 +5,7 @@ import { assignForestNormalTrap, assignTrapProfile, getEligibleForestTraps, with
 import { generateEnvironmentContext } from "./environment.js";
 import { createForestBossEncounter } from "./forestBossEncounter.js";
 import { assignForestEnvironments } from "./forestEnvironment.js";
+import { FOREST_SHORTCUT_ENCOUNTERS, getForestShortcutLayout } from "./forestShortcutLayouts.js";
 import { chooseForestUnknownScene, FOREST_UNKNOWN_REVEALS, isForestSceneReveal } from "./forestUnknownScenes.js";
 import { climateNotes as defaultClimateNotes, scenes as defaultScenes } from "./forestTreasureScenes.js";
 import { pickClimateName, pickTreasureScene } from "./forestTreasureScene.js";
@@ -127,6 +128,21 @@ function assignTreasureScene(node, profile, mapSeed, floor, baseDC, treasureScen
   updateForestChallengeTotal(node, profile.challengeRules);
 }
 
+function recordForestComposition(node, profile, seed, result) {
+  const { trap, items, creatureTarget, variant = "trap", composition, animalCommunityId } = result;
+  node.trap = trap;
+  node.forestComposition = {
+    variant, seed, creatures: composition ?? items.map(({ creatureId, quantity }) => ({ id: creatureId, quantity })),
+    ...(animalCommunityId ? { animalCommunityId } : {})
+  };
+  node.challenge.trap = trap?.challengeRating ?? 0;
+  node.challenge.creatures = creatureTarget;
+  const parts = trap ? [`ND ${formatChallengeRating(node.challenge.trap)} em armadilha`] : [];
+  if (creatureTarget) parts.push(`ND ${formatChallengeRating(creatureTarget)} em criaturas`);
+  node.challenge.encounterBudgetLabel = parts.join(" + ");
+  updateForestChallengeTotal(node, profile.challengeRules);
+}
+
 function assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor, baseDC, treasureSceneData) {
   levels.flat().forEach((node) => {
     if (node.generationVersion >= 5 && node.type === "normal") {
@@ -134,8 +150,8 @@ function assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor, 
     } else if (node.generationVersion >= 5 && ["trap", "elite"].includes(node.type)) {
       const seed = getEncounterSeed(node, mapSeed ?? "map");
       const resolve = node.type === "elite" ? resolveForestElite : resolveForestTrapNode;
-      const { trap, items, creatureTarget, variant = "trap", effectiveType, composition, animalCommunityId } = resolve(node, profile, { seed });
-      if (effectiveType === "normal") {
+      const result = resolve(node, profile, { seed });
+      if (result.effectiveType === "normal") {
         node.type = node.contentType = "normal";
         const room = profile.encounterRules.roomTypes.find(room => room.type === "normal");
         if (visibleTypes.get(node.id) === "unknown") node.revealedLabel = room.label;
@@ -148,17 +164,7 @@ function assignTrapProfiles(levels, profile, rng, mapSeed, visibleTypes, floor, 
         assignForestNormalTrap(node, profile, rng);
         return;
       }
-      node.trap = trap;
-      node.forestComposition = {
-        variant, seed, creatures: composition ?? items.map(({ creatureId, quantity }) => ({ id: creatureId, quantity })),
-        ...(animalCommunityId ? { animalCommunityId } : {})
-      };
-      node.challenge.trap = trap?.challengeRating ?? 0;
-      node.challenge.creatures = creatureTarget;
-      const parts = trap ? [`ND ${formatChallengeRating(node.challenge.trap)} em armadilha`] : [];
-      if (creatureTarget) parts.push(`ND ${formatChallengeRating(creatureTarget)} em criaturas`);
-      node.challenge.encounterBudgetLabel = parts.join(" + ");
-      updateForestChallengeTotal(node, profile.challengeRules);
+      recordForestComposition(node, profile, seed, result);
     } else {
       assignTrapProfile(node, profile, rng);
       // Tesouro e acampamento v5 não têm ficha nem armadilha: zera as parcelas.
@@ -542,6 +548,52 @@ function convertMergedPathsToUnknown(levels) {
   }
 }
 
+export function isShortcutNode(node) {
+  return Boolean(node?.shortcut);
+}
+
+function rollShortcutTrap(profile, maximumChallenge, rng) {
+  if (rng() >= 0.25) return null;
+  const candidates = getEligibleForestTraps(profile, { maximumChallenge });
+  const highestChallenge = Math.max(...candidates.map(trap => trap.challengeRating));
+  const trap = pick(rng, candidates.filter(candidate => candidate.challengeRating === highestChallenge));
+  return trap ? withTrapRole(trap, "incidental", highestChallenge) : null;
+}
+
+function addForestShortcut(levels, { floor, profile, mapSeed, version }) {
+  const count = FOREST_SHORTCUT_ENCOUNTERS[floor];
+  const rng = createRng(`${mapSeed}:shortcut`);
+  const previousFloors = Object.keys(FOREST_SHORTCUT_ENCOUNTERS).map(Number).filter(mapFloor => mapFloor < floor);
+  const environmentRules = profile.environmentRules;
+  let previousNode = null;
+  for (let index = 1; index <= count; index++) {
+    const mapFloor = index === 1 ? floor : previousFloors.splice(randomInt(rng, 0, previousFloors.length - 1), 1)[0];
+    const { terrainName, tacticalLayout } = getForestShortcutLayout(mapFloor);
+    const terrainOptions = environmentRules.terrain.terrainOptions.filter(option => option.value.name === terrainName);
+    const environment = generateEnvironmentContext({ environmentRules, terrainOptions, rng });
+    environment.terrain.features = environment.terrain.features.filter(feature => feature.id !== "submersion");
+    const node = {
+      id: nodeId++, encounterSeed: `${floor}:S${index}`, generationVersion: version,
+      shortcut: { index, count, mapFloor, ...(index === count ? { exit: true } : {}) },
+      type: "elite", contentType: "elite", label: "Atalho", short: "A", level: index, column: GRID_WIDTH,
+      x: 0, y: 0, links: [], investigationMinutes: 60, skill: null, dc: null, requiresCompletion: true,
+      environment, tacticalLayout, resolvedEncounter: null
+    };
+    assignChallengeRating(node, floor, profile);
+    node.trap = rollShortcutTrap(profile, node.challenge.encounter, rng);
+    const seed = getEncounterSeed(node, mapSeed);
+    const result = resolveForestElite(node, profile, { seed, rng });
+    if (result.effectiveType !== "elite") {
+      throw new Error(`Não foi possível gerar o elite do atalho no andar ${floor}, encontro ${index} (mapa ${mapFloor}, seed ${mapSeed}).`);
+    }
+    recordForestComposition(node, profile, seed, result);
+    assignCreatureProfile(node, profile, rng);
+    (levels[index - 1] ??= []).push(node);
+    if (previousNode) previousNode.links.push(node);
+    previousNode = node;
+  }
+}
+
 export function generateMapData(depth, baseDC, sourceProfile, floor, rng = Math.random, { version = 1, mapSeed, treasureSceneData, placementData } = {}) {
   // `placementData` (testes) substitui os dados do lugar das criaturas da geração 8.
   const floorProfile = placementData ? { ...sourceProfile, placementData } : sourceProfile;
@@ -614,5 +666,8 @@ export function generateMapData(depth, baseDC, sourceProfile, floor, rng = Math.
     });
   }
 
+  if (profile.id === "forest-11-20" && version >= 9 && FOREST_SHORTCUT_ENCOUNTERS[floor]) {
+    addForestShortcut(levels, { floor, profile, mapSeed, version });
+  }
   return levels;
 }

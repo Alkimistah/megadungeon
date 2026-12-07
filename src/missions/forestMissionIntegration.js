@@ -8,6 +8,7 @@ function getCreatureBudget(node) {
 }
 
 function isEligible(node, mission) {
+  if (node.shortcut) return false;
   if (["boss", "camp", "scene"].includes(node.contentType || node.type)) return false;
   if (mission.objective?.targetType === "creature") {
     const creature = getCreatureById(mission.objective.targetId);
@@ -39,6 +40,7 @@ function findRoute(levels, localMissions, exterminations, remaining) {
   const allMask = (1 << localMissions.length) - 1;
   const memo = new Map();
   function visit(node, mask, counts) {
+    if (node.shortcut) return null;
     const key = `${node.id}:${mask}:${counts.join(",")}`;
     if (memo.has(key)) return memo.get(key);
     // Cada alternativa ocupa o nodo com no máximo uma missão. Deixar o nodo

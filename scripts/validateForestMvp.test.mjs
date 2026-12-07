@@ -2318,8 +2318,8 @@ test("novas expedições zeram parcelas ausentes em tesouro e acampamento", () =
 test("o salvamento de uma nova expedição preserva a geração 8", () => {
   const expedition = expeditionModule.prepareForestExpedition({ seed: "ativacao-v6", profile, missions: [] });
   const restored = roundTrip(expedition);
-  assert.equal(restored.generationVersion, 8);
-  assert.ok(expeditionNodes(restored).every(({ node }) => node.generationVersion === 8));
+  assert.equal(restored.generationVersion, 9);
+  assert.ok(expeditionNodes(restored).every(({ node }) => node.generationVersion === 9));
 });
 
 test("o catálogo real gera combates de animais da comunidade e do terreno na geração 6", () => {
@@ -2331,9 +2331,9 @@ test("o catálogo real gera combates de animais da comunidade e do terreno na ge
   for (const index of [0, 1, 2, 3, 4, 5, 13, 16]) {
     const seed = `harmonia-amostra-${index}`;
     const expedition = expeditionModule.prepareForestExpedition({ seed, profile, missions: [] });
-    assert.equal(expedition.generationVersion, 8, seed);
+    assert.equal(expedition.generationVersion, 9, seed);
     for (const { entry, node } of expeditionNodes(expedition)) {
-      assert.equal(node.generationVersion, 8, `${entry.mapSeed}/${node.id}`);
+      assert.equal(node.generationVersion, 9, `${entry.mapSeed}/${node.id}`);
       if (!node.creature || node.fixedComposition || node.scene) continue;
       const encounter = resolveNodeEncounter(node, { mapSeed: entry.mapSeed, profile });
       const items = encounter?.items.filter(item => item.kind === "creature") ?? [];
@@ -2438,7 +2438,7 @@ test("missão de caça em nó v6 troca criaturas, remove a armadilha e mantém o
   const node = entry.levels.flat().find(item => item.id === binding.nodeId);
   const creature = getCreatureById("sucuri");
   const actual = calculateCombatND([{ challengeRating: creature.challengeRating, quantity: binding.quantity }]);
-  assert.equal(node.generationVersion, 8);
+  assert.equal(node.generationVersion, 9);
   assert.equal(node.forestComposition, undefined);
   assert.equal(node.trap, null);
   assert.equal(node.challenge.trap, 0);
@@ -2491,7 +2491,7 @@ test("armadilha rerrolada em nó v6 sobrevive ao salvamento sem mexer na composi
   assert.equal(restoredNode.trap.id, updated.trap.id);
   assert.equal(restoredNode.trap.challengeRating, partsBefore.trap);
   assert.deepEqual(getForestChallengeParts(restoredNode), partsBefore);
-  assert.equal(restoredNode.generationVersion, 8);
+  assert.equal(restoredNode.generationVersion, 9);
 });
 
 test("incidência da armadilha incidental em combates normais procedurais, com sementes fixas", () => {
@@ -2530,7 +2530,7 @@ test("geração 7: expedições novas gravam cenas de tesouro válidas nos três
   let treasures = 0;
   for (let index = 0; index < 8; index++) {
     const expedition = expeditionModule.prepareForestExpedition({ seed: `cena-tesouro-${index}`, profile, missions: [] });
-    assert.equal(expedition.generationVersion, 8);
+    assert.equal(expedition.generationVersion, 9);
     for (const { entry, node } of expeditionNodes(expedition)) {
       if ((node.contentType ?? node.type) !== "treasure") { assert.equal(node.treasureScene, undefined); continue; }
       treasures++;
@@ -2593,7 +2593,7 @@ test("geração 8: oito expedições só resolvem fichas elegíveis ao lugar e n
     const started = performance.now();
     const expedition = expeditionModule.prepareForestExpedition({ seed, profile, missions: [] });
     totalMs += performance.now() - started;
-    assert.equal(expedition.generationVersion, 8);
+    assert.equal(expedition.generationVersion, 9);
     for (const { entry, node } of expeditionNodes(expedition)) {
       const kind = node.contentType ?? node.type;
       const label = `${seed} andar ${entry.floor} nó ${node.id} (${kind})`;

@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { calculateCombatND } from "../src/challenge.js";
+import { getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
+import { resolveForestElite, resolveNodeEncounter } from "../src/encounterResolver.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 import { FOREST_SHORTCUT_ENCOUNTERS, forestShortcutLayouts, getForestShortcutLayout } from "../src/forestShortcutLayouts.js";
-import { generateMapData } from "../src/generator.js";
+import { prepareForestExpedition, restoreForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
+import { generateMapData, isShortcutNode } from "../src/generator.js";
+import { materializeForestFloorMissions } from "../src/missions/forestMissionIntegration.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { createRng } from "../src/random.js";
+import { getEligibleForestTraps } from "../src/traps.js";
 
 const floors = [11, 12, 13, 14, 15, 16, 17, 18, 19];
 const walkableTiles = new Set([
@@ -88,3 +93,164 @@ for (const floor of floors) {
     }
   });
 }
+
+function generateForestFloor(floor, mapSeed, version = 9) {
+  return generateMapData(profile.recommendations.encountersByFloor[floor],
+    profile.recommendations.baseDcByFloor[floor], profile, floor, createRng(mapSeed), { version, mapSeed });
+}
+
+function eliteChallenge(floor) {
+  return profile.challengeRules.floorBands.find(band => band.floors.includes(floor)).byType.elite;
+}
+
+test("generation 9 adds only the expected chain of elite nodes on each shortcut floor", () => {
+  assert.equal(isShortcutNode(null), false);
+  const expedition = prepareForestExpedition({ seed: "shortcut-shape", profile, missions: [] });
+  assert.equal(expedition.generationVersion, 9);
+  for (const { floor, levels } of expedition.floors) {
+    const nodes = levels.flat().filter(isShortcutNode);
+    const count = FOREST_SHORTCUT_ENCOUNTERS[floor] ?? 0;
+    assert.equal(nodes.length, count, `floor ${floor}`);
+    assert.equal(new Set(levels.flat().map(node => node.id)).size, levels.flat().length);
+    for (const [offset, node] of nodes.entries()) {
+      const index = offset + 1;
+      const isExit = index === count;
+      assert.ok(levels[offset].includes(node));
+      assert.equal(node.shortcut.index, index);
+      assert.equal(node.shortcut.count, count);
+      assert.equal(Boolean(node.shortcut.exit), isExit);
+      assert.deepEqual(node.links, isExit ? [] : [nodes[offset + 1]]);
+      assert.deepEqual(
+        [node.type, node.contentType, node.label, node.short, node.column, node.level, node.requiresCompletion,
+          node.investigationMinutes, node.skill, node.dc, node.generationVersion, node.encounterSeed],
+        ["elite", "elite", "Atalho", "A", 7, index, true, 60, null, null, 9, `${floor}:S${index}`]
+      );
+      assert.ok(!node.safeRest && !node.treasureScene && !node.scene);
+    }
+    for (const node of levels.flat().filter(node => !isShortcutNode(node))) {
+      assert.ok(node.links.every(next => !isShortcutNode(next)));
+    }
+  }
+});
+
+test("generation 9 keeps regular maps and encounters identical to generation 8", () => {
+  for (const floor of [...floors, 20]) {
+    for (const seed of ["shortcut-map-parity-a", "shortcut-map-parity-b"]) {
+      const mapSeed = `${seed}:${floor}`;
+      const normalMap = version => generateForestFloor(floor, mapSeed, version).map(row =>
+        row.filter(node => !node.shortcut).map(({ generationVersion, links, ...node }) => ({
+          ...node, links: links.map(next => next.id), encounter: resolveNodeEncounter(node, { profile, mapSeed })
+        })));
+      assert.deepEqual(normalMap(9), normalMap(8), mapSeed);
+    }
+  }
+});
+
+test("a shortcut borrows distinct earlier maps, while creature ND follows the current floor", () => {
+  for (const floor of floors) {
+    const mapSeed = `shortcut-terrain:${floor}`;
+    const nodes = generateForestFloor(floor, mapSeed).flat().filter(node => node.shortcut);
+    assert.equal(nodes.length, FOREST_SHORTCUT_ENCOUNTERS[floor]);
+    assert.equal(nodes[0].shortcut.mapFloor, floor);
+    const borrowed = nodes.slice(1).map(node => node.shortcut.mapFloor);
+    assert.equal(new Set(borrowed).size, borrowed.length);
+    assert.ok(borrowed.every(mapFloor => mapFloor >= 11 && mapFloor < floor));
+    for (const node of nodes) {
+      const layout = getForestShortcutLayout(node.shortcut.mapFloor);
+      assert.equal(node.tacticalLayout, layout.tacticalLayout);
+      assert.equal(node.environment.terrain.name, layout.terrainName);
+      assert.ok(node.environment.terrain.features.every(feature => feature.id !== "submersion"));
+      assert.ok(node.environment.climate.length > 0);
+      assert.equal(node.creature.targetChallenge, eliteChallenge(floor));
+      const encounter = resolveNodeEncounter(node, { profile, mapSeed });
+      assert.equal(calculateCombatND(encounter.items.filter(item => item.kind === "creature")), eliteChallenge(floor));
+    }
+  }
+});
+
+test("shortcut traps occur about once in four nodes and preserve the full elite combat budget", () => {
+  let trapCount = 0;
+  for (const [floor, samples] of [[15, 400], [19, 40]]) {
+    const target = eliteChallenge(floor);
+    const trapTarget = Math.max(...getEligibleForestTraps(profile, { maximumChallenge: target }).map(trap => trap.challengeRating));
+    if (floor === 19) assert.equal(trapTarget, 6);
+    let trapsOnFloor = 0;
+    for (let index = 0; index < samples; index++) {
+      const mapSeed = `shortcut-traps:${floor}:${index}`;
+      const nodes = generateForestFloor(floor, mapSeed).flat().filter(node => node.shortcut);
+      assert.equal(nodes.length, FOREST_SHORTCUT_ENCOUNTERS[floor]);
+      for (const node of nodes) {
+        const context = `${mapSeed}/${node.encounterSeed}`;
+        const { items } = resolveNodeEncounter(node, { profile, mapSeed });
+        const creatures = items.filter(item => item.kind === "creature");
+        assert.equal(calculateCombatND(creatures), target, context);
+        const trap = items.find(item => item.kind === "trap");
+        assert.equal(Boolean(trap), Boolean(node.trap), context);
+        if (!trap) continue;
+        trapsOnFloor++;
+        assert.equal(trap.challengeRating, trapTarget, context);
+        assert.equal(node.challenge.trap, trapTarget, context);
+        assert.match(node.challenge.encounterBudgetLabel, /armadilha.*criaturas|criaturas.*armadilha/, context);
+      }
+    }
+    assert.ok(trapsOnFloor > 0);
+    if (floor === 15) trapCount = trapsOnFloor;
+  }
+  const rate = trapCount / (400 * FOREST_SHORTCUT_ENCOUNTERS[15]);
+  assert.ok(rate >= 0.18 && rate <= 0.32, `Trap frequency: ${rate}`);
+});
+
+test("ranged preference in Colinas raises ranged representation within the same bestiary", () => {
+  const eligible = new Set(getAutomaticCreatureCatalog(profile).map(creature => creature.id));
+  const { tacticalLayout } = getForestShortcutLayout(14);
+  const node = {
+    generationVersion: 9, level: 1, type: "elite", contentType: "elite",
+    challenge: { encounter: eliteChallenge(14), creatures: eliteChallenge(14) },
+    environment: { terrain: { name: "Colinas", features: [] }, climate: [{ name: "Clima normal" }] }
+  };
+  const counts = [0, 0];
+  for (let index = 0; index < 300; index++) {
+    for (const [slot, rangedWeight] of [1, 4].entries()) {
+      const seed = `shortcut-ranged:${index}`;
+      const { items } = resolveForestElite(node, profile, { seed, tacticalLayout, rangedWeight, extraTrap: null });
+      assert.ok(items.length, seed);
+      const creatures = items.map(item => getCreatureById(item.creatureData?.baseCreatureId ?? item.creatureId));
+      assert.ok(creatures.every(creature => eligible.has(creature?.id)), seed);
+      if (creatures.some(creature => creature.actions?.some(action => /distância/i.test(action.name)))) counts[slot]++;
+    }
+  }
+  assert.ok(counts[1] > counts[0], `Ranged encounters with and without preference: ${counts[1]} vs ${counts[0]}`);
+});
+
+test("hunt missions never bind to the shorter shortcut route", () => {
+  const mission = {
+    id: "m-specialHunt", profileId: profile.id, category: "specialHunt", categoryLabel: "Caçada",
+    title: "Sucuri", status: "selected", description: "Sucuri", destination: { kind: "floor", floor: 15 },
+    objective: { targetId: "sucuri", targetName: "Sucuri", targetType: "creature", quantity: 1, condition: "cumprir objetivo" },
+    integration: { bindings: [], state: "pending" }
+  };
+  const levels = generateForestFloor(15, "shortcut-mission");
+  const shortcutNodes = levels.flat().filter(node => node.shortcut);
+  assert.equal(shortcutNodes.length, 2);
+  for (const row of levels) row.sort((left, right) => Number(Boolean(right.shortcut)) - Number(Boolean(left.shortcut)));
+  const [materialized] = materializeForestFloorMissions({ floor: 15, levels, missions: [mission], profile });
+  assert.equal(materialized.integration.bindings.length, 1);
+  const [{ nodeId }] = materialized.integration.bindings;
+  assert.ok(levels.flat().some(node => node.id === nodeId && !node.shortcut));
+  assert.ok(shortcutNodes.every(node => !node.missionBindings && !node.missionObjectives));
+});
+
+test("a saved generation 8 expedition restores its maps without shortcuts", () => {
+  const floor = 19;
+  const mapSeed = "shortcut-legacy-v8";
+  const levels = generateForestFloor(floor, mapSeed, 8);
+  const original = {
+    version: 1, generationVersion: 8, profileId: profile.id, seed: mapSeed, startFloor: floor,
+    floors: [{ floor, mapSeed, levels }]
+  };
+  const snapshot = JSON.parse(JSON.stringify(serializeForestExpedition(original)));
+  const restored = restoreForestExpedition(snapshot);
+  assert.equal(restored.generationVersion, 8);
+  assert.ok(restored.floors[0].levels.flat().every(node => node.generationVersion === 8 && !node.shortcut));
+  assert.deepEqual(serializeForestExpedition(restored), snapshot);
+});

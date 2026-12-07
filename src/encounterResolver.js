@@ -767,7 +767,9 @@ export function getForestCompositionCreatures(items) {
 }
 
 export function resolveForestElite(node, profile, {
-  seed, tacticalLayout = node.tacticalLayout, rng = createRng(seed), variant, originalComposition, animalCommunityId
+  seed, tacticalLayout = node.tacticalLayout, rng = createRng(seed), variant, originalComposition, animalCommunityId,
+  rangedWeight = node.shortcut && tacticalLayout?.preferRanged ? 4 : 1,
+  extraTrap = node.shortcut ? node.trap : undefined
 }) {
   const communityContext = getNodeAnimalCommunityContext(node, profile);
   const ecology = getNodeEcology(node, profile);
@@ -778,6 +780,7 @@ export function resolveForestElite(node, profile, {
   const catalog = filterNodeCreatureCatalog(node, profile, candidates, ecology).map(creature => ({
     creature,
     order: -Math.log(1 - rng()) / (ecology ? getCreatureEcologyWeight(creature, ecology.context, ecology.rules) : 1)
+      / (rangedWeight !== 1 && creature.actions?.some(action => /distância/i.test(action.name)) ? rangedWeight : 1)
   })).sort((a, b) => a.order - b.order).map(entry => entry.creature);
   // Geração 6: a principal animal e os auxiliares dela saem de uma só comunidade; a
   // principal pode ser a versão melhorada de um animal da comunidade.
@@ -804,12 +807,12 @@ export function resolveForestElite(node, profile, {
       return c.challengeRating < principalND ? [upgradeOf(c, principalND)].filter(Boolean) : [];
     });
   };
-  const variants = variant ? [variant] : rng() < 0.1
+  const variants = variant ? [variant] : extraTrap !== undefined ? ["eliteGroup", "eliteSingle"] : rng() < 0.1
     ? ["eliteTrap", "eliteGroup", "eliteSingle"] : ["eliteGroup", "eliteTrap", "eliteSingle"];
   const traps = variant ? [node.trap].filter(Boolean) : getEligibleForestTraps(profile, { maximumChallenge: 1, mode: "standalone" })
     .filter(trap => trap.challengeRating === 1).map(trap => withTrapRole(trap, "incidental", 1));
   const target = variant ? node.challenge.creatures + (variant === "eliteTrap" ? 1 : 0) : node.challenge.encounter;
-  const minimum = variant ? target : target - 1;
+  const minimum = variant || extraTrap !== undefined ? target : target - 1;
   for (let rating = target; rating >= minimum; rating--) {
     for (const recipe of variants) {
       const principalND = recipe === "eliteSingle" ? rating : rating - 1;
@@ -839,7 +842,7 @@ export function resolveForestElite(node, profile, {
           const items = [leader, ...group].map(({ creature, quantity }) => getEncounterCreatureSummary(creature, quantity));
           if (originalComposition && getCreatureComposition(items) === originalComposition) continue;
           attempts++;
-          for (const trap of recipe === "eliteTrap" ? traps : [null]) {
+          for (const trap of recipe === "eliteTrap" ? traps : [extraTrap ?? null]) {
             const all = trap ? [...items, getTrapSummary(trap)] : items;
             const count = items.reduce((sum, item) => sum + item.quantity, 0);
             if (encounterFitsMap({ ...node, trap }, tacticalLayout, profile.id, seed, all, count)) {
