@@ -560,6 +560,30 @@ function rollShortcutTrap(profile, maximumChallenge, rng) {
   return trap ? withTrapRole(trap, "incidental", highestChallenge) : null;
 }
 
+function resolveShortcutComposition(node, profile, mapSeed, rng) {
+  const rangedWeight = node.tacticalLayout.preferRanged ? 4 : 1;
+  const original = { rangedWeight, extraTrap: node.trap };
+  const attempt = (seed, rng, options) => {
+    const result = resolveForestElite(node, profile, { ...options, seed, rng });
+    return result.effectiveType === "elite" ? { seed, result } : null;
+  };
+  const initial = attempt(getEncounterSeed(node, mapSeed), rng, original);
+  if (initial) return initial;
+
+  const reserves = [
+    ...Array(10).fill(original),
+    ...(original.extraTrap ? [{ rangedWeight, extraTrap: null }] : []),
+    ...(rangedWeight !== 1 ? [{ rangedWeight: 1, extraTrap: null }] : []),
+    { rangedWeight: 1, extraTrap: null, allowLowerTarget: true }
+  ];
+  for (const [offset, options] of reserves.entries()) {
+    const seed = `${mapSeed}:shortcut:${node.shortcut.index}:${offset + 1}`;
+    const resolved = attempt(seed, createRng(seed), options);
+    if (resolved) return resolved;
+  }
+  return null;
+}
+
 function addForestShortcut(levels, { floor, profile, mapSeed, version }) {
   const count = FOREST_SHORTCUT_ENCOUNTERS[floor];
   const rng = createRng(`${mapSeed}:shortcut`);
@@ -577,16 +601,15 @@ function addForestShortcut(levels, { floor, profile, mapSeed, version }) {
       shortcut: { index, count, mapFloor, ...(index === count ? { exit: true } : {}) },
       type: "elite", contentType: "elite", label: "Atalho", short: "A", level: index, column: GRID_WIDTH,
       x: 0, y: 0, links: [], investigationMinutes: 60, skill: null, dc: null, requiresCompletion: true,
-      environment, tacticalLayout, resolvedEncounter: null
+      environment, tacticalLayout: structuredClone(tacticalLayout), resolvedEncounter: null
     };
     assignChallengeRating(node, floor, profile);
     node.trap = rollShortcutTrap(profile, node.challenge.encounter, rng);
-    const seed = getEncounterSeed(node, mapSeed);
-    const result = resolveForestElite(node, profile, { seed, rng });
-    if (result.effectiveType !== "elite") {
+    const composition = resolveShortcutComposition(node, profile, mapSeed, rng);
+    if (!composition) {
       throw new Error(`Não foi possível gerar o elite do atalho no andar ${floor}, encontro ${index} (mapa ${mapFloor}, seed ${mapSeed}).`);
     }
-    recordForestComposition(node, profile, seed, result);
+    recordForestComposition(node, profile, composition.seed, composition.result);
     assignCreatureProfile(node, profile, rng);
     (levels[index - 1] ??= []).push(node);
     if (previousNode) previousNode.links.push(node);

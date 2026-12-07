@@ -2315,7 +2315,7 @@ test("novas expedições zeram parcelas ausentes em tesouro e acampamento", () =
   }
 });
 
-test("o salvamento de uma nova expedição preserva a geração 8", () => {
+test("o salvamento de uma nova expedição preserva a geração 9", () => {
   const expedition = expeditionModule.prepareForestExpedition({ seed: "ativacao-v6", profile, missions: [] });
   const restored = roundTrip(expedition);
   assert.equal(restored.generationVersion, 9);

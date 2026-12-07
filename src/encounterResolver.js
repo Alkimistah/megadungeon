@@ -768,8 +768,7 @@ export function getForestCompositionCreatures(items) {
 
 export function resolveForestElite(node, profile, {
   seed, tacticalLayout = node.tacticalLayout, rng = createRng(seed), variant, originalComposition, animalCommunityId,
-  rangedWeight = node.shortcut && tacticalLayout?.preferRanged ? 4 : 1,
-  extraTrap = node.shortcut ? node.trap : undefined
+  rangedWeight = 1, extraTrap, allowLowerTarget = false
 }) {
   const communityContext = getNodeAnimalCommunityContext(node, profile);
   const ecology = getNodeEcology(node, profile);
@@ -812,12 +811,15 @@ export function resolveForestElite(node, profile, {
   const traps = variant ? [node.trap].filter(Boolean) : getEligibleForestTraps(profile, { maximumChallenge: 1, mode: "standalone" })
     .filter(trap => trap.challengeRating === 1).map(trap => withTrapRole(trap, "incidental", 1));
   const target = variant ? node.challenge.creatures + (variant === "eliteTrap" ? 1 : 0) : node.challenge.encounter;
-  const minimum = variant || extraTrap !== undefined ? target : target - 1;
+  const minimum = variant || (extraTrap !== undefined && !allowLowerTarget) ? target : target - 1;
+  // Com preferência, a ordem ponderada do catálogo vale também entre NDs de auxiliares.
+  const orderAuxiliaries = pool => rangedWeight === 1
+    ? pool.sort((a, b) => b.challengeRating - a.challengeRating)
+    : pool;
   for (let rating = target; rating >= minimum; rating--) {
     for (const recipe of variants) {
       const principalND = recipe === "eliteSingle" ? rating : rating - 1;
-      const auxiliaries = catalog.filter(c => c.challengeRating > 0 && c.challengeRating < principalND)
-        .sort((a, b) => b.challengeRating - a.challengeRating);
+      const auxiliaries = orderAuxiliaries(catalog.filter(c => c.challengeRating > 0 && c.challengeRating < principalND));
       // Cada recorte por tipo tem sua própria memória de estados sem saída.
       const deadByPool = new Map();
       for (const principal of principalsFor(principalND)) {
@@ -826,8 +828,8 @@ export function resolveForestElite(node, profile, {
         let helpers = [[]];
         if (recipe === "eliteGroup" && fromCommunity) {
           const baseId = principal.baseCreatureId ?? principal.id;
-          const pool = communityAnimals.filter(c => c.id !== baseId && c.challengeRating > 0 && c.challengeRating < principalND)
-            .sort((a, b) => b.challengeRating - a.challengeRating);
+          const pool = orderAuxiliaries(communityAnimals.filter(c =>
+            c.id !== baseId && c.challengeRating > 0 && c.challengeRating < principalND));
           helpers = withinSheets(eliteAuxiliaries(pool, leader, rating), community.maxSheets - 1);
         } else if (recipe === "eliteGroup") {
           const pool = forestPool(auxiliaries, principal.type, rng, { strict: true });
@@ -1030,6 +1032,9 @@ export function rerollNodeCreatures(node, profile, { tacticalLayout } = {}) {
       animalCommunityId: node.generationVersion >= 6
         ? encounter.animalCommunityId ?? node.forestComposition.animalCommunityId
         : undefined,
+      ...(node.shortcut ? {
+        rangedWeight: (tacticalLayout ?? node.tacticalLayout)?.preferRanged ? 4 : 1, extraTrap: node.trap
+      } : {}),
       rng: createRng(`${encounter.seed}:creature-reroll:${reroll}`)
     });
     if (result.variant !== variant) return null;

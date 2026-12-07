@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import { calculateCombatND } from "../src/challenge.js";
 import { getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
@@ -157,7 +158,9 @@ test("a shortcut borrows distinct earlier maps, while creature ND follows the cu
     assert.ok(borrowed.every(mapFloor => mapFloor >= 11 && mapFloor < floor));
     for (const node of nodes) {
       const layout = getForestShortcutLayout(node.shortcut.mapFloor);
-      assert.equal(node.tacticalLayout, layout.tacticalLayout);
+      assert.deepEqual(node.tacticalLayout, layout.tacticalLayout);
+      assert.notEqual(node.tacticalLayout, layout.tacticalLayout);
+      assert.notEqual(node.tacticalLayout.zones, layout.tacticalLayout.zones);
       assert.equal(node.environment.terrain.name, layout.terrainName);
       assert.ok(node.environment.terrain.features.every(feature => feature.id !== "submersion"));
       assert.ok(node.environment.climate.length > 0);
@@ -253,4 +256,115 @@ test("a saved generation 8 expedition restores its maps without shortcuts", () =
   assert.equal(restored.generationVersion, 8);
   assert.ok(restored.floors[0].levels.flat().every(node => node.generationVersion === 8 && !node.shortcut));
   assert.deepEqual(serializeForestExpedition(restored), snapshot);
+});
+
+let shortcutEliteStub;
+
+export function resolveEliteForReserveTest(node, profile, options) {
+  return node.shortcut ? shortcutEliteStub(node, profile, options) : resolveForestElite(node, profile, options);
+}
+
+test("the shortcut attempts all reserve layers before reducing the elite target", async () => {
+  const generatorUrl = new URL("../src/generator.js?reserve-test", import.meta.url).href;
+  const resolverUrl = new URL("../src/encounterResolver.js", import.meta.url).href;
+  const stubSource = `export * from ${JSON.stringify(resolverUrl)};
+    export { resolveEliteForReserveTest as resolveForestElite } from ${JSON.stringify(import.meta.url)};`;
+  const stubUrl = `data:text/javascript,${encodeURIComponent(stubSource)}`;
+  const hook = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (context.parentURL === generatorUrl && specifier === "./encounterResolver.js") {
+        return nextResolve(stubUrl, context);
+      }
+      return nextResolve(specifier, context);
+    }
+  });
+  let generate;
+  try {
+    ({ generateMapData: generate } = await import(generatorUrl));
+  } finally {
+    hook.deregister();
+  }
+
+  const mapSeed = "shortcut-reserve:1";
+  const generateFloor = () => generate(5, 21, profile, 14, createRng(mapSeed), { version: 9, mapSeed });
+  const lowerOnly = {
+    ...profile,
+    creatureRules: { ...profile.creatureRules, allowedCreatureIds: ["centauro-xama"] }
+  };
+  const attempts = [];
+  shortcutEliteStub = (node, rules, options) => {
+    const { seed, extraTrap, rangedWeight, allowLowerTarget = false } = options;
+    attempts.push({ seed, trap: extraTrap?.id ?? null, rangedWeight, allowLowerTarget });
+    if (!allowLowerTarget) return { effectiveType: "normal" };
+    return resolveForestElite(node, lowerOnly, options);
+  };
+
+  const [node] = generateFloor().flat().filter(isShortcutNode);
+  const trap = "parede-instavel";
+  assert.deepEqual(attempts, [
+    { seed: `${mapSeed}:14:S1:encounter-v9`, trap, rangedWeight: 4, allowLowerTarget: false },
+    ...Array.from({ length: 10 }, (_, index) => ({
+      seed: `${mapSeed}:shortcut:1:${index + 1}`, trap, rangedWeight: 4, allowLowerTarget: false
+    })),
+    { seed: `${mapSeed}:shortcut:1:11`, trap: null, rangedWeight: 4, allowLowerTarget: false },
+    { seed: `${mapSeed}:shortcut:1:12`, trap: null, rangedWeight: 1, allowLowerTarget: false },
+    { seed: `${mapSeed}:shortcut:1:13`, trap: null, rangedWeight: 1, allowLowerTarget: true }
+  ]);
+  assert.equal(node.contentType, "elite");
+  assert.equal(node.trap, null);
+  assert.equal(node.challenge.encounter, 4);
+  assert.equal(node.challenge.creatures, 3);
+  assert.equal(node.creature.targetChallenge, 3);
+  assert.equal(node.forestComposition.seed, attempts.at(-1).seed);
+  const encounter = resolveNodeEncounter(node, { profile, mapSeed });
+  const map = createNodeTacticalMap(node, [], { profileId: profile.id });
+  assert.equal(encounter.items[0].creatureId, "centauro-xama");
+  assert.equal(map.enemyCount, 1);
+
+  let failures = 0;
+  shortcutEliteStub = () => {
+    failures++;
+    return { effectiveType: "normal" };
+  };
+  assert.throws(generateFloor, /elite do atalho no andar 14/);
+  assert.equal(failures, attempts.length);
+});
+
+test("ranged weight increases ranged auxiliaries across different challenge ratings", () => {
+  const { tacticalLayout } = getForestShortcutLayout(14);
+  const localProfile = {
+    ...profile,
+    creatureRules: { ...profile.creatureRules, allowedCreatureIds: ["ogro", "centauro-xama", "gnoll-saqueador"] }
+  };
+  const node = {
+    generationVersion: 9, level: 1, type: "elite", contentType: "elite",
+    challenge: { encounter: 5, creatures: 5 },
+    environment: { terrain: { name: "Colinas", features: [] }, climate: [{ name: "Clima normal" }] }
+  };
+  const counts = [{ ranged: 0, total: 0 }, { ranged: 0, total: 0 }];
+  for (let index = 0; index < 300; index++) {
+    for (const [slot, rangedWeight] of [1, 4].entries()) {
+      const seed = `shortcut-auxiliaries:${index}`;
+      const { items } = resolveForestElite(node, localProfile, { seed, tacticalLayout, rangedWeight, extraTrap: null });
+      const [principal, ...auxiliaries] = items;
+      assert.equal(principal?.creatureId, "ogro", seed);
+      assert.ok(auxiliaries.length, seed);
+      for (const { creatureId, quantity } of auxiliaries) {
+        counts[slot].total += quantity;
+        if (creatureId === "gnoll-saqueador") counts[slot].ranged += quantity;
+      }
+    }
+  }
+  const [standard, preferred] = counts.map(({ ranged, total }) => ranged / total);
+  assert.ok(preferred > standard, `Share of ranged auxiliaries with and without preference: ${preferred} vs ${standard}`);
+});
+
+test("generation 9 builds the expected shortcut count over sixty seeds per floor", () => {
+  for (const floor of floors) {
+    for (let index = 0; index < 60; index++) {
+      const mapSeed = `shortcut-review-sweep:${floor}:${index}`;
+      const nodes = generateForestFloor(floor, mapSeed).flat().filter(isShortcutNode);
+      assert.equal(nodes.length, FOREST_SHORTCUT_ENCOUNTERS[floor], mapSeed);
+    }
+  }
 });
