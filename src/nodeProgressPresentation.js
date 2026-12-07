@@ -29,12 +29,19 @@ export function getNodeProgressPresentation(node, view) {
   return { kind: "locked", label: "Nodo bloqueado", marker: null };
 }
 
+export function isFloorFinished(levels, state) {
+  const lastLevel = levels.at(-1) ?? [];
+  return lastLevel.some(node => state.isNodeChosen(node) && (!node.requiresCompletion || state.isNodeCompleted(node)))
+    || levels.some(level => level.some(node => node.shortcut?.exit && state.isNodeChosen(node) && state.isNodeCompleted(node)));
+}
+
 export function getNodeMapGuidance(levels, state, hasNextFloor, mapMatchesSelection = true) {
   if (!levels.length) return "";
   if (!mapMatchesSelection) return "Gere o mapa do andar selecionado para continuar.";
   const pending = levels.flat().some(node => node.requiresCompletion && state.isNodeChosen(node) && !state.isNodeCompleted(node));
   if (pending) return "Conclua o encontro escolhido para liberar a próxima rota.";
-  const finished = levels.at(-1).some(node => state.isNodeChosen(node) && (!node.requiresCompletion || state.isNodeCompleted(node)));
-  if (finished) return hasNextFloor ? "Andar concluído. Você já pode avançar." : "Etapa concluída.";
+  if (isFloorFinished(levels, state)) return hasNextFloor ? "Andar concluído. Você já pode avançar." : "Etapa concluída.";
   return "Escolha um nodo disponível para continuar.";
 }
+
+getNodeMapGuidance.isFloorFinished = isFloorFinished;

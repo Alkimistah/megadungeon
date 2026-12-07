@@ -235,11 +235,7 @@ function hasNextNodeMapFloor() {
 
 function isTopLevelRouteChosen() {
   if (renderedNodeMapFloor !== Number(elements.floorInput.value)) return false;
-
-  const levels = state.getLevels();
-  const topLevel = levels[levels.length - 1] || [];
-
-  return topLevel.some((node) => state.isNodeChosen(node) && (!node.requiresCompletion || state.isNodeCompleted(node)));
+  return getNodeMapGuidance.isFloorFinished(state.getLevels(), state);
 }
 
 function syncNodeFloorAdvanceControl() {

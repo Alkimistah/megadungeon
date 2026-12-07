@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { createExplorationState } from "../src/appState.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
 import { resolveForestElite, resolveNodeEncounter } from "../src/encounterResolver.js";
@@ -10,6 +11,7 @@ import { prepareForestExpedition, restoreForestExpedition, serializeForestExpedi
 import { generateMapData, isShortcutNode } from "../src/generator.js";
 import { materializeForestFloorMissions } from "../src/missions/forestMissionIntegration.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
+import * as nodeProgress from "../src/nodeProgressPresentation.js";
 import { createRng } from "../src/random.js";
 import { getEligibleForestTraps } from "../src/traps.js";
 
@@ -368,3 +370,100 @@ test("generation 9 builds the expected shortcut count over sixty seeds per floor
     }
   }
 });
+
+test("exploring a regular node leaves the shortcut available until the route is chosen", () => {
+  const levels = generateForestFloor(15, "shortcut-choose-regular");
+  const state = createExplorationState();
+  state.setLevels(levels);
+  const regular = levels[0].find(node => !isShortcutNode(node));
+  const [entrance, next] = levels.flat().filter(isShortcutNode);
+
+  assert.ok(levels[0].every(node => state.getNodeViewState(node).active));
+  assert.equal(state.getNodeViewState(next).active, false);
+  assert.equal(state.markExplored(regular), true);
+  assert.equal(state.getNodeViewState(entrance).active, true);
+  assert.equal(state.chooseRoute(regular), true);
+  assert.equal(state.getNodeViewState(entrance).active, false);
+  assert.equal(state.chooseRoute(entrance), false);
+});
+
+test("completing the shortcut's last encounter finishes the floor after two hours", () => {
+  const levels = generateForestFloor(15, "shortcut-finish");
+  const state = createExplorationState();
+  state.setLevels(levels);
+  const [entrance, exit] = levels.flat().filter(isShortcutNode);
+
+  assert.equal(state.chooseRoute(entrance), true);
+  assert.ok(levels[0].filter(node => !isShortcutNode(node)).every(node => !state.canOpenNode(node)));
+  assert.equal(state.getNodeViewState(exit).active, false);
+  assert.equal(state.completeNode(entrance), true);
+  assert.deepEqual(levels.flat().filter(node => state.getNodeViewState(node).active), [exit]);
+
+  const finishedAfterEntrance = nodeProgress.isFloorFinished(levels, state);
+  assert.equal(state.chooseRoute(exit), true);
+  const finishedBeforeCompletion = nodeProgress.isFloorFinished(levels, state);
+  assert.match(nodeProgress.getNodeMapGuidance(levels, state, true), /Conclua o encontro/);
+  assert.equal(state.completeNode(exit), true);
+  assert.equal(state.getElapsedMinutes(), 120);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, 120);
+
+  assert.equal(finishedAfterEntrance, false);
+  assert.equal(finishedBeforeCompletion, false);
+  assert.equal(nodeProgress.isFloorFinished(levels, state), true);
+  assert.equal(nodeProgress.getNodeMapGuidance(levels, state, true), "Andar concluído. Você já pode avançar.");
+  assert.match(nodeProgress.getNodeMapGuidance(levels, state, true, false), /Gere o mapa/);
+});
+
+test("a regular last-stage node still follows its completion rule", () => {
+  const state = createExplorationState();
+  const last = { id: 0, level: 1, investigationMinutes: 30, requiresCompletion: true, links: [] };
+  const levels = [[last]];
+  state.setLevels(levels);
+  assert.equal(nodeProgress.isFloorFinished([], state), false);
+  assert.equal(nodeProgress.isFloorFinished(levels, state), false);
+  assert.equal(state.chooseRoute(last), true);
+  assert.equal(nodeProgress.isFloorFinished(levels, state), false);
+  assert.equal(state.completeNode(last), true);
+  assert.equal(nodeProgress.isFloorFinished(levels, state), true);
+
+  const legacy = { ...last, requiresCompletion: false };
+  state.setLevels([[legacy]]);
+  assert.equal(state.chooseRoute(legacy), true);
+  assert.equal(nodeProgress.isFloorFinished([[legacy]], state), true);
+});
+
+for (const [floor, completedCount] of [[15, 1], [18, 2]]) {
+  test(`saving mid-shortcut on floor ${floor} restores its chosen route, maps and clocks`, () => {
+    const mapSeed = `shortcut-restore:${floor}`;
+    const levels = generateForestFloor(floor, mapSeed);
+    const shortcut = levels.flat().filter(isShortcutNode);
+    const state = createExplorationState();
+    state.setLevels(levels);
+    for (const node of shortcut.slice(0, completedCount)) {
+      assert.equal(state.chooseRoute(node), true);
+      assert.equal(state.completeNode(node), true);
+    }
+    const expedition = {
+      version: 1, generationVersion: 9, profileId: profile.id, seed: mapSeed, startFloor: floor,
+      floors: [{ floor, mapSeed, levels, state: state.exportSessionState() }]
+    };
+    const saved = JSON.parse(JSON.stringify(serializeForestExpedition(expedition)));
+    const [restored] = restoreForestExpedition(saved).floors;
+    const restoredState = createExplorationState();
+    restoredState.setLevels(restored.levels);
+    restoredState.importSessionState(restored.state);
+    const restoredShortcut = restored.levels.flat().filter(isShortcutNode);
+
+    assert.deepEqual(restoredState.exportSessionState().chosenByLevel, state.exportSessionState().chosenByLevel);
+    assert.equal(restoredState.getElapsedMinutes(), completedCount * 60);
+    assert.equal(restoredState.getExplorationTime().totalElapsedMinutes, completedCount * 60);
+    assert.deepEqual(restored.levels.flat().filter(node => restoredState.getNodeViewState(node).active), [restoredShortcut[completedCount]]);
+    for (const [index, node] of restoredShortcut.entries()) {
+      assert.deepEqual(node.shortcut, shortcut[index].shortcut);
+      assert.deepEqual(node.tacticalLayout, shortcut[index].tacticalLayout);
+      assert.deepEqual(node.links.map(next => next.id), shortcut[index].links.map(next => next.id));
+      assert.equal(node.links[0], restoredShortcut[index + 1]);
+      assert.equal(restoredState.isNodeCompleted(node), index < completedCount);
+    }
+  });
+}
