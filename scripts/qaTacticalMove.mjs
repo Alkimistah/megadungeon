@@ -14,7 +14,7 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"]
 });
 
-async function setupBoard(page, { mode = "master", panel = false } = {}) {
+async function setupBoard(page, { mode = "master", panel = false, expand = true } = {}) {
   await page.route("**/tactical-qa.html", route => route.fulfill({
     contentType: "text/html",
     body: '<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width, initial-scale=1"><body></body></html>'
@@ -49,7 +49,7 @@ async function setupBoard(page, { mode = "master", panel = false } = {}) {
     if (panel) document.body.appendChild(createTacticalMapPanel(map, { state }));
     else openTacticalMapFullscreen(map, { state, mode });
   }, { mode, panel, width, height });
-  if (panel) await page.getByRole("button", { name: "Expandir", exact: true }).click();
+  if (panel && expand) await page.getByRole("button", { name: "Expandir", exact: true }).click();
 }
 
 function board(page) {
@@ -236,7 +236,65 @@ try {
   await dragCell(cdp, players.grid, [4, 6], [5, 6]);
   await expectPiece(players, "p1", 5, 6);
 
-  console.log("QA tactical move OK (12 verificações)");
+  // 13. Duplo clique no mapa do mestre abre Mover com a peça clicada.
+  const masterPage = await context.newPage();
+  await setupBoard(masterPage);
+  const master = board(masterPage);
+  await master.piece("p2").dblclick();
+  await expect(master.card).toBeVisible();
+  await expect(master.pieceSelect).toHaveValue("p2");
+  await captureOpenCard(masterPage, master, "1138x712-duplo-clique.png");
+
+  // 14. Com Mover ou Área abertos, os cliques na grade não acionam as peças.
+  const pieceLayer = master.dialog.locator(".tactical-piece-layer");
+  const cinza = await cellCenter(master.grid, 3, 7);
+  await expect(pieceLayer).toHaveAttribute("inert", "");
+  await masterPage.mouse.dblclick(cinza.x, cinza.y);
+  await expect(master.pieceSelect).toHaveValue("p2");
+  await master.area.click();
+  const masterArea = master.dialog.locator(".tactical-area-card");
+  await expect(pieceLayer).toHaveAttribute("inert", "");
+  await masterPage.mouse.dblclick(cinza.x, cinza.y);
+  await expect(masterArea).toBeVisible();
+  await expect(master.card).toBeHidden();
+  await masterArea.getByRole("button", { name: "Cancelar", exact: true }).click();
+
+  // 15. Arrastar duas casas e clicar uma vez só seleciona a peça.
+  const start = await cellCenter(master.grid, 2, 7);
+  const end = await cellCenter(master.grid, 4, 7);
+  await masterPage.mouse.move(start.x, start.y);
+  await masterPage.mouse.down();
+  await masterPage.mouse.move(end.x, end.y, { steps: 5 });
+  await masterPage.mouse.up();
+  await masterPage.mouse.click(end.x, end.y);
+  await expectPiece(master, "p1", 4, 7);
+  await expect(master.piece("p1")).toHaveAttribute("aria-pressed", "true");
+  await expect(master.card).toBeHidden();
+
+  // 16. Dois toques na tela também abrem Mover com a peça escolhida.
+  await masterPage.touchscreen.tap(cinza.x, cinza.y);
+  await masterPage.touchscreen.tap(cinza.x, cinza.y);
+  await expect(master.card).toBeVisible();
+  await expect(master.pieceSelect).toHaveValue("p2");
+  await masterPage.close();
+
+  // 17. O duplo clique também funciona na tela cheia dos jogadores.
+  await players.piece("p2").dblclick();
+  await expect(players.card).toBeVisible();
+  await expect(players.pieceSelect).toHaveValue("p2");
+  await playersPage.close();
+
+  // 18. Antes de expandir o painel, o duplo clique não abre Mover.
+  const embeddedPage = await context.newPage();
+  await setupBoard(embeddedPage, { panel: true, expand: false });
+  const embedded = embeddedPage.locator(".tactical-map-panel");
+  await expect(embedded.getByRole("button", { name: "Expandir", exact: true })).toBeVisible();
+  await expect(embedded.getByRole("button", { name: "Mover", exact: true })).toHaveCount(0);
+  await embedded.locator('.tactical-piece[data-piece-id="p2"]').dblclick();
+  await expect(embeddedPage.locator(".tactical-move-card")).toHaveCount(0);
+  await embeddedPage.close();
+
+  console.log("QA tactical move OK (18 verificações)");
 } finally {
   await browser.close();
 }

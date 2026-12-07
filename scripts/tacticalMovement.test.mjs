@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_MOVE, MOVE_SPEEDS, formatSpeed, getReachableSquares } from "../src/tacticalMovement.js";
+import { DEFAULT_MOVE, MOVE_SPEEDS, formatSpeed, getReachableSquares, isDoubleTap } from "../src/tacticalMovement.js";
 
 const terrainByCharacter = {
   ".": "floor",
@@ -30,6 +30,15 @@ function at(map, x, y, width) {
 }
 
 const piece = { id: "p1", side: "ally", x: 0, y: 0, width: 1, height: 1 };
+
+test("duplo toque exige a mesma peça e casa em até 400 ms", () => {
+  const firstTap = { pieceId: "p1", time: 100, x: 2, y: 7 };
+  assert.equal(isDoubleTap(null, firstTap), false);
+  assert.equal(isDoubleTap(firstTap, { ...firstTap, time: 350 }), true);
+  assert.equal(isDoubleTap(firstTap, { ...firstTap, time: 501 }), false);
+  assert.equal(isDoubleTap(firstTap, { ...firstTap, time: 200, pieceId: "p2" }), false);
+  assert.equal(isDoubleTap(firstTap, { ...firstTap, time: 200, x: 3 }), false);
+});
 
 test("formatSpeed e deslocamentos", () => {
   assert.deepEqual(MOVE_SPEEDS, [3, 6, 9, 12, 15]);

@@ -1,6 +1,7 @@
 import { assetUrl } from "./assetUrl.js";
 import { createTacticalAreaTool } from "./tacticalAreaTool.js";
 import { createTacticalMoveTool } from "./tacticalMoveTool.js";
+import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { cellName, columnName } from "./tacticalShare.js";
@@ -70,11 +71,23 @@ function pieceColor(piece) {
   return piece.side === "enemy" ? "is-enemy" : "is-ally";
 }
 
-function installPieceInteractions(token, state, pieceId, layer, scene, showMovement) {
+function installPieceInteractions(token, state, pieceId, layer, scene, showMovement, recordTap) {
   const currentPiece = () => state.pieces.find((piece) => piece.id === pieceId);
   let drag = null;
+  let tapOrigin = null;
 
-  token.addEventListener("click", () => state.selectPiece(pieceId));
+  token.addEventListener("click", (event) => {
+    state.selectPiece(pieceId);
+    if (!recordTap || layer.inert) return;
+    const origin = tapOrigin;
+    tapOrigin = null;
+    const piece = currentPiece();
+    if (!event.detail || !origin || !piece || origin.x !== piece.x || origin.y !== piece.y) {
+      recordTap(null);
+      return;
+    }
+    recordTap({ pieceId, time: event.timeStamp, x: piece.x, y: piece.y });
+  });
   token.addEventListener("keydown", (event) => {
     const direction = DIRECTIONS[event.key];
     const piece = currentPiece();
@@ -96,6 +109,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
     if (drag || event.button !== 0 || !event.isPrimary) return;
     const piece = currentPiece();
     if (!piece) return;
+    if (recordTap) tapOrigin = { x: piece.x, y: piece.y };
     const bounds = layer.getBoundingClientRect();
     const origin = createElement("span", "tactical-piece tactical-drag-origin", "×");
     origin.setAttribute("aria-hidden", "true");
@@ -127,12 +141,18 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
     token.classList.remove("is-dragging");
     positionPiece(token, x, y);
     state.movePiece(pieceId, x, y);
+    if (tapOrigin && (tapOrigin.x !== x || tapOrigin.y !== y)) {
+      tapOrigin = null;
+      recordTap(null);
+    }
     showMovement(currentPiece(), state.movementSquares);
   });
   function cancelDrag(event) {
     if (drag?.id !== event.pointerId) return;
     drag.origin.remove();
     drag = null;
+    tapOrigin = null;
+    recordTap?.(null);
     token.classList.remove("is-dragging");
     const piece = currentPiece();
     if (piece) positionPiece(token, piece.x, piece.y);
@@ -217,15 +237,30 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
 
   const layer = createElement("div", "tactical-piece-layer");
   const tokens = new Map();
+  let previousTap = null;
   grid.appendChild(layer);
   const areaTool = state ? createTacticalAreaTool({
     grid, pieceLayer: layer, scene, state, interactive: areaInteractive,
-    onOpen: () => moveTool?.close()
+    onOpen: () => {
+      previousTap = null;
+      moveTool?.close();
+    }
   }) : null;
   const moveTool = state ? createTacticalMoveTool({
     grid, pieceLayer: layer, scene, state, interactive: areaInteractive,
-    onOpen: () => areaTool?.close()
+    onOpen: () => {
+      previousTap = null;
+      areaTool?.close();
+    }
   }) : null;
+
+  function recordTap(tap) {
+    if (tap && isDoubleTap(previousTap, tap)) {
+      moveTool.openFor(tap.pieceId);
+      return;
+    }
+    previousTap = tap;
+  }
 
   // Toldo: desenhado por cima das peças (sem capturar cliques), com contorno único por feature.
   const canopyCells = scene.features.filter((entry) => entry.type === "canopy").flatMap((entry) =>
@@ -263,7 +298,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
           token.type = "button";
           installPieceInteractions(token, state, piece.id, layer, scene, (piece, squares) => {
             if (piece?.id === state.selectedId) updateControls?.(piece, squares);
-          });
+          }, moveTool ? recordTap : null);
         }
         layer.appendChild(token);
         tokens.set(piece.id, token);

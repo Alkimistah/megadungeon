@@ -16,6 +16,13 @@ const CLIMBABLE_TERRAIN = ["escarpment", "tree"];
 const STOPPING_TERRAIN = new Set(["pit", "cliff"]);
 const DIFFICULT_TERRAIN = new Set(["difficult", "foliage", "swamp", "wet", "shallow-lava"]);
 
+export function isDoubleTap(previous, current, delayMs = 400) {
+  if (!previous) return false;
+  const elapsed = current.time - previous.time;
+  return previous.pieceId === current.pieceId && previous.x === current.x && previous.y === current.y &&
+    elapsed >= 0 && elapsed <= delayMs;
+}
+
 export function formatSpeed(meters) {
   return `${meters} m (${meters / METERS_PER_SQUARE} q)`;
 }

@@ -69,14 +69,15 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
     setCardOpen(false);
   }
 
-  const trigger = createButton("Mover", () => {
-    const piece = initialPiece();
-    if (!piece) return;
+  function openFor(id) {
+    if (!state.pieces.some(piece => piece.id === id)) return;
     onOpen?.();
-    pieceId = piece.id;
+    pieceId = id;
     setCardOpen(true);
     state.selectPiece(pieceId);
-  });
+  }
+
+  const trigger = createButton("Mover", () => openFor(initialPiece()?.id));
   trigger.classList.add("tactical-move-trigger");
   pieceSelect.addEventListener("change", () => {
     pieceId = pieceSelect.value;
@@ -192,5 +193,5 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
     });
   }
 
-  return { trigger, card, update, close };
+  return { trigger, card, update, close, openFor };
 }
