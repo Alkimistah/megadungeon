@@ -3,6 +3,18 @@ import { syncRerolledTrapProfile } from "./traps.js";
 
 export const DISCOVERY_MINUTES = 15;
 export const REST_MINUTES = 480;
+const COMBAT_NODE_TYPES = new Set(["normal", "elite", "trap", "boss"]);
+const SCENE_OUTCOMES = new Set(["success", "failure", "failure5"]);
+
+function isCombatNode(node) {
+  if (!node) return false;
+  return (
+    COMBAT_NODE_TYPES.has(node.contentType)
+    || COMBAT_NODE_TYPES.has(node.type)
+    || Boolean(node.shortcut)
+    || Boolean(node.resolvedEncounter)
+  );
+}
 
 export function getRecordedExplorationMinutes(levels, sessionState) {
   const chosen = new Set((sessionState.chosenByLevel || []).map(([, id]) => id));
@@ -13,8 +25,16 @@ export function getRecordedExplorationMinutes(levels, sessionState) {
   const travelMinutes = levels.flat().reduce((minutes, node) =>
     minutes + (chosen.has(node.id) ? node.investigationMinutes || 0 : 0), 0
   );
+  const sceneOutcomes = new Map(sessionState.sceneOutcomes || []);
+  const sceneExtraMinutes = levels.flat().reduce((minutes, node) => {
+    const outcome = sceneOutcomes.get(node.id);
+    if (outcome === "failure" || outcome === "failure5") {
+      return minutes + (node.scene?.test?.extraMinutes || 0);
+    }
+    return minutes;
+  }, 0);
   const rested = new Set(sessionState.rested || []);
-  return travelMinutes + scouting.size * DISCOVERY_MINUTES + rested.size * REST_MINUTES;
+  return travelMinutes + sceneExtraMinutes + scouting.size * DISCOVERY_MINUTES + rested.size * REST_MINUTES;
 }
 
 export function createExplorationState() {
@@ -26,6 +46,8 @@ export function createExplorationState() {
   let attemptedNodeIds = new Set();
   let restedNodeIds = new Set();
   let completedNodeIds = new Set();
+  let sceneOutcomeByNode = new Map();
+  let pendingMarks = [];
   let elapsedMinutes = 0;
   let totalElapsedMinutes = 0;
   let totalElapsedPartial = false;
@@ -39,11 +61,13 @@ export function createExplorationState() {
     attemptedNodeIds = new Set();
     restedNodeIds = new Set();
     completedNodeIds = new Set();
+    sceneOutcomeByNode = new Map();
     activeNodeIds = new Set(levels[0].map((node) => node.id));
     if (resetTime) {
       elapsedMinutes = 0;
       totalElapsedMinutes = 0;
       totalElapsedPartial = false;
+      pendingMarks = [];
     }
   }
 
@@ -81,8 +105,10 @@ export function createExplorationState() {
       ...getExplorationTime(),
       completed: [...completedNodeIds],
       explored: [...exploredNodeIds],
+      pendingMarks: pendingMarks.map((mark) => ({ ...mark })),
       resolvedEncounters,
-      rested: [...restedNodeIds]
+      rested: [...restedNodeIds],
+      sceneOutcomes: [...sceneOutcomeByNode.entries()]
     };
   }
 
@@ -93,6 +119,10 @@ export function createExplorationState() {
     attemptedNodeIds = new Set(sessionState.attempted || []);
     restedNodeIds = new Set(sessionState.rested || []);
     completedNodeIds = new Set(sessionState.completed || []);
+    sceneOutcomeByNode = new Map(sessionState.sceneOutcomes || []);
+    pendingMarks = Array.isArray(sessionState.pendingMarks)
+      ? sessionState.pendingMarks.map((mark) => ({ ...mark }))
+      : [];
     elapsedMinutes = sessionState.elapsedMinutes || 0;
     totalElapsedMinutes = sessionState.totalElapsedMinutes ?? elapsedMinutes;
     totalElapsedPartial = Boolean(sessionState.totalElapsedPartial);
@@ -133,6 +163,7 @@ export function createExplorationState() {
     restedNodeIds.add(node.id);
     totalElapsedMinutes += REST_MINUTES;
     resetElapsedMinutes();
+    pendingMarks = pendingMarks.filter((mark) => mark.duration !== "untilRest");
     return true;
   }
 
@@ -275,8 +306,52 @@ export function createExplorationState() {
   function completeNode(node) {
     if (!isNodeChosen(node) || isNodeCompleted(node)) return false;
     completedNodeIds.add(node.id);
+    if (isCombatNode(node)) {
+      pendingMarks = pendingMarks.filter((mark) => mark.duration !== "nextEncounter");
+    }
     rebuildActiveNodesFromChosenRoutes();
     return true;
+  }
+
+  function createMarkId(nodeId) {
+    let seq = 1;
+    let candidate = `${nodeId}#${seq}`;
+    while (pendingMarks.some((mark) => mark.id === candidate)) {
+      seq += 1;
+      candidate = `${nodeId}#${seq}`;
+    }
+    return candidate;
+  }
+
+  function recordSceneOutcome(node, outcome) {
+    if (!node || !SCENE_OUTCOMES.has(outcome) || !isNodeChosen(node) || isNodeCompleted(node) || !node.scene?.test) {
+      return false;
+    }
+
+    sceneOutcomeByNode.set(node.id, outcome);
+
+    if (outcome === "failure" || outcome === "failure5") {
+      addElapsedMinutes(node.scene.test.extraMinutes || 0);
+      pendingMarks.push({
+        id: createMarkId(node.id),
+        sceneTitle: node.scene.title,
+        condition: node.scene.condition,
+        duration: node.scene.hard ? "untilRest" : "nextEncounter",
+        loss: outcome === "failure5" ? node.scene.test.loss : null
+      });
+    }
+
+    completeNode(node);
+    return true;
+  }
+
+  function getSceneOutcome(node) {
+    if (!node) return null;
+    return sceneOutcomeByNode.get(node.id) ?? null;
+  }
+
+  function getPendingMarks() {
+    return pendingMarks.map((mark) => ({ ...mark }));
   }
 
   return {
@@ -290,6 +365,8 @@ export function createExplorationState() {
     getLevels,
     getLinkViewState,
     getNodeViewState,
+    getPendingMarks,
+    getSceneOutcome,
     importSessionState,
     isNodeAttempted,
     isNodeChosen,
@@ -300,6 +377,7 @@ export function createExplorationState() {
     isUnknownPathsEnabled,
     markAttempted,
     markExplored,
+    recordSceneOutcome,
     restAtNode,
     setLevels,
     setUnknownPathsEnabled

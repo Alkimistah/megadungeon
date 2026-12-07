@@ -11,6 +11,10 @@ import {
   getForestCrossingValues,
   isForestSceneReveal
 } from "../src/forestUnknownScenes.js";
+import {
+  createExplorationState,
+  getRecordedExplorationMinutes
+} from "../src/appState.js";
 
 test("FOREST_CROSSING_SCENES tem 14 cenas válidas, 4 duras (uma por terreno) e 2 genéricas", () => {
   assert.equal(FOREST_CROSSING_SCENES.length, 14);
@@ -213,4 +217,281 @@ test("geração 9 continua sorteando as cenas antigas", () => {
   }
   assert.equal(seenKinds.has("crossing"), false);
   assert.ok(seenKinds.has("obstacle") || seenKinds.has("exploration") || seenKinds.has("discovery"));
+});
+
+function makeCrossingNode({ id, level = 1, hard = false, lossResource = "PV", extraMinutes = hard ? 60 : 30, loss = `3d6 ${lossResource}`, title = "Trilha Engolida", condition = "-2 em testes de Percepção", links = [] }) {
+  return {
+    id,
+    level,
+    type: "unknown",
+    contentType: "scene",
+    revealedLabel: title,
+    investigationMinutes: 0,
+    requiresCompletion: true,
+    links,
+    scene: {
+      kind: "crossing",
+      id: hard ? "cena-dura" : "cena-comum",
+      title,
+      description: "Descrição da travessia.",
+      skill: "Sobrevivência",
+      roller: "one",
+      rollerLabel: "1 jogador",
+      hard,
+      failure: "Atraso na trilha.",
+      condition,
+      criticalFailure: "Perda severa.",
+      lossResource,
+      nd: 3,
+      test: {
+        dc: hard ? 23 : 21,
+        nd: 3,
+        extraMinutes,
+        loss
+      }
+    }
+  };
+}
+
+function makeNode({ id, level = 1, type = "normal", contentType = type, shortcut = false, resolvedEncounter = null, links = [] }) {
+  return {
+    id,
+    level,
+    type,
+    contentType,
+    revealedLabel: contentType === "camp" ? "Acampamento" : type,
+    investigationMinutes: 0,
+    requiresCompletion: true,
+    shortcut,
+    resolvedEncounter,
+    links
+  };
+}
+
+test("recordSceneOutcome sucesso não soma tempo, não cria marca e conclui o nodo", () => {
+  const n2 = makeNode({ id: "L2-N1", level: 2, type: "normal" });
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1, links: [n2] });
+  const state = createExplorationState();
+  state.setLevels([[n1], [n2]]);
+  assert.equal(state.chooseRoute(n1), true);
+
+  assert.equal(state.recordSceneOutcome(n1, "success"), true);
+  assert.equal(state.getSceneOutcome(n1), "success");
+  assert.equal(state.getElapsedMinutes(), 0);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, 0);
+  assert.deepEqual(state.getPendingMarks(), []);
+  assert.equal(state.isNodeCompleted(n1), true);
+  assert.equal(state.getNodeViewState(n2).active, true);
+});
+
+test("recordSceneOutcome falha em cena comum soma +30 min e cria marca nextEncounter; falha por 5+ inclui loss", () => {
+  const n2 = makeCrossingNode({ id: "L2-N1", level: 2, title: "Ponte Podre", condition: "Caído no início do combate", loss: "3d6 PV" });
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1, title: "Trilha Engolida", condition: "Desprevenido na 1ª rodada", links: [n2] });
+  const state = createExplorationState();
+  state.setLevels([[n1], [n2]]);
+
+  assert.equal(state.chooseRoute(n1), true);
+  assert.equal(state.recordSceneOutcome(n1, "failure"), true);
+  assert.equal(state.getElapsedMinutes(), 30);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, 30);
+  assert.equal(state.getPendingMarks().length, 1);
+  assert.deepEqual(
+    {
+      sceneTitle: state.getPendingMarks()[0].sceneTitle,
+      condition: state.getPendingMarks()[0].condition,
+      duration: state.getPendingMarks()[0].duration,
+      loss: state.getPendingMarks()[0].loss
+    },
+    {
+      sceneTitle: "Trilha Engolida",
+      condition: "Desprevenido na 1ª rodada",
+      duration: "nextEncounter",
+      loss: null
+    }
+  );
+
+  assert.equal(state.chooseRoute(n2), true);
+  assert.equal(state.recordSceneOutcome(n2, "failure5"), true);
+  assert.equal(state.getElapsedMinutes(), 60);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, 60);
+  assert.equal(state.getPendingMarks().length, 2);
+  assert.deepEqual(
+    {
+      sceneTitle: state.getPendingMarks()[1].sceneTitle,
+      condition: state.getPendingMarks()[1].condition,
+      duration: state.getPendingMarks()[1].duration,
+      loss: state.getPendingMarks()[1].loss
+    },
+    {
+      sceneTitle: "Ponte Podre",
+      condition: "Caído no início do combate",
+      duration: "nextEncounter",
+      loss: "3d6 PV"
+    }
+  );
+});
+
+test("recordSceneOutcome falha em cena dura soma +60 min e cria marca untilRest", () => {
+  const n1 = makeCrossingNode({
+    id: "L1-N1",
+    level: 1,
+    hard: true,
+    lossResource: "PM",
+    extraMinutes: 60,
+    loss: "4d6 PM",
+    title: "Clareira do Pólen Dourado",
+    condition: "Enjoado até descansar"
+  });
+  const state = createExplorationState();
+  state.setLevels([[n1]]);
+  assert.equal(state.chooseRoute(n1), true);
+
+  assert.equal(state.recordSceneOutcome(n1, "failure"), true);
+  assert.equal(state.getElapsedMinutes(), 60);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, 60);
+  assert.equal(state.getPendingMarks().length, 1);
+  assert.equal(state.getPendingMarks()[0].duration, "untilRest");
+  assert.equal(state.getPendingMarks()[0].loss, null);
+});
+
+test("recordSceneOutcome no mesmo nodo devolve false e não soma tempo de novo", () => {
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1 });
+  const state = createExplorationState();
+  state.setLevels([[n1]]);
+  assert.equal(state.chooseRoute(n1), true);
+
+  assert.equal(state.recordSceneOutcome(n1, "failure"), true);
+  assert.equal(state.recordSceneOutcome(n1, "failure5"), false);
+  assert.equal(state.getSceneOutcome(n1), "failure");
+  assert.equal(state.getElapsedMinutes(), 30);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, 30);
+  assert.equal(state.getPendingMarks().length, 1);
+});
+
+test("marca nextEncounter não some ao concluir cena, tesouro ou acampamento, mas some ao concluir elite ou atalho", () => {
+  const camp = makeNode({ id: "L5-N1", level: 5, type: "unknown", contentType: "camp" });
+  const treasure = makeNode({ id: "L4-N1", level: 4, type: "unknown", contentType: "treasure", links: [camp] });
+  const otherScene = makeCrossingNode({ id: "L3-N1", level: 3, title: "Outra Cena", links: [treasure] });
+  const elite = makeNode({ id: "L6-N1", level: 6, type: "unknown", contentType: "elite" });
+  camp.links = [elite];
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1, links: [otherScene] });
+
+  const state = createExplorationState();
+  state.setLevels([[n1], [otherScene], [treasure], [camp], [elite]]);
+  // Ajuste de levels para bater com level 1..5 sequencial
+  otherScene.level = 2;
+  treasure.level = 3;
+  camp.level = 4;
+  elite.level = 5;
+
+  state.chooseRoute(n1);
+  state.recordSceneOutcome(n1, "failure");
+  assert.equal(state.getPendingMarks().length, 1);
+
+  state.chooseRoute(otherScene);
+  state.recordSceneOutcome(otherScene, "success");
+  assert.equal(state.getPendingMarks().length, 1);
+
+  state.chooseRoute(treasure);
+  state.completeNode(treasure);
+  assert.equal(state.getPendingMarks().length, 1);
+
+  state.chooseRoute(camp);
+  state.completeNode(camp);
+  assert.equal(state.getPendingMarks().length, 1);
+
+  state.chooseRoute(elite);
+  state.completeNode(elite);
+  assert.equal(state.getPendingMarks().length, 0);
+
+  // Atalho também remove nextEncounter
+  const shortcutNode = makeNode({ id: "L2-S1", level: 2, type: "unknown", contentType: "scene", shortcut: true });
+  const start = makeCrossingNode({ id: "L1-S1", level: 1, links: [shortcutNode] });
+  state.setLevels([[start], [shortcutNode]], { resetTime: true });
+  state.chooseRoute(start);
+  state.recordSceneOutcome(start, "failure");
+  assert.equal(state.getPendingMarks().length, 1);
+  state.chooseRoute(shortcutNode);
+  state.completeNode(shortcutNode);
+  assert.equal(state.getPendingMarks().length, 0);
+});
+
+test("restAtNode num acampamento remove untilRest e mantém nextEncounter", () => {
+  const camp = makeNode({ id: "L3-N1", level: 3, type: "unknown", contentType: "camp" });
+  const common = makeCrossingNode({ id: "L2-N1", level: 2, hard: false, links: [camp] });
+  const hard = makeCrossingNode({ id: "L1-N1", level: 1, hard: true, links: [common] });
+
+  const state = createExplorationState();
+  state.setLevels([[hard], [common], [camp]]);
+
+  state.chooseRoute(hard);
+  state.recordSceneOutcome(hard, "failure");
+  state.chooseRoute(common);
+  state.recordSceneOutcome(common, "failure");
+  assert.equal(state.getPendingMarks().length, 2);
+
+  state.chooseRoute(camp);
+  assert.equal(state.restAtNode(camp), true);
+  assert.equal(state.getPendingMarks().length, 1);
+  assert.equal(state.getPendingMarks()[0].duration, "nextEncounter");
+});
+
+test("setLevels mantém marcas entre andares e resetTime apaga as marcas", () => {
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1 });
+  const nextFloorNode = makeNode({ id: "L1-N1", level: 1, type: "normal" });
+
+  const state = createExplorationState();
+  state.setLevels([[n1]]);
+  state.chooseRoute(n1);
+  state.recordSceneOutcome(n1, "failure");
+  assert.equal(state.getPendingMarks().length, 1);
+
+  state.setLevels([[nextFloorNode]]);
+  assert.equal(state.getPendingMarks().length, 1);
+  assert.equal(state.getSceneOutcome(nextFloorNode), null);
+
+  state.setLevels([[nextFloorNode]], { resetTime: true });
+  assert.deepEqual(state.getPendingMarks(), []);
+});
+
+test("exportSessionState e importSessionState restauram desfechos e marcas via JSON", () => {
+  const n2 = makeCrossingNode({ id: "L2-N1", level: 2, hard: true, title: "Pântano Tóxico", condition: "Enjoado" });
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1, links: [n2] });
+
+  const state = createExplorationState();
+  state.setLevels([[n1], [n2]]);
+  state.chooseRoute(n1);
+  state.recordSceneOutcome(n1, "success");
+  state.chooseRoute(n2);
+  state.recordSceneOutcome(n2, "failure5");
+
+  const serialized = JSON.parse(JSON.stringify(state.exportSessionState()));
+
+  const restored = createExplorationState();
+  restored.setLevels([[n1], [n2]]);
+  restored.importSessionState(serialized);
+
+  assert.equal(restored.getSceneOutcome(n1), "success");
+  assert.equal(restored.getSceneOutcome(n2), "failure5");
+  assert.equal(restored.getPendingMarks().length, 1);
+  assert.equal(restored.getPendingMarks()[0].sceneTitle, "Pântano Tóxico");
+  assert.equal(restored.getPendingMarks()[0].duration, "untilRest");
+  assert.equal(restored.getPendingMarks()[0].loss, "3d6 PV");
+});
+
+test("getRecordedExplorationMinutes soma 90 min para uma falha comum e uma falha dura em sceneOutcomes", () => {
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1, hard: false, extraMinutes: 30 });
+  const n2 = makeCrossingNode({ id: "L2-N1", level: 2, hard: true, extraMinutes: 60 });
+  const n3 = makeCrossingNode({ id: "L3-N1", level: 3, hard: false, extraMinutes: 30 });
+
+  const minutes = getRecordedExplorationMinutes([[n1], [n2], [n3]], {
+    chosenByLevel: [[1, "L1-N1"], [2, "L2-N1"], [3, "L3-N1"]],
+    sceneOutcomes: [
+      ["L1-N1", "failure"],
+      ["L2-N1", "failure5"],
+      ["L3-N1", "success"]
+    ]
+  });
+
+  assert.equal(minutes, 90);
 });
