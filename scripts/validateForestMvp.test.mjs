@@ -1416,7 +1416,7 @@ test("the forest clocks survive rest, floor changes and save restore", () => {
   assert.equal(state.getElapsedMinutes(), 75);
   assert.ok(state.restAtNode(levels[1][0]));
   assert.equal(state.getElapsedMinutes(), 0);
-  assert.equal(state.getExplorationTime().totalElapsedMinutes, 75);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, 555);
 
   const freshFloor = chain();
   state.setLevels(freshFloor);
@@ -1425,10 +1425,41 @@ test("the forest clocks survive rest, floor changes and save restore", () => {
   restored.setLevels(freshFloor);
   restored.importSessionState(JSON.parse(JSON.stringify(state.exportSessionState())));
   assert.equal(restored.getElapsedMinutes(), 15);
-  assert.equal(restored.getExplorationTime().totalElapsedMinutes, 90);
+  assert.equal(restored.getExplorationTime().totalElapsedMinutes, 570);
   restored.setLevels(chain(), { resetTime: true });
   assert.equal(restored.getElapsedMinutes(), 0);
   assert.equal(restored.getExplorationTime().totalElapsedMinutes, 0);
+});
+
+test("a rest counts eight hours when the forest total is rebuilt", () => {
+  const { withForestExplorationTime } = expeditionModule;
+  const earlierLevels = chain();
+  earlierLevels[0][0].contentType = "camp";
+  earlierLevels[0][0].investigationMinutes = 30;
+  const earlier = { chosenByLevel: [[1, 0]], rested: [0], elapsedMinutes: 0 };
+  const currentLevels = chain();
+  const current = { chosenByLevel: [[1, 0]], elapsedMinutes: 15 };
+  const expedition = {
+    floors: [{ floor: 11, levels: earlierLevels, state: earlier }, { floor: 12, levels: currentLevels }]
+  };
+  assert.equal(withForestExplorationTime(expedition, 12, current).totalElapsedMinutes, 30 + 480 + 15);
+});
+
+test("a false rest adds no time", () => {
+  const levels = chain();
+  const node = levels[0][0];
+  node.type = "unknown";
+  node.contentType = "scene";
+  node.revealedLabel = "Abrigo no leito de cheia";
+  node.requiresCompletion = true;
+  node.scene = { kind: "falseRest" };
+  const state = createExplorationState();
+  state.setLevels(levels);
+  assert.equal(state.chooseRoute(node), true);
+  const totalBefore = state.getExplorationTime().totalElapsedMinutes;
+  assert.equal(state.canRestAtNode(node), false);
+  assert.equal(state.restAtNode(node), false);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, totalBefore);
 });
 
 test("legacy forest saves reconstruct known travel and indicate missing floor history", () => {

@@ -2,6 +2,7 @@ import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { syncRerolledTrapProfile } from "./traps.js";
 
 export const DISCOVERY_MINUTES = 15;
+export const REST_MINUTES = 480;
 
 export function getRecordedExplorationMinutes(levels, sessionState) {
   const chosen = new Set((sessionState.chosenByLevel || []).map(([, id]) => id));
@@ -12,7 +13,8 @@ export function getRecordedExplorationMinutes(levels, sessionState) {
   const travelMinutes = levels.flat().reduce((minutes, node) =>
     minutes + (chosen.has(node.id) ? node.investigationMinutes || 0 : 0), 0
   );
-  return travelMinutes + scouting.size * DISCOVERY_MINUTES;
+  const rested = new Set(sessionState.rested || []);
+  return travelMinutes + scouting.size * DISCOVERY_MINUTES + rested.size * REST_MINUTES;
 }
 
 export function createExplorationState() {
@@ -129,6 +131,7 @@ export function createExplorationState() {
     if (!canRestAtNode(node)) return false;
 
     restedNodeIds.add(node.id);
+    totalElapsedMinutes += REST_MINUTES;
     resetElapsedMinutes();
     return true;
   }
