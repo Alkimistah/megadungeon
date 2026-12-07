@@ -8,7 +8,7 @@ import { getRangeCardMeta } from "./floorProfiles/rangeCardMeta.js";
 import { FLOOR_RANGES, applyTheme, getFloorRange, getNextFloorRange } from "./floorRanges.js";
 import { formatElapsedTime } from "./format.js";
 import { generateMapData } from "./generator.js";
-import { getNodeMapGuidance } from "./nodeProgressPresentation.js";
+import { getNodeMapGuidance, isFloorFinished } from "./nodeProgressPresentation.js";
 import { prepareForestExpedition, serializeForestExpedition, restoreForestExpedition, withForestExplorationTime } from "./forestExpedition.js";
 import { createArchipelagoRenderer } from "./archipelagoRenderer.js";
 import { createArchipelagoState } from "./archipelagoState.js";
@@ -235,7 +235,7 @@ function hasNextNodeMapFloor() {
 
 function isTopLevelRouteChosen() {
   if (renderedNodeMapFloor !== Number(elements.floorInput.value)) return false;
-  return getNodeMapGuidance.isFloorFinished(state.getLevels(), state);
+  return isFloorFinished(state.getLevels(), state);
 }
 
 function syncNodeFloorAdvanceControl() {

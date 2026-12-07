@@ -6,6 +6,7 @@ const LEVEL_HEIGHT = 120;
 const NODE_SPACING = 110;
 const MARGIN = 90;
 const GRID_WIDTH = 7;
+const SHORTCUT_GAP = 36;
 const ICONS_BY_ROOM_TYPE = {
   normal: assetUrl("/assets/icons/normal.svg"),
   elite: assetUrl("/assets/icons/elite.svg"),
@@ -22,19 +23,25 @@ function createSvgElement(tagName) {
 }
 
 function positionNodes(levels) {
-  const svgWidth = Math.max(700, (GRID_WIDTH - 1) * NODE_SPACING + MARGIN * 2);
+  const rightmostColumn = Math.max(GRID_WIDTH - 1, ...levels.flat().map(node => node.column));
+  const gap = rightmostColumn >= GRID_WIDTH ? SHORTCUT_GAP : 0;
+  const gridWidth = rightmostColumn * NODE_SPACING + gap;
+  const svgWidth = Math.max(700, gridWidth + MARGIN * 2);
   const svgHeight = (levels.length - 1) * LEVEL_HEIGHT + MARGIN * 2;
-  const gridWidth = (GRID_WIDTH - 1) * NODE_SPACING;
   const startX = (svgWidth - gridWidth) / 2;
 
   levels.forEach((levelNodes, levelIndex) => {
     levelNodes.forEach((node) => {
-      node.x = startX + node.column * NODE_SPACING;
+      node.x = startX + node.column * NODE_SPACING + (node.column >= GRID_WIDTH ? gap : 0);
       node.y = svgHeight - MARGIN - levelIndex * LEVEL_HEIGHT;
     });
   });
 
   return { svgWidth, svgHeight };
+}
+
+function getShortcutLabel({ index, count }) {
+  return `Atalho, encontro ${index} de ${count}`;
 }
 
 function createCheckLabel(node) {
@@ -100,8 +107,8 @@ export function createMapRenderer({ svg, onNodeOpen, hiddenNodeIcon = assetUrl("
         const d = `M ${node.x} ${node.y - NODE_RADIUS} L ${target.x} ${target.y + NODE_RADIUS}`;
 
         path.setAttribute("d", d);
-        path.setAttribute("class", "link");
-        path.setAttribute("stroke", columnColors[node.column]);
+        path.setAttribute("class", node.shortcut ? "link is-shortcut" : "link");
+        if (!node.shortcut) path.setAttribute("stroke", columnColors[node.column]);
         linkElements.push({ path, source: node, target });
         svg.appendChild(path);
       });
@@ -114,23 +121,29 @@ export function createMapRenderer({ svg, onNodeOpen, hiddenNodeIcon = assetUrl("
     levels.flat().forEach((node) => {
       const group = createSvgElement("g");
       const circle = createSvgElement("circle");
-      const icon = createSvgElement("image");
-
-      group.setAttribute("class", `node ${node.type}`);
+      group.setAttribute("class", `node ${node.type}${node.shortcut ? " is-shortcut" : ""}`);
       group.setAttribute("transform", `translate(${node.x}, ${node.y})`);
-      group.style.setProperty("--column-color", columnColors[node.column]);
+      if (!node.shortcut) group.style.setProperty("--column-color", columnColors[node.column]);
 
       circle.setAttribute("r", NODE_RADIUS);
 
-      icon.setAttribute("href", ICONS_BY_ROOM_TYPE[node.type]);
-      icon.setAttribute("x", "-16");
-      icon.setAttribute("y", "-16");
-      icon.setAttribute("width", "32");
-      icon.setAttribute("height", "32");
-      icon.setAttribute("class", "node-icon");
-
       group.appendChild(circle);
-      group.appendChild(icon);
+      if (node.shortcut) {
+        const letter = createSvgElement("text");
+        letter.setAttribute("class", "shortcut-node-letter");
+        letter.setAttribute("aria-hidden", "true");
+        letter.textContent = node.short;
+        group.appendChild(letter);
+      } else {
+        const icon = createSvgElement("image");
+        icon.setAttribute("href", ICONS_BY_ROOM_TYPE[node.type]);
+        icon.setAttribute("x", "-16");
+        icon.setAttribute("y", "-16");
+        icon.setAttribute("width", "32");
+        icon.setAttribute("height", "32");
+        icon.setAttribute("class", "node-icon");
+        group.appendChild(icon);
+      }
 
       if (node.skill && node.dc) {
         group.appendChild(createCheckLabel(node));
@@ -156,7 +169,7 @@ export function createMapRenderer({ svg, onNodeOpen, hiddenNodeIcon = assetUrl("
       group.setAttribute("tabindex", "0");
       group.setAttribute(
         "aria-label",
-        `${node.label}, encontro ${node.level}, coluna ${node.column + 1}`
+        node.shortcut ? getShortcutLabel(node.shortcut) : `${node.label}, encontro ${node.level}, coluna ${node.column + 1}`
       );
       group.addEventListener("click", () => onNodeOpen(node));
       group.addEventListener("keydown", (event) => {
@@ -212,10 +225,14 @@ export function createMapRenderer({ svg, onNodeOpen, hiddenNodeIcon = assetUrl("
       }
 
       element.setAttribute("aria-disabled", String(!nodeState.canOpen));
-      element.setAttribute(
-        "aria-label",
-        `${content.label}, encontro ${node.level}, coluna ${node.column + 1}, ${progress.label}${nodeState.visible && node.missionBindings?.length ? ", missão vinculada" : ""}`
-      );
+      if (node.shortcut) {
+        element.setAttribute("aria-description", progress.label);
+      } else {
+        element.setAttribute(
+          "aria-label",
+          `${content.label}, encontro ${node.level}, coluna ${node.column + 1}, ${progress.label}${nodeState.visible && node.missionBindings?.length ? ", missão vinculada" : ""}`
+        );
+      }
       element.setAttribute("aria-hidden", String(!nodeState.visible));
       element.setAttribute("tabindex", nodeState.canOpen ? "0" : "-1");
     });

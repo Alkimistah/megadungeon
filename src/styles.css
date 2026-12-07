@@ -2024,6 +2024,15 @@ button.tactical-piece.is-dragging {
   stroke-dasharray: none;
 }
 
+.link.is-shortcut {
+  stroke: #f4a65c;
+  stroke-dasharray: 6 6;
+}
+
+.link.is-shortcut.is-dimmed:not(.is-hidden-path) {
+  opacity: 0.42;
+}
+
 .node {
   cursor: pointer;
   opacity: 1;
@@ -2135,6 +2144,19 @@ button.tactical-piece.is-dragging {
   border-color: #e4e9bb;
 }
 
+.node.is-shortcut > circle {
+  fill: #77301f;
+  stroke: #f4a65c;
+}
+
+.shortcut-node-letter {
+  fill: #fff1d8;
+  font: bold 21px sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
 .node[data-progress="explored"] > circle,
 .legend-state-explored {
   stroke: #93c8ed;
@@ -2181,6 +2203,20 @@ button.tactical-piece.is-dragging {
 .node-progress-status[data-progress="explored"] { border-color: #93c8ed; }
 .node-progress-status[data-progress="pending"] { border-color: #ffc56e; }
 .node-progress-status[data-progress="completed"] { border-color: #98d9b5; }
+
+.node-shortcut-notice {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-left: 3px solid #f4a65c;
+  background: var(--surface-alt, var(--panel));
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.node-shortcut-notice p { margin: 0; }
+.node-shortcut-title { color: #ffc78e; font-weight: bold; }
 
 #nodeDialog,
 #treasureDialog,

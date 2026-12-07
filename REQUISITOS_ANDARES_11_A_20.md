@@ -43,6 +43,30 @@ São pesos antes da aplicação de acampamentos, tesouro garantido e chefe. Cada
 
 Um nodo desconhecido pode revelar combate, armadilha, tesouro, acampamento seguro, obstáculo, exploração, descoberta ou descanso falso. Na tabela atual, acampamento seguro tem peso 8 e descanso falso tem peso 6. Diante de um abrigo revelado, o mestre pode seguir viagem ou iniciar o descanso. O descanso falso aparece como acampamento até a decisão. Iniciar o descanso ali revela uma emboscada com o orçamento de combate do nodo. A emboscada interrompe o descanso, preserva os relógios e exige confirmação de conclusão para liberar a rota. Em cenas externas, o app apresenta abordagem, sucesso e falha para resolução em mesa. [Tabela de cenas externas](src/forestUnknownScenes.js).
 
+### Atalho
+
+Nas expedições novas (geração 9 em diante), o atalho aparece à direita do mapa a partir da primeira etapa. Escolher uma rota nessa etapa trava a outra. Explorar um nodo sem escolher a rota mantém as opções abertas. Concluir o último encontro do atalho libera o avanço de andar.
+
+Há um encontro nos andares 11 a 14, dois nos andares 15 a 17 e três nos andares 18 e 19. O andar 20 segue pela rota normal até a Quimera. Cada encontro soma 60 minutos aos dois relógios e dispensa o teste de descoberta. Pelo atalho, o grupo deixa para trás os tesouros, cristais, acampamentos e missões da rota normal. O tesouro próprio dos inimigos continua valendo.
+
+O combate usa o bestiário e o alvo de ND elite do andar atual, mesmo quando o mapa vem de outro andar. Cada encontro tem 25% de chance de receber uma armadilha junto do combate, com o maior ND elegível até o alvo elite (ND 6 no andar 19). A armadilha é acrescentada ao orçamento cheio do combate. Se a composição não couber após as tentativas de reserva, o sorteio pode dispensar a armadilha e a preferência à distância, e por último reduzir o alvo em 1.
+
+O primeiro encontro usa o mapa do próprio andar. Os seguintes sorteiam mapas distintos de andares anteriores a partir do 11. O terreno segue o mapa fixo sem a característica **Personagens submersos**, e o clima segue o sorteio normal. Nos mapas 14 e 17, fichas com ação à distância recebem peso 4× na escolha da criatura principal e das auxiliares.
+
+| Andar | Mapa fixo |
+|---|---|
+| 11 | Trilha da emboscada |
+| 12 | Clareira cercada |
+| 13 | Vau vigiado |
+| 14 | Encosta dos arqueiros |
+| 15 | Ponte de troncos |
+| 16 | Pântano de raízes |
+| 17 | Desfiladeiro |
+| 18 | Toca sob as raízes |
+| 19 | Escarpa do rio |
+
+Os desenhos ficam em [src/forestShortcutLayouts.js](src/forestShortcutLayouts.js).
+
 ## Ambiente, ND e combate
 
 Floresta, pântano, áreas aquáticas, colinas e planícies abertas têm características e efeitos próprios. Em novas expedições, a escolha do terreno considera todos os caminhos de entrada. O clima compartilha uma tendência de temperatura e precipitação por etapa e pode apresentar vento e névoa conforme o contexto. A geração de ambiente antecede o cálculo de ND, a resolução de encontros e o vínculo de missões. Mapas salvos mantêm seus ambientes.

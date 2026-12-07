@@ -43,5 +43,3 @@ export function getNodeMapGuidance(levels, state, hasNextFloor, mapMatchesSelect
   if (isFloorFinished(levels, state)) return hasNextFloor ? "Andar concluído. Você já pode avançar." : "Etapa concluída.";
   return "Escolha um nodo disponível para continuar.";
 }
-
-getNodeMapGuidance.isFloorFinished = isFloorFinished;

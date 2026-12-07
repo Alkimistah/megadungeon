@@ -8,6 +8,7 @@ import { getDamageType } from "./damageTypes.js";
 import { getEncounterRerollLabel, getEncounterTabs } from "./encounterTabs.js";
 import { buildTreasureSceneView } from "./forestTreasureSceneView.js";
 import * as forestTreasureData from "./forestTreasureScenes.js";
+import { getForestShortcutLayout } from "./forestShortcutLayouts.js";
 import { getForestTrapPresentation } from "./forestTrapPresentation.js";
 import { getWeaponVariationLabel } from "./equipment/weaponVariation.js";
 import { GENERAL_CREATURE_ABILITIES, getSharedSubtypeRules } from "./generalCreatureAbilities.js";
@@ -23,6 +24,32 @@ const COMBAT_ICON = assetUrl("/assets/icons/winged-sword.svg");
 const ENVIRONMENT_ICON = assetUrl("/assets/icons/earth-arrow-left.svg");
 const TACTICAL_MAP_ICON = assetUrl("/assets/icons/game-icons--treasure-map.svg");
 const xpNumberFormat = new Intl.NumberFormat("pt-BR");
+
+function createShortcutNotice(node, chosen) {
+  const { index, count, mapFloor } = node.shortcut;
+  const floor = Number(node.encounterSeed.split(":")[0]);
+  const notice = document.createElement("div");
+  notice.className = "node-shortcut-notice";
+  const title = document.createElement("p");
+  title.className = "node-shortcut-title";
+  title.textContent = `Atalho — encontro ${index} de ${count}.`;
+  notice.appendChild(title);
+
+  const details = ["Elite com os inimigos em posição de vantagem. Cada encontro custa 1 hora e não há descanso no caminho."];
+  if (index === 1 && !chosen) {
+    details.push("Ao escolher o atalho, os outros nodos deste andar ficam para trás: tesouros, cristais, acampamentos e missões.");
+  }
+  if (mapFloor !== floor) {
+    const { name } = getForestShortcutLayout(mapFloor);
+    details.push(`Mapa: ${name} (do andar ${mapFloor}). O encontro conta como do andar ${floor}.`);
+  }
+  for (const detail of details) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = detail;
+    notice.appendChild(paragraph);
+  }
+  return notice;
+}
 
 function createNodeMissionNotice(node, onOpenMission, state) {
   if (!node.missionBindings?.length) return null;
@@ -1309,6 +1336,7 @@ export function createNodeDialogController({
     progressNotice.setAttribute("role", "status");
     progressNotice.textContent = progress.label;
     contentElement.appendChild(progressNotice);
+    if (node.shortcut) contentElement.appendChild(createShortcutNotice(node, nodeView.chosen));
     contentElement.appendChild(createModalActions(node, content));
     const missionNotice = createNodeMissionNotice(node, onOpenMission, state);
     if (missionNotice) contentElement.appendChild(missionNotice);

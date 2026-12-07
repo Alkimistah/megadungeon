@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { REST_MINUTES } from "../src/appState.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
 import { encodeSessionCode, decodeSessionCode } from "../src/sessionCode.js";
@@ -231,6 +232,7 @@ async function missionFlow() {
       else await page.locator(".rest-choice").click();
       assert.match(await page.locator("#nodeDialog").innerText(), /Descanso registrado/);
       sinceRestMinutes = 0;
+      totalMinutes += REST_MINUTES;
       assert.equal(await page.locator("#timeTrackerValue").innerText(), "0min");
       assert.equal(await page.locator("#totalTimeTrackerValue").innerText(), formatElapsedTime(totalMinutes));
     }
