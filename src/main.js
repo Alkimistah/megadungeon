@@ -378,6 +378,11 @@ const nodeDialogController = createNodeDialogController({
     refreshExplorationDisplay();
     nodeDialogController.open(node);
   },
+  onRecordSceneOutcome: (node, outcome) => {
+    state.recordSceneOutcome(node, outcome);
+    refreshExplorationDisplay();
+    nodeDialogController.open(node);
+  },
   onOpenMission: openMissionById,
   onSetCreatureReinforcement: (node, item, stat, enabled) => {
     if (!canReinforceCreatures(node)) return false;

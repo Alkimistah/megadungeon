@@ -330,6 +330,100 @@ function createHiddenEnvironmentNotice() {
   return notice;
 }
 
+const SCENE_OUTCOME_LABELS = {
+  success: "Sucesso",
+  failure: "Falha",
+  failure5: "Falha por 5 ou mais"
+};
+
+function createPendingMarksNotice(marks) {
+  const section = document.createElement("section");
+  section.className = "pending-marks-notice";
+  section.setAttribute("aria-label", "Marcas pendentes");
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Marcas pendentes";
+
+  const list = document.createElement("ul");
+  list.className = "pending-marks-list";
+
+  for (const mark of marks) {
+    const item = document.createElement("li");
+    item.dataset.markDuration = mark.duration;
+    const durationLabel = mark.duration === "untilRest" ? "até descansar" : "no próximo encontro";
+    const title = document.createElement("strong");
+    title.textContent = `${mark.sceneTitle}: `;
+    const details = document.createElement("span");
+    const lossSuffix = mark.loss ? ` Perda já aplicada: ${mark.loss}.` : "";
+    details.textContent = `${mark.condition} (${durationLabel}).${lossSuffix}`;
+    item.append(title, details);
+    list.appendChild(item);
+  }
+
+  section.append(heading, list);
+  return section;
+}
+
+function createCrossingScene(node, outcome, onRecordOutcome) {
+  const { scene } = node;
+  const section = document.createElement("section");
+  section.className = "outdoor-scene crossing-scene mission-run-guidance";
+
+  const heading = document.createElement("h3");
+  heading.textContent = scene.title;
+
+  const description = document.createElement("p");
+  description.textContent = scene.description;
+
+  const testBlock = document.createElement("div");
+  testBlock.className = "crossing-test-block";
+  const testHeading = document.createElement("h4");
+  testHeading.textContent = "Teste";
+  testBlock.append(
+    testHeading,
+    createDetailLine("Teste", scene.skill),
+    createDetailLine("Quem rola", scene.rollerLabel),
+    createDetailLine("CD", String(scene.test.dc)),
+    createDetailLine("ND", String(scene.test.nd))
+  );
+
+  const outcomesBlock = document.createElement("div");
+  outcomesBlock.className = "crossing-outcomes";
+  const eachNote = scene.roller === "each" ? " Vale para quem falhou." : "";
+  const criticalText = scene.criticalFailure.replace("{perda}", scene.test.loss);
+  outcomesBlock.append(
+    createDetailLine("Sucesso", "segue viagem."),
+    createDetailLine(
+      "Falha",
+      `+${scene.test.extraMinutes} min. ${scene.failure} Condição: ${scene.condition}.${eachNote}`
+    ),
+    createDetailLine("Falha por 5 ou mais", `tudo da falha. ${criticalText}`)
+  );
+
+  section.append(heading, description, testBlock, outcomesBlock);
+
+  if (outcome && SCENE_OUTCOME_LABELS[outcome]) {
+    const result = createDetailLine("Resultado", SCENE_OUTCOME_LABELS[outcome]);
+    result.classList.add("crossing-outcome-result");
+    section.appendChild(result);
+  } else {
+    const actions = document.createElement("div");
+    actions.className = "crossing-scene-actions";
+    for (const [key, label] of Object.entries(SCENE_OUTCOME_LABELS)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = key === "failure5" ? "extended-action is-compact is-danger" : "extended-action is-compact";
+      button.dataset.sceneOutcome = key;
+      button.textContent = label;
+      button.addEventListener("click", () => onRecordOutcome(node, key));
+      actions.appendChild(button);
+    }
+    section.appendChild(actions);
+  }
+
+  return section;
+}
+
 function createOutdoorScene(node) {
   const section = document.createElement("section");
   section.className = "outdoor-scene mission-run-guidance";
@@ -1027,6 +1121,7 @@ export function createNodeDialogController({
   onComplete = () => {},
   onEncounterAdjusted = () => {},
   onExplore,
+  onRecordSceneOutcome = () => {},
   getActiveMissions = () => [],
   getProfileId = () => null,
   onAdjustMissionProgress = null,
@@ -1172,7 +1267,7 @@ export function createNodeDialogController({
     }
 
     actions.appendChild(createRouteChoiceControl(node));
-    if (node.requiresCompletion && state.isNodeChosen(node)) {
+    if (node.requiresCompletion && state.isNodeChosen(node) && !(node.scene?.kind === "crossing" && node.scene?.test)) {
       const completed = state.isNodeCompleted(node);
       let label = completed ? "Encontro concluído" : "Concluir encontro";
       if (node.type === "boss") label = completed ? "Quimera derrotada" : "Confirmar derrota da Quimera";
@@ -1329,6 +1424,10 @@ export function createNodeDialogController({
     typeElement.textContent = content.label;
     setNodeDialogMeta(metaElement, node.shortcut ? null : checkText, explorationText, challenge, challengeParts);
     contentElement.innerHTML = "";
+    const pendingMarks = state.getPendingMarks?.() ?? [];
+    if (pendingMarks.length) {
+      contentElement.appendChild(createPendingMarksNotice(pendingMarks));
+    }
     const progress = getNodeProgressPresentation(node, nodeView);
     const progressNotice = document.createElement("p");
     progressNotice.className = "node-progress-status";
@@ -1352,7 +1451,13 @@ export function createNodeDialogController({
         return true;
       } : null));
     } else if (node.scene && nodeView.chosen) {
-      contentElement.appendChild(createOutdoorScene(node));
+      if (node.scene.kind === "crossing" && node.scene.test) {
+        contentElement.appendChild(
+          createCrossingScene(node, state.getSceneOutcome?.(node) ?? null, onRecordSceneOutcome)
+        );
+      } else {
+        contentElement.appendChild(createOutdoorScene(node));
+      }
     }
     if (node.safeRest && nodeView.chosen && !content.campUndecided) {
       const safeRestNotice = document.createElement("p");

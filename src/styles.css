@@ -3820,6 +3820,66 @@ button.mission-reward-summary:focus-visible {
   line-height: 1.35;
 }
 
+.pending-marks-notice {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #d4943a;
+  border-radius: 8px;
+  background: color-mix(in srgb, #9a5b00 22%, var(--surface) 78%);
+  color: #fff3dc;
+}
+
+.pending-marks-notice h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #ffd58e;
+}
+
+.pending-marks-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.crossing-test-block {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 75%, black 25%);
+  border: 1px solid color-mix(in srgb, var(--border) 65%, white 35%);
+}
+
+.crossing-test-block h4 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #98d9b5;
+}
+
+.crossing-outcomes {
+  display: grid;
+  gap: 6px;
+}
+
+.crossing-scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.crossing-outcome-result {
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, white 40%);
+  color: #fff7e8;
+}
+
 details.mission-run-guidance summary {
   cursor: pointer;
   font-weight: bold;
