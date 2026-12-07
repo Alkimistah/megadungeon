@@ -109,7 +109,7 @@ function eliteChallenge(floor) {
 test("generation 9 adds only the expected chain of elite nodes on each shortcut floor", () => {
   assert.equal(isShortcutNode(null), false);
   const expedition = prepareForestExpedition({ seed: "shortcut-shape", profile, missions: [] });
-  assert.equal(expedition.generationVersion, 9);
+  assert.equal(expedition.generationVersion, 10);
   for (const { floor, levels } of expedition.floors) {
     const nodes = levels.flat().filter(isShortcutNode);
     const count = FOREST_SHORTCUT_ENCOUNTERS[floor] ?? 0;
@@ -126,7 +126,7 @@ test("generation 9 adds only the expected chain of elite nodes on each shortcut 
       assert.deepEqual(
         [node.type, node.contentType, node.label, node.short, node.column, node.level, node.requiresCompletion,
           node.investigationMinutes, node.skill, node.dc, node.generationVersion, node.encounterSeed],
-        ["elite", "elite", "Atalho", "A", 7, index, true, 60, null, null, 9, `${floor}:S${index}`]
+        ["elite", "elite", "Atalho", "A", 7, index, true, 60, null, null, 10, `${floor}:S${index}`]
       );
       assert.ok(!node.safeRest && !node.treasureScene && !node.scene);
     }

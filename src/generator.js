@@ -6,7 +6,14 @@ import { generateEnvironmentContext } from "./environment.js";
 import { createForestBossEncounter } from "./forestBossEncounter.js";
 import { assignForestEnvironments } from "./forestEnvironment.js";
 import { FOREST_SHORTCUT_ENCOUNTERS, getForestShortcutLayout } from "./forestShortcutLayouts.js";
-import { chooseForestUnknownScene, FOREST_UNKNOWN_REVEALS, isForestSceneReveal } from "./forestUnknownScenes.js";
+import {
+  chooseForestCrossingScene,
+  chooseForestUnknownScene,
+  FOREST_UNKNOWN_REVEALS,
+  FOREST_UNKNOWN_REVEALS_V10,
+  getForestCrossingValues,
+  isForestSceneReveal
+} from "./forestUnknownScenes.js";
 import { climateNotes as defaultClimateNotes, scenes as defaultScenes } from "./forestTreasureScenes.js";
 import { pickClimateName, pickTreasureScene } from "./forestTreasureScene.js";
 import { createRng, pick, pickWeighted, randomInt } from "./random.js";
@@ -91,11 +98,12 @@ function pickUnknownReveal(rng, campChance) {
   return options[Math.floor(roll / otherChance * options.length)];
 }
 
-function assignUnknownReveals(levels, rng, campChance, outdoorScenes) {
+function assignUnknownReveals(levels, rng, campChance, outdoorScenes, version = 1) {
+  const table = version >= 10 ? FOREST_UNKNOWN_REVEALS_V10 : FOREST_UNKNOWN_REVEALS;
   levels.flat().forEach((node) => {
     if (node.type !== "unknown") return;
     node.revealedLabel = outdoorScenes
-      ? pickWeighted(rng, FOREST_UNKNOWN_REVEALS).label
+      ? pickWeighted(rng, table).label
       : pickUnknownReveal(rng, campChance);
   });
 }
@@ -635,7 +643,7 @@ export function generateMapData(depth, baseDC, sourceProfile, floor, rng = Math.
   if (!weights) convertMergedPathsToUnknown(levels);
   addCampsIfEligible(levels, profile, rng);
   guaranteeAtLeastOneTreasure(levels, rng);
-  assignUnknownReveals(levels, rng, version >= 2 ? profile.encounterRules.unknownCampChance : undefined, Boolean(weights));
+  assignUnknownReveals(levels, rng, version >= 2 ? profile.encounterRules.unknownCampChance : undefined, Boolean(weights), version);
   // A versão 1 mantém a ordem e as regras usadas por códigos de sessão antigos.
   // Na versão 2 o conteúdo real dirige toda a mecânica; o tipo visível continua ?.
   const visibleTypes = new Map();
@@ -666,7 +674,13 @@ export function generateMapData(depth, baseDC, sourceProfile, floor, rng = Math.
   }
   if (weights) {
     for (const node of levels.flat().filter(node => node.contentType === "scene")) {
-      node.scene = chooseForestUnknownScene(node.revealedLabel, node.environment, rng);
+      if (version >= 10 && node.revealedLabel === "Travessia") {
+        const chosen = chooseForestCrossingScene(node.environment, rng);
+        const test = getForestCrossingValues(chosen, floor, profile);
+        node.scene = { kind: "crossing", ...chosen, test, nd: test.nd };
+      } else {
+        node.scene = chooseForestUnknownScene(node.revealedLabel, node.environment, rng);
+      }
       node.revealedLabel = node.scene.title;
     }
   }
