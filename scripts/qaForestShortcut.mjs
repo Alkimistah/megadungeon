@@ -49,6 +49,26 @@ async function assertModal(dialog, index, { warning = false, borrowedMap = null 
   }
 }
 
+async function waitForTacticalTextures(tacticalMap) {
+  await tacticalMap.evaluate(async map => {
+    const sources = new Set();
+    for (const sprite of map.querySelectorAll(".tactical-sprite, .tactical-canopy-cell, .tactical-piece")) {
+      for (const pseudo of [null, "::before", "::after"]) {
+        const background = getComputedStyle(sprite, pseudo).backgroundImage;
+        for (const [, url] of background.matchAll(/url\(["']?([^"')]+)["']?\)/g)) sources.add(url);
+      }
+    }
+    if (!sources.size) throw new Error("O mapa tático não tem texturas configuradas.");
+    const textures = [...sources].map(url => {
+      const image = new Image();
+      image.src = url;
+      return image.decode();
+    });
+    await Promise.all([...textures, ...[...map.querySelectorAll("img")].map(image => image.decode())]);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+}
+
 try {
   await mkdir(outDir, { recursive: true });
   const fresh = await openPage();
@@ -60,8 +80,32 @@ try {
   const entrance = fresh.getByRole("button", { name: "Atalho, encontro 1 de 1", exact: true });
   await expect(entrance).toHaveClass(/is-shortcut/);
   await expect(entrance.locator(".shortcut-node-letter")).toHaveText("A");
+  await expect(entrance.locator("circle").first()).toHaveCSS("stroke", "rgb(228, 233, 187)");
   await entrance.scrollIntoViewIfNeeded();
   await fresh.screenshot({ path: join(outDir, "andar-11-mapa-de-nodos.png") });
+
+  await fresh.locator("#settingsToggle").click();
+  const unknownPaths = fresh.locator("#unknownPathsInput");
+  await unknownPaths.check();
+  await expect(unknownPaths).toBeChecked();
+  await fresh.locator("#settingsToggle").click();
+  await expect(entrance).not.toHaveClass(/is-concealed|is-hidden-path/);
+  const concealed = fresh.locator("#map .node:not(.is-shortcut).is-concealed.is-active").first();
+  await expect(concealed).toBeVisible();
+  await concealed.locator("image").evaluate(async icon => {
+    const image = new Image();
+    image.src = icon.href.baseVal;
+    await image.decode();
+  });
+  await expect(fresh.locator("#map .node.is-hidden-path").first()).toHaveCSS("opacity", "0");
+  await entrance.scrollIntoViewIfNeeded();
+  await fresh.screenshot({ path: join(outDir, "andar-11-caminhos-desconhecidos.png"), animations: "disabled" });
+  await entrance.click();
+  const unknownPathsDialog = fresh.locator("#nodeDialog");
+  await expect(unknownPathsDialog.getByText("Atalho — encontro 1 de 1.", { exact: true })).toBeVisible();
+  await expect(unknownPathsDialog.locator("#nodeDialogMeta")).toContainText(/Criaturas\s*·\s*ND \d/);
+  await expect(unknownPathsDialog.locator("#nodeDialogMeta")).not.toContainText("Teste de descoberta");
+  await expect(unknownPathsDialog.getByRole("checkbox", { name: "Marcar como rota escolhida", exact: true })).toBeEnabled();
   await fresh.close();
 
   const expedition = prepareForestExpedition({ seed: "qa-forest-shortcut", profile, missions: [] });
@@ -93,6 +137,7 @@ try {
   await expect(map.locator(".node:not(.is-shortcut).is-active")).toHaveCount(0);
   await expect(map.locator(".node:not(.is-shortcut)[aria-disabled='false']")).toHaveCount(0);
   await expect(secondNode).toHaveAttribute("aria-disabled", "true");
+  await expect(link).toHaveCSS("opacity", "0.14");
 
   await dialog.locator(".complete-choice").click();
   await expect(advance).toBeDisabled();
@@ -107,6 +152,7 @@ try {
   await dialog.getByRole("button", { name: "Abrir mapa tático" }).click();
   const tacticalMap = page.locator(".tactical-map-fullscreen[open]");
   await expect(tacticalMap).toBeVisible();
+  await waitForTacticalTextures(tacticalMap);
   await page.screenshot({ path: join(outDir, "andar-15-mapa-tatico-encontro-2.png") });
   await tacticalMap.getByRole("button", { name: "Fechar", exact: true }).click();
   await expect(advance).toBeDisabled();
@@ -124,7 +170,7 @@ try {
   await expect(lastFloor.locator("#map .is-shortcut")).toHaveCount(0);
   await lastFloor.close();
   assert.deepEqual(errors, [], "Erros de JavaScript no navegador");
-  console.log("QA do atalho da floresta passou. Quatro capturas de 1138×712 em " + outDir);
+  console.log("QA do atalho da floresta passou. Cinco capturas de 1138×712 em " + outDir);
 } finally {
   await browser.close();
 }

@@ -183,12 +183,13 @@ export function createExplorationState() {
   }
 
   function isNodeRevealed(node) {
+    if (node.shortcut) return true;
     if (node.requiresCompletion && node.type === "unknown" && !isNodeChosen(node)) return false;
     return !unknownPathsEnabled || isNodeExplored(node) || isNodeChosen(node);
   }
 
   function isNodeVisibleOnMap(node) {
-    if (!unknownPathsEnabled) return true;
+    if (node.shortcut || !unknownPathsEnabled) return true;
     return isNodeActive(node) || isNodeChosen(node);
   }
 

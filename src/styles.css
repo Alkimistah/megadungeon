@@ -2029,10 +2029,6 @@ button.tactical-piece.is-dragging {
   stroke-dasharray: 6 6;
 }
 
-.link.is-shortcut.is-dimmed:not(.is-hidden-path) {
-  opacity: 0.42;
-}
-
 .node {
   cursor: pointer;
   opacity: 1;
@@ -2144,9 +2140,12 @@ button.tactical-piece.is-dragging {
   border-color: #e4e9bb;
 }
 
+.node.is-shortcut {
+  --column-color: #f4a65c;
+}
+
 .node.is-shortcut > circle {
   fill: #77301f;
-  stroke: #f4a65c;
 }
 
 .shortcut-node-letter {

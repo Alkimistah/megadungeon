@@ -25,9 +25,8 @@ const ENVIRONMENT_ICON = assetUrl("/assets/icons/earth-arrow-left.svg");
 const TACTICAL_MAP_ICON = assetUrl("/assets/icons/game-icons--treasure-map.svg");
 const xpNumberFormat = new Intl.NumberFormat("pt-BR");
 
-function createShortcutNotice(node, chosen) {
+function createShortcutNotice(node, chosen, floor) {
   const { index, count, mapFloor } = node.shortcut;
-  const floor = Number(node.encounterSeed.split(":")[0]);
   const notice = document.createElement("div");
   notice.className = "node-shortcut-notice";
   const title = document.createElement("p");
@@ -293,7 +292,8 @@ function formatForestChallengePart(label, challengeRating) {
 }
 
 function setNodeDialogMeta(element, checkText, explorationText, challenge, parts) {
-  const exploration = `<strong>Teste de descoberta:</strong> ${checkText} | <strong>Exploração:</strong> ${explorationText}`;
+  const check = checkText ? `<strong>Teste de descoberta:</strong> ${checkText} | ` : "";
+  const exploration = `${check}<strong>Exploração:</strong> ${explorationText}`;
   if (parts) {
     const challengeParts = [formatForestChallengePart("Ambiente", parts.environment)];
     if (parts.creatures) challengeParts.push(formatForestChallengePart("Criaturas", parts.creatures));
@@ -1327,7 +1327,7 @@ export function createNodeDialogController({
     currentNode = node;
     titleElement.textContent = `Encontro ${node.level}`;
     typeElement.textContent = content.label;
-    setNodeDialogMeta(metaElement, checkText, explorationText, challenge, challengeParts);
+    setNodeDialogMeta(metaElement, node.shortcut ? null : checkText, explorationText, challenge, challengeParts);
     contentElement.innerHTML = "";
     const progress = getNodeProgressPresentation(node, nodeView);
     const progressNotice = document.createElement("p");
@@ -1336,7 +1336,11 @@ export function createNodeDialogController({
     progressNotice.setAttribute("role", "status");
     progressNotice.textContent = progress.label;
     contentElement.appendChild(progressNotice);
-    if (node.shortcut) contentElement.appendChild(createShortcutNotice(node, nodeView.chosen));
+    if (node.shortcut) {
+      // Salvamentos feitos antes de shortcut.floor ainda têm o mapa do próprio andar na entrada.
+      const floor = node.shortcut.floor ?? state.getLevels()[0].find(node => node.shortcut?.index === 1).shortcut.mapFloor;
+      contentElement.appendChild(createShortcutNotice(node, nodeView.chosen, floor));
+    }
     contentElement.appendChild(createModalActions(node, content));
     const missionNotice = createNodeMissionNotice(node, onOpenMission, state);
     if (missionNotice) contentElement.appendChild(missionNotice);

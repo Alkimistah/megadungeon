@@ -467,3 +467,39 @@ for (const [floor, completedCount] of [[15, 1], [18, 2]]) {
     }
   });
 }
+
+test("unknown paths keep the entire shortcut revealed without opening locked nodes", () => {
+  const levels = generateForestFloor(15, "shortcut-unknown-paths");
+  const state = createExplorationState();
+  state.setLevels(levels);
+  state.setUnknownPathsEnabled(true);
+  const [entrance, next] = levels.flat().filter(isShortcutNode);
+  const regular = levels[0].find(node => !isShortcutNode(node));
+  const laterRegular = levels[1].find(node => !isShortcutNode(node));
+
+  assert.equal(state.getNodeViewState(regular).revealed, false);
+  assert.equal(state.getNodeViewState(regular).visible, true);
+  assert.equal(state.getNodeViewState(laterRegular).visible, false);
+  for (const node of [entrance, next]) {
+    const view = state.getNodeViewState(node);
+    assert.equal(view.revealed, true);
+    assert.equal(view.visible, true);
+  }
+  assert.equal(state.canOpenNode(entrance), true);
+  assert.equal(state.canOpenNode(next), false);
+  assert.ok(state.chooseRoute(regular));
+  const lockedEntrance = state.getNodeViewState(entrance);
+  assert.equal(lockedEntrance.revealed, true);
+  assert.equal(lockedEntrance.visible, true);
+  assert.equal(lockedEntrance.canOpen, false);
+});
+
+test("every shortcut node records the current floor independently of the fixed map floor", () => {
+  for (const floor of floors) {
+    const nodes = generateForestFloor(floor, `shortcut-floor-metadata:${floor}`).flat().filter(isShortcutNode);
+    assert.equal(nodes.length, FOREST_SHORTCUT_ENCOUNTERS[floor]);
+    for (const node of nodes) {
+      assert.equal(node.shortcut.floor, floor);
+    }
+  }
+});

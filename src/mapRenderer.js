@@ -242,7 +242,7 @@ export function createMapRenderer({ svg, onNodeOpen, hiddenNodeIcon = assetUrl("
 
       path.classList.toggle("is-route", linkState.route);
       path.classList.toggle("is-dimmed", linkState.dimmed);
-      path.classList.toggle("is-hidden-path", linkState.hidden);
+      path.classList.toggle("is-hidden-path", linkState.hidden && !source.shortcut);
     });
   }
 

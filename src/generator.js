@@ -598,7 +598,7 @@ function addForestShortcut(levels, { floor, profile, mapSeed, version }) {
     environment.terrain.features = environment.terrain.features.filter(feature => feature.id !== "submersion");
     const node = {
       id: nodeId++, encounterSeed: `${floor}:S${index}`, generationVersion: version,
-      shortcut: { index, count, mapFloor, ...(index === count ? { exit: true } : {}) },
+      shortcut: { index, count, floor, mapFloor, ...(index === count ? { exit: true } : {}) },
       type: "elite", contentType: "elite", label: "Atalho", short: "A", level: index, column: GRID_WIDTH,
       x: 0, y: 0, links: [], investigationMinutes: 60, skill: null, dc: null, requiresCompletion: true,
       environment, tacticalLayout: structuredClone(tacticalLayout), resolvedEncounter: null
