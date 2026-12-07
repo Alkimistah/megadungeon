@@ -26,6 +26,7 @@
     "test:floors-1-10": "node scripts/validateFloors1to10.mjs",
     "test:missions": "node scripts/sampleMissionGeneration.mjs",
     "test:floors-11-20": "node scripts/validateForestMvp.test.mjs",
+    "test:forest-shortcut": "node --test scripts/forestShortcut.test.mjs",
     "test:sw": "node --test scripts/swPrecache.test.mjs",
     "test:ranges": "node --test scripts/floorRanges.test.mjs",
     "test:planes": "node --test scripts/planesState.test.mjs scripts/fireMaps.test.mjs scripts/fireCreatures.test.mjs scripts/planesGolden.test.mjs scripts/waterPlane.test.mjs scripts/waterCreatures.test.mjs scripts/waterMaps.test.mjs scripts/waterExpedition.test.mjs scripts/planesDoors.test.mjs",
