@@ -899,11 +899,11 @@ function rememberRenderedMap() {
   };
 }
 
-function drawGeneratedLevels(levels, startSession, { resetTime = false } = {}) {
+function drawGeneratedLevels(levels, startSession, { resetTime = false, clearMarks = false } = {}) {
   elements.svg.hidden = false;
   elements.extendedExploration.hidden = true;
   rememberRenderedMap();
-  state.setLevels(levels, { resetTime });
+  state.setLevels(levels, { resetTime, clearMarks });
   mapRenderer.drawMap(levels, activeFloorRange.theme.columnColors);
   refreshExplorationDisplay({ startSession });
   updateInfo(levels);
@@ -1371,7 +1371,8 @@ function generateMap({ reuseSeed = false, startSession = true } = {}) {
   );
 
   materializeActiveMissions({ floor: Number(elements.floorInput.value), levels });
-  drawGeneratedLevels(levels, startSession);
+  // Marcas das cenas de travessia só valem dentro da expedição da floresta.
+  drawGeneratedLevels(levels, startSession, { clearMarks: true });
 }
 
 function setupInstallButton() {

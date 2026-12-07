@@ -3874,6 +3874,12 @@ button.mission-reward-summary:focus-visible {
   margin-top: 4px;
 }
 
+/* Alvo de toque confortável no tablet: o desfecho não tem volta. */
+.crossing-scene-actions .extended-action {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
 .crossing-outcome-result {
   padding-top: 6px;
   border-top: 1px solid color-mix(in srgb, var(--border) 60%, white 40%);

@@ -106,7 +106,7 @@ function eliteChallenge(floor) {
   return profile.challengeRules.floorBands.find(band => band.floors.includes(floor)).byType.elite;
 }
 
-test("generation 9 adds only the expected chain of elite nodes on each shortcut floor", () => {
+test("generation 9+ adds only the expected chain of elite nodes on each shortcut floor", () => {
   assert.equal(isShortcutNode(null), false);
   const expedition = prepareForestExpedition({ seed: "shortcut-shape", profile, missions: [] });
   assert.equal(expedition.generationVersion, 10);
@@ -361,7 +361,7 @@ test("ranged weight increases ranged auxiliaries across different challenge rati
   assert.ok(preferred > standard, `Share of ranged auxiliaries with and without preference: ${preferred} vs ${standard}`);
 });
 
-test("generation 9 builds the expected shortcut count over sixty seeds per floor", () => {
+test("generation 9+ builds the expected shortcut count over sixty seeds per floor", () => {
   for (const floor of floors) {
     for (let index = 0; index < 60; index++) {
       const mapSeed = `shortcut-review-sweep:${floor}:${index}`;

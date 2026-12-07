@@ -121,6 +121,9 @@ try {
   assert.ok(sceneText.includes(`CD: ${crossingNode.scene.test.dc}`));
   assert.ok(sceneText.includes(`ND: ${crossingNode.scene.test.nd}`));
   assert.equal(await dialog.locator(".complete-choice").count(), 0);
+  for (const box of await dialog.locator(".crossing-scene-actions button").evaluateAll(buttons => buttons.map(b => b.getBoundingClientRect().height))) {
+    assert.ok(box >= 44, `botão de desfecho com ${box}px (mínimo 44)`);
+  }
 
   await dialog.screenshot({ path: `${QA_DIR}/cena-antes.png` });
 
@@ -143,7 +146,7 @@ try {
   const marksText = (await dialog.locator(".pending-marks-notice").innerText()).replace(/\s+/g, " ");
   assert.ok(marksText.includes(crossingNode.scene.title));
   assert.ok(marksText.includes(crossingNode.scene.condition));
-  assert.ok(marksText.includes("no próximo encontro"));
+  assert.ok(marksText.includes("próximo encontro") && !marksText.includes("(no próximo encontro)"));
 
   await dialog.screenshot({ path: `${QA_DIR}/marcas-no-encontro.png` });
 

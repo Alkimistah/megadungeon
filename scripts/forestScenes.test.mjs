@@ -495,3 +495,53 @@ test("getRecordedExplorationMinutes soma 90 min para uma falha comum e uma falha
 
   assert.equal(minutes, 90);
 });
+
+test("marca nextEncounter some ao concluir armadilha, chefe ou emboscada de descanso falso", () => {
+  const cases = [
+    makeNode({ id: "L2-T", level: 2, type: "trap" }),
+    makeNode({ id: "L2-B", level: 2, type: "boss" }),
+    makeNode({ id: "L2-F", level: 2, type: "unknown", contentType: "scene", resolvedEncounter: { items: [{ id: "x" }] } })
+  ];
+  for (const combat of cases) {
+    const start = makeCrossingNode({ id: "L1-N1", level: 1, links: [combat] });
+    const state = createExplorationState();
+    state.setLevels([[start], [combat]], { resetTime: true });
+    state.chooseRoute(start);
+    state.recordSceneOutcome(start, "failure");
+    assert.equal(state.getPendingMarks().length, 1, combat.id);
+    state.chooseRoute(combat);
+    state.completeNode(combat);
+    assert.equal(state.getPendingMarks().length, 0, combat.id);
+  }
+});
+
+test("export, troca de andar e import mantêm a marca pendente", () => {
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1 });
+  const state = createExplorationState();
+  state.setLevels([[n1]], { resetTime: true });
+  state.chooseRoute(n1);
+  state.recordSceneOutcome(n1, "failure");
+
+  const nextFloor = makeNode({ id: "L1-N1", level: 1, type: "normal" });
+  state.setLevels([[nextFloor]]);
+  const saved = JSON.parse(JSON.stringify(state.exportSessionState()));
+
+  const restored = createExplorationState();
+  restored.setLevels([[nextFloor]], { resetTime: true });
+  restored.importSessionState(saved);
+  assert.equal(restored.getPendingMarks().length, 1);
+  assert.equal(restored.getPendingMarks()[0].duration, "nextEncounter");
+});
+
+test("setLevels com clearMarks apaga só as marcas e mantém os relógios", () => {
+  const n1 = makeCrossingNode({ id: "L1-N1", level: 1 });
+  const state = createExplorationState();
+  state.setLevels([[n1]], { resetTime: true });
+  state.chooseRoute(n1);
+  state.recordSceneOutcome(n1, "failure");
+  const total = state.getExplorationTime().totalElapsedMinutes;
+
+  state.setLevels([[makeNode({ id: "L1-N1", level: 1 })]], { clearMarks: true });
+  assert.deepEqual(state.getPendingMarks(), []);
+  assert.equal(state.getExplorationTime().totalElapsedMinutes, total);
+});

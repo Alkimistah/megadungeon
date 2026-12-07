@@ -355,7 +355,11 @@ function createPendingMarksNotice(marks) {
     title.textContent = `${mark.sceneTitle}: `;
     const details = document.createElement("span");
     const lossSuffix = mark.loss ? ` Perda já aplicada: ${mark.loss}.` : "";
-    details.textContent = `${mark.condition} (${durationLabel}).${lossSuffix}`;
+    // Só repete a duração quando a condição ainda não a diz.
+    const saysDuration = /próximo encontro|descans/i.test(mark.condition);
+    details.textContent = saysDuration
+      ? `${mark.condition}.${lossSuffix}`
+      : `${mark.condition} (${durationLabel}).${lossSuffix}`;
     item.append(title, details);
     list.appendChild(item);
   }
@@ -364,7 +368,7 @@ function createPendingMarksNotice(marks) {
   return section;
 }
 
-function createCrossingScene(node, outcome, onRecordOutcome) {
+function createCrossingScene(node, outcome, onRecordOutcome, completed = false) {
   const { scene } = node;
   const section = document.createElement("section");
   section.className = "outdoor-scene crossing-scene mission-run-guidance";
@@ -406,13 +410,13 @@ function createCrossingScene(node, outcome, onRecordOutcome) {
     const result = createDetailLine("Resultado", SCENE_OUTCOME_LABELS[outcome]);
     result.classList.add("crossing-outcome-result");
     section.appendChild(result);
-  } else {
+  } else if (!completed) {
     const actions = document.createElement("div");
     actions.className = "crossing-scene-actions";
     for (const [key, label] of Object.entries(SCENE_OUTCOME_LABELS)) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = key === "failure5" ? "extended-action is-compact is-danger" : "extended-action is-compact";
+      button.className = key === "failure5" ? "extended-action is-danger" : "extended-action";
       button.dataset.sceneOutcome = key;
       button.textContent = label;
       button.addEventListener("click", () => onRecordOutcome(node, key));
@@ -1453,7 +1457,7 @@ export function createNodeDialogController({
     } else if (node.scene && nodeView.chosen) {
       if (node.scene.kind === "crossing" && node.scene.test) {
         contentElement.appendChild(
-          createCrossingScene(node, state.getSceneOutcome?.(node) ?? null, onRecordSceneOutcome)
+          createCrossingScene(node, state.getSceneOutcome?.(node) ?? null, onRecordSceneOutcome, state.isNodeCompleted(node))
         );
       } else {
         contentElement.appendChild(createOutdoorScene(node));

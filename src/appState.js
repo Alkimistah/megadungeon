@@ -53,7 +53,7 @@ export function createExplorationState() {
   let totalElapsedPartial = false;
   let unknownPathsEnabled = false;
 
-  function setLevels(nextLevels, { resetTime = false } = {}) {
+  function setLevels(nextLevels, { resetTime = false, clearMarks = false } = {}) {
     levels = nextLevels;
     chosenNodeIds = new Set();
     chosenNodeByLevel = new Map();
@@ -69,6 +69,7 @@ export function createExplorationState() {
       totalElapsedPartial = false;
       pendingMarks = [];
     }
+    if (clearMarks) pendingMarks = [];
   }
 
 
