@@ -362,3 +362,18 @@ test("tema da água leva chão e sentido da corrente, e só combinações conhec
   await rejects(data => { data.ground = "neve"; });
   await rejects(data => { data.theme = "toString"; });
 });
+
+test("tema da terra leva o chão, e o que é só do mestre não vai para os jogadores", async () => {
+  const scene = {
+    width: 2, height: 1, terrain: ["loose-earth", "rubble"], pieces: [],
+    features: [{ type: "quicksand", indices: [0] }, { type: "concealment", indices: [1] }]
+  };
+  const terrain = { name: "Caverna", effect: "", features: [{ name: "Areia movediça (fenômeno)", effect: "x", hidden: true }, { name: "Terra solta", effect: "y" }] };
+  const earth = toPlayerScene({ theme: "terra", ground: "lama", scene, terrain }, []);
+  assert.deepEqual([earth.theme, earth.ground], ["terra", "lama"]);
+  assert.deepEqual(earth.features, [{ type: "concealment", indices: [1] }]);
+  assert.deepEqual(earth.info.features, [{ name: "Terra solta", effect: "y" }]);
+  assert.deepEqual(await unpackPlayerScene(await packPlayerScene(earth)), earth);
+  await rejects(data => { data.theme = "terra"; data.ground = "neve"; });
+  await rejects(data => { data.theme = "terra"; data.flow = "up"; });
+});

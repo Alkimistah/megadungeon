@@ -1,7 +1,7 @@
 import { CHARACTER_IDS } from "./planes/planesContent.js";
 import { isEnemyArt } from "./tacticalEnemyArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
-import { TACTICAL_FEATURE_LABELS, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
+import { TACTICAL_FEATURE_LABELS, TACTICAL_HIDDEN_FEATURES, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
 import { isValidTacticalTheme, readTacticalTheme } from "./tacticalThemes.js";
 
 const ERR_OLD_BROWSER = "Este navegador é antigo demais para abrir o mapa. Use um navegador atualizado.";
@@ -89,7 +89,7 @@ export function toPlayerScene(tacticalMap, pieces) {
       };
     });
 
-  const features = (scene.features ?? []).map((feature) => ({
+  const features = (scene.features ?? []).filter((feature) => !TACTICAL_HIDDEN_FEATURES.has(feature.type)).map((feature) => ({
     type: feature.type,
     indices: [...(feature.indices ?? [])]
   }));
@@ -111,7 +111,7 @@ export function toPlayerScene(tacticalMap, pieces) {
         name: tacticalMap.terrain.name,
         ...(isMission ? {} : { effect: tacticalMap.terrain.effect ?? "" }),
         features: (tacticalMap.terrain.features ?? [])
-          .filter((feature) => feature && (!isMission || feature.name !== "Riscos"))
+          .filter((feature) => feature && !feature.hidden && (!isMission || feature.name !== "Riscos"))
           .map((feature) => ({ name: feature.name, effect: feature.effect ?? "" }))
       }
     : null;

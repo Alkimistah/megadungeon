@@ -39,7 +39,9 @@ export const TACTICAL_TERRAIN_LABELS = {
   pebbles: "Seixos",
   dunes: "Dunas",
   "gentle-slope": "Inclinação suave",
-  "steep-slope": "Inclinação íngreme"
+  "steep-slope": "Inclinação íngreme",
+  "loose-earth": "Terra solta",
+  rubble: "Escombros"
 };
 
 export const TACTICAL_FEATURE_LABELS = {
@@ -47,6 +49,7 @@ export const TACTICAL_FEATURE_LABELS = {
   web: "Teia/casulo",
   wind: "Vento forte",
   "air-bubble": "Bolha de ar",
+  quicksand: "Areia movediça",
   concealment: "Visibilidade reduzida",
   tree: TACTICAL_TERRAIN_LABELS.tree,
   obstacle: TACTICAL_TERRAIN_LABELS.obstacle,
@@ -71,6 +74,9 @@ export const TACTICAL_MARKER_GLYPHS = {
   hidden: "?",
   mechanism: "M"
 };
+
+// Só o mestre vê: não vão para a tela dos jogadores.
+export const TACTICAL_HIDDEN_FEATURES = new Set(["quicksand"]);
 
 export const TERRAIN_ITEM_TYPES = ["obstacle", "difficult", "tree", "foliage"];
 export const TERRAIN_BASE_TYPES = ["advantage", "slope", "gentle-slope", "steep-slope"];

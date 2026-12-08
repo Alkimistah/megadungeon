@@ -1,0 +1,166 @@
+/* Plano da Terra (andares 31–50): cores e desenhos do mapa tático. Prévia aprovada pelo PO em 07/12/2026. */
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-floor,
+[data-map-theme="terra"] .tactical-swatch.is-floor,
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-door.is-auto {
+  background: radial-gradient(circle at 28% 34%,var(--g1) 0 7%,transparent 8%),radial-gradient(circle at 70% 68%,var(--g2) 0 8%,transparent 9%),var(--g);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-difficult,
+[data-map-theme="terra"] .tactical-swatch.is-difficult {
+  background: radial-gradient(circle at 25% 30%,var(--d) 0 13%,transparent 14%),radial-gradient(circle at 68% 26%,var(--d2) 0 12%,transparent 13%),radial-gradient(circle at 45% 70%,var(--d) 0 15%,transparent 16%),radial-gradient(circle at 80% 72%,var(--d2) 0 10%,transparent 11%),var(--dg,var(--g));
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-obstacle,
+[data-map-theme="terra"] .tactical-swatch.is-obstacle {
+  background: linear-gradient(135deg,var(--o1) 0 46%,var(--o) 47%);
+  box-shadow: inset 0 0 0 2px var(--oe);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.has-item.item-obstacle::before {
+  background: linear-gradient(135deg,var(--o1) 0 46%,var(--o) 47%);
+  box-shadow: inset 0 0 0 2px var(--oe);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-wall,
+[data-map-theme="terra"] .tactical-swatch.is-wall {
+  background: linear-gradient(var(--k1),var(--k1)) 0 50%/100% 2px no-repeat,linear-gradient(var(--k1),var(--k1)) 50% 0/2px 50% no-repeat,linear-gradient(var(--k1),var(--k1)) 0 100%/2px 50% no-repeat,var(--k);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-cliff,
+[data-map-theme="terra"] .tactical-swatch.is-cliff {
+  background: repeating-linear-gradient(100deg,transparent 0 9px,var(--k1) 9px 12px),var(--k);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-top {
+  --e-top: linear-gradient(to bottom,var(--g1) 0 10%,transparent 10%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-bottom {
+  --e-bottom: linear-gradient(to top,var(--k1) 0 14%,transparent 14%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-left {
+  --e-left: linear-gradient(to right,var(--g1) 0 6%,transparent 6%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-cliff.edge-right {
+  --e-right: linear-gradient(to left,var(--k1) 0 8%,transparent 8%);
+}
+
+/* alto e degraus */
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-advantage {
+  background: linear-gradient(135deg,#8fa9b366 0 30%,transparent 31%),var(--up);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-bottom {
+  --e-bottom: linear-gradient(to top,#16262d 0 8%,var(--up2) 8% 26%,transparent 26%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-top {
+  --e-top: linear-gradient(to bottom,var(--up1) 0 10%,transparent 10%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-left {
+  --e-left: linear-gradient(to right,var(--up1) 0 9%,transparent 9%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-right {
+  --e-right: linear-gradient(to left,var(--up2) 0 10%,transparent 10%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-slope {
+  background: repeating-linear-gradient(to right,transparent 0 25%,#263941 25% 33.3%),#66808b;
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-top) {
+  --e-top: linear-gradient(to bottom,#1d2d34 0 8%,transparent 8%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-bottom) {
+  --e-bottom: linear-gradient(to top,#1d2d34 0 8%,transparent 8%);
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-left) {
+  --e-left: none;
+}
+
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-auto.is-slope:is(.edge-right) {
+  --e-right: none;
+}
+
+[data-map-theme="terra"] .tactical-swatch.is-advantage {
+  background: var(--up);
+  border-color: var(--up1);
+}
+
+[data-map-theme="terra"] .tactical-swatch.is-slope {
+  background: repeating-linear-gradient(to right,#66808b 0 3px,#263941 3px 5px);
+}
+
+[data-map-theme="terra"] .tactical-piece.is-enemy,
+[data-map-theme="terra"] .tactical-piece.is-enemy .tactical-piece-disc,
+[data-map-theme="terra"] .tactical-piece .tactical-piece-disc.is-enemy,
+[data-map-theme="terra"] .tactical-piece-disc.is-enemy:not(.tactical-swatch) {
+  font-size: min(30px,calc(46cqw/var(--tactical-width)*var(--piece-width,1)));
+}
+
+/* Plano da Terra: pedra cinza-quente, terra solta marrom, ocre nos destaques. */
+[data-map-theme="terra"] {
+  --page: #15110c; --header: #2c2216; --header-border: #9a7a45; --surface: #1d1811; --surface-alt: #2a2218; --panel: #15110c;
+  --border: #9a7a45; --border-soft: #4e3f2a; --action: #8a6326; --action-hover: #a3772f;
+  --g: #6d6760; --g1: #7f7972; --g2: #5b5650; --o: #3d3832; --o1: #5c554d; --oe: #1a1612;
+  --d: #a39b8f; --d2: #3c3731; --k: #2b2621; --k1: #15120f; --up: #8c857b; --up1: #c2b9aa; --up2: #3d3731;
+}
+[data-map-theme="terra"][data-map-ground="floresta"] { --o: #5b5348; --o1: #8a8072; --oe: #2a251f; }
+[data-map-theme="terra"][data-map-ground="lama"], [data-map-theme="terra"][data-map-ground="mina"] { --g: #5f5952; --g1: #6e6861; --g2: #4f4a44; }
+/* terra solta: marrom com torrões, para separar bem da rocha */
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-loose-earth,
+[data-map-theme="terra"] .tactical-swatch.is-loose-earth {
+  background: radial-gradient(circle at 25% 30%,#a5754a 0 9%,transparent 10%),radial-gradient(circle at 70% 62%,#5a3a22 0 10%,transparent 11%),radial-gradient(circle at 40% 80%,#a5754a 0 7%,transparent 8%),#7d5434;
+}
+/* escombros do desabamento */
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-rubble,
+[data-map-theme="terra"] .tactical-swatch.is-rubble {
+  background: linear-gradient(135deg,#9b9286 0 30%,transparent 31%) 10% 15%/45% 45% no-repeat,linear-gradient(135deg,#8a8175 0 30%,transparent 31%) 85% 75%/50% 50% no-repeat,linear-gradient(135deg,#a79e91 0 30%,transparent 31%) 20% 90%/35% 35% no-repeat,#4b453e;
+  box-shadow: inset 0 0 0 1px #2a251f;
+}
+/* lama funda */
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-swamp,
+[data-map-theme="terra"] .tactical-swatch.is-swamp {
+  background: radial-gradient(ellipse 30% 14% at 35% 40%,#6b5233 0 98%,transparent),radial-gradient(ellipse 24% 12% at 70% 72%,#6b5233 0 98%,transparent),#3e2c1b;
+}
+/* fenda sem fundo */
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-abyss,
+[data-map-theme="terra"] .tactical-swatch.is-abyss { background: radial-gradient(circle,#050403 0 40%,#120e0a 100%); }
+/* ponte de pedra */
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-bridge,
+[data-map-theme="terra"] .tactical-swatch.is-bridge {
+  background: linear-gradient(#3d3832,#3d3832) 0 0/100% 8% no-repeat,linear-gradient(#3d3832,#3d3832) 0 100%/100% 8% no-repeat,#8a8377;
+}
+/* farpas de cristal */
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-crystal-shards,
+[data-map-theme="terra"] .tactical-swatch.is-crystal-shards {
+  background: linear-gradient(60deg,transparent 42%,#d9c6f2 42% 50%,transparent 50%) 20% 30%/40% 50% no-repeat,linear-gradient(-60deg,transparent 42%,#b79be0 42% 50%,transparent 50%) 80% 70%/40% 50% no-repeat,var(--g);
+}
+/* pilares de cristal */
+[data-map-theme="terra"][data-map-ground="cristais"] :is(.tactical-cell.tactical-sprite.is-obstacle,.tactical-swatch.is-obstacle) {
+  background: linear-gradient(135deg,#e6d8fb 0 22%,#a688d6 23% 55%,#6d4fa0 56%); box-shadow: inset 0 0 0 2px #2e1f47;
+}
+/* árvores de pedra */
+[data-map-theme="terra"][data-map-ground="floresta"] :is(.tactical-cell.tactical-sprite.is-obstacle,.tactical-swatch.is-obstacle) {
+  background: radial-gradient(circle,#9a9083 0 30%,#6d6559 31% 58%,transparent 60%),#7d5434; box-shadow: none;
+}
+/* encosta íngreme dos terraços */
+[data-map-theme="terra"] .tactical-cell.tactical-sprite.is-steep-slope,
+[data-map-theme="terra"] .tactical-swatch.is-steep-slope {
+  background: repeating-linear-gradient(to bottom,transparent 0 22%,#2b2621 22% 34%),#6d665d;
+}
+/* areia movediça escondida: só o mestre vê */
+[data-map-theme="terra"] .tactical-feature-sprite.is-quicksand,
+[data-map-theme="terra"] .tactical-swatch.is-quicksand {
+  opacity: 1 !important; inset: 0 !important; width: auto; height: auto;
+  background: repeating-radial-gradient(circle at 50% 50%,#d9b46a55 0 12%,transparent 12% 24%),#c79a4a44 !important;
+  outline: 2px dashed #f0c46a; outline-offset: -3px;
+}

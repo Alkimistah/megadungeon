@@ -79,12 +79,15 @@ export function createPlaneMaps({
   crossingTerrain,
   crossingFeature,
   hasFlow = false,
-  cloud
+  cloud,
+  addCrossing = null,
+  addHazard = null,
+  noStartTiles = []
 }) {
   const placeNames = Object.freeze(Object.keys(places));
   const bossFloors = Object.freeze(Object.keys(bosses).map(Number));
 
-  const blockedStarts = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", "deep-water", shallowTile]);
+  const blockedStarts = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", "deep-water", shallowTile, ...noStartTiles]);
   const canStartOn = tile => tile != null && !blockedStarts.has(tile);
   const canUnitStartOn = (tile, unit) => canStartOn(tile) || (tile === "deep-water" && canSwim(unit));
 
@@ -112,10 +115,12 @@ export function createPlaneMaps({
     place.features.unshift(crossingFeature({ flipV }));
   }
 
-  function getPlace(name, { flipH = false, flipV = false, swap = false, river = null } = {}) {
+  function getPlace(name, { flipH = false, flipV = false, swap = false, river = null, hazard = null } = {}) {
     const place = places[name]();
     if (swap) Object.assign(place, swaps[name]);
-    if (river) addRiver(place, crossings[name], river, flipV);
+    if (river && addCrossing) addCrossing(place, crossings[name]);
+    else if (river) addRiver(place, crossings[name], river, flipV);
+    if (hazard && addHazard) addHazard(place, hazard);
 
     const { w, h } = place;
     const at = (x, y) => [flipH ? w - 1 - x : x, flipV ? h - 1 - y : y];
@@ -137,8 +142,10 @@ export function createPlaneMaps({
 
   function getLayout(key, options) {
     let layout;
-    if (Object.hasOwn(bosses, key)) layout = bosses[key]();
-    else if (Object.hasOwn(places, key)) layout = getPlace(key, options);
+    if (Object.hasOwn(bosses, key)) {
+      layout = bosses[key]();
+      if (options?.hazard && addHazard) addHazard(layout, options.hazard);
+    } else if (Object.hasOwn(places, key)) layout = getPlace(key, options);
     else return null;
 
     const { w, h, t, shallow = [], smoke, party, area = null, boss = null, guards = [], ground, flow, name, effect, features } = layout;
@@ -148,7 +155,7 @@ export function createPlaneMaps({
     return {
       width: w, height: h, terrain, terrainBase, smoke: [...new Set(smoke)].sort((a, b) => a - b),
       party, area, boss, guards, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),
-      name, effect, features: features.map(([name, effect]) => ({ name, effect }))
+      name, effect, features: features.map(([name, effect, hidden]) => ({ name, effect, ...(hidden ? { hidden: true } : {}) }))
     };
   }
 
@@ -278,19 +285,21 @@ export function createPlaneMaps({
     return { flipH: rng() < 0.5, flipV: rng() < 0.5, swap: rng() < 0.5 };
   }
 
-  function createTacticalMap(event, { seed, river = false } = {}) {
+  function createTacticalMap(event, { seed, river = false, hazard = false } = {}) {
     const encounter = event.node?.resolvedEncounter;
     if (!encounter) return null;
 
     const isBoss = event.kind === "boss";
+    const hazardRng = hazard && addHazard ? createRng(`${seed}:${event.id}:perigo`) : null;
     let layout;
     if (isBoss) {
       const match = /^floor-(\d+)-boss$/.exec(event.id);
-      if (match) layout = getLayout(Number(match[1]));
+      if (match) layout = getLayout(Number(match[1]), { hazard: hazardRng });
     } else if (event.kind === "combat" && Object.hasOwn(places, event.title)) {
       layout = getLayout(event.title, {
         ...getVariation(seed, event.id),
-        river: river ? createRng(`${seed}:${event.id}:rio`) : null
+        river: river ? createRng(`${seed}:${event.id}:rio`) : null,
+        hazard: hazardRng
       });
     }
     if (!layout) return null;
