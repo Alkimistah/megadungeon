@@ -40,7 +40,7 @@ export const PLANE_DOORS = [
       title: "A pedra devolve",
       text: "Quem for petrificado volta ao normal no fim do dia."
     },
-    playable: false,
+    playable: true,
     region: [522, 760]
   },
   {

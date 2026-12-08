@@ -31,7 +31,7 @@ Arquivos:
 - `trap.svg` (nome local; game-icons `wolf-trap`)
 - `treasure.svg` (nome local; game-icons `locked-chest`)
 - `unknown.svg` (nome local; game-icons `perspective-dice-six-faces-random`)
-- `medieval-gate`, `breaking-chain`, `anvil`, `furnace`, `snowflake-1`, `drama-masks`, `vortex`, `heavy-lightning` e `triquetra` (emblemas de chefes em `src/tacticalEnemyArt.js`)
+- `medieval-gate`, `breaking-chain`, `anvil`, `furnace`, `snowflake-1`, `drama-masks`, `vortex`, `heavy-lightning`, `triquetra`, `crystal-eye`, `gemini`, `obelisk` e `earth-crack` (emblemas de chefes em `src/tacticalEnemyArt.js`)
 
 Para conferir o autor de cada ícone, consulte a página do ícone em game-icons.net.
 

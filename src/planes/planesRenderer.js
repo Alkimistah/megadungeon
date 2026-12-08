@@ -751,7 +751,8 @@ export function createPlanesRenderer({
     const plane = getPlane(snapshot.planeId);
 
     const hasGuards = ev.id === "floor-50-boss" && ev.bossPressure === 4;
-    const mapKey = `planes:${ev.node.id}${ev.river ? ":rio" : ""}${hasGuards ? ":guardas" : ""}`;
+    const hazard = Boolean(plane.mapHazard) && ev.combatPhenomena.includes(plane.mapHazard);
+    const mapKey = `planes:${ev.node.id}${ev.river ? ":rio" : ""}${hazard ? ":perigo" : ""}${hasGuards ? ":guardas" : ""}`;
     tacticalEncounterSession.activate(mapKey);
     tacticalEncounterSession.setParty(ev.sent);
 
@@ -894,7 +895,7 @@ export function createPlanesRenderer({
       mapBtn.append(mapIcon, mapSpan);
       mapBtn.addEventListener("click", () => {
         tacticalEncounterSession.setParty(ev.sent);
-        const map = MAP_BUILDERS[snapshot.planeId]?.(ev, { seed: snapshot.seed, river: ev.river })
+        const map = MAP_BUILDERS[snapshot.planeId]?.(ev, { seed: snapshot.seed, river: ev.river, hazard })
           ?? createNodeTacticalMap(ev.node);
         openTacticalMapFullscreen(map, {
           state: tacticalEncounterSession.openMap(mapKey, map)
