@@ -130,3 +130,11 @@ Soluções possíveis, a aplicar só depois de medir o impacto no tablet:
 - carregar sob demanda, com `import()`, os perfis das faixas que não estão em uso, as missões e partes dos mapas táticos;
 - separar módulos estáveis com `build.rollupOptions.output.manualChunks`;
 - inspecionar a composição do bundle com um visualizador antes de escolher os pontos de divisão.
+
+## Tormenta20 e direitos
+
+Tormenta20 é um jogo da [Jambô Editora](https://jamboeditora.com.br). O Mega Dungeon é um projeto de fã, sem vínculo oficial com a Jambô nem aprovação dela.
+
+As regras, fichas de criaturas, tabelas, nomes e textos de Tormenta20, inclusive os do *Livro Básico* e de *Ameaças de Arton*, pertencem à Jambô Editora e aos seus autores. Eles aparecem aqui só para uso na mesa, e quem for usar o app precisa dos livros.
+
+O código do projeto não tem licença de uso: todos os direitos são reservados ao autor. Os ícones de terceiros seguem as próprias licenças, listadas em [`CREDITOS.md`](CREDITOS.md).
