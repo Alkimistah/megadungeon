@@ -22,7 +22,7 @@ export function normalizeName(name) {
   return String(name ?? "").trim().replace(/\s+/g, " ");
 }
 
-function nameKey(name) {
+export function nameKey(name) {
   return normalizeName(name).toLocaleLowerCase("pt-BR");
 }
 
@@ -95,7 +95,7 @@ function cleanResidentList(names) {
   return result;
 }
 
-function furnitureFitsRoom(furnDef, roomDef) {
+export function furnitureFitsRoom(furnDef, roomDef) {
   if (furnDef.exterior) return false;
   if (furnDef.rooms === "any") return true;
   if (furnDef.rooms === "common") {
