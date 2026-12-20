@@ -10,6 +10,7 @@
     "build:praxis-map": "node scripts/buildPraxisMap.mjs",
     "build:planes-images": "node scripts/buildPlanesImages.mjs",
     "test:praxis": "node --test scripts/praxisCity.test.mjs",
+    "test:houses": "node --test scripts/houseRules.test.mjs",
     "test:creature-defenses": "node --test scripts/creatureDefenses.test.mjs",
     "test:tactical-areas": "node --test scripts/tacticalAreas.test.mjs",
     "test:tactical-movement": "node --test scripts/tacticalMovement.test.mjs",
