@@ -1,10 +1,11 @@
 import "./houses.css";
 import { assetUrl } from "../assetUrl.js";
 import { DISTRICTS, FURNITURE, HOUSE_TYPES, PORTES, ROOMS } from "./houseData.js";
-import { roomBenefits, security } from "./houseRules.js";
-import { loadHouses, saveHouses } from "./houseStorage.js";
+import { freeSlots, maxGargoyles, roomBenefits, security, upgradeCost } from "./houseRules.js";
+import { EMPTY_COLLECTION, loadHouses, parseHousesFile, saveHouses, serializeHouses } from "./houseStorage.js";
 import { renderHouse } from "./houseView.js";
 import { renderNewHouse } from "./newHouseScreen.js";
+import { renderAction } from "./houseActions.js";
 
 const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
 const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
@@ -78,25 +79,42 @@ export async function openHousesDialog(dialog) {
   let mode = "view"; // "view" | "new"
   let saveError = false;
   let loadError = "";
+  let confirmReset = false;
+  let importError = "";
+  let pendingImport = null; // { houses }
+  let activeAction = null; // { kind, roomId?, resident? }
   const undoStack = [];
+
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = ".json,application/json";
+  fileInput.hidden = true;
+  fileInput.dataset.housesImportInput = "";
 
   function currentHouse() {
     return houses.find((h) => h.id === selectedHouseId) ?? houses[0] ?? null;
   }
 
-  async function commit(nextHouses, nextSelectedHouseId) {
-    if (undoStack.length >= MAX_UNDO) undoStack.shift();
-    undoStack.push({ houses, selectedHouseId });
+  function resolveNextSlot(prevHouse, nextHouse) {
+    if (!nextHouse) return 0;
+    if (prevHouse && prevHouse.id === nextHouse.id && nextHouse.rooms.length > prevHouse.rooms.length) {
+      const prevIds = new Set(prevHouse.rooms.map((r) => r.id));
+      const added = nextHouse.rooms.find((r) => !prevIds.has(r.id));
+      if (added) return added.id;
+    }
+    if (typeof selectedSlot === "string" && nextHouse.rooms.some((r) => r.id === selectedSlot)) {
+      return selectedSlot;
+    }
+    const maxSlots = PORTE_MAP.get(nextHouse.porte)?.slots ?? 0;
+    if (typeof selectedSlot === "number" && selectedSlot >= 0 && selectedSlot < maxSlots) {
+      return selectedSlot;
+    }
+    return nextHouse.rooms[0]?.id ?? 0;
+  }
 
-    houses = nextHouses;
-    selectedHouseId = nextSelectedHouseId;
-    const active = currentHouse();
-    selectedSlot = active?.rooms[0]?.id ?? 0;
-    mode = houses.length === 0 ? "new" : "view";
-    render();
-
+  async function persistHouses(nextHouses) {
     try {
-      await saveHouses({ version: 1, houses });
+      await saveHouses({ version: 1, houses: nextHouses });
       if (saveError) {
         saveError = false;
         render();
@@ -106,6 +124,81 @@ export async function openHousesDialog(dialog) {
       render();
     }
   }
+
+  async function commit(nextHouses, nextSelectedHouseId) {
+    const prevHouse = currentHouse();
+    if (undoStack.length >= MAX_UNDO) undoStack.shift();
+    undoStack.push({ houses, selectedHouseId });
+
+    houses = nextHouses;
+    selectedHouseId = nextSelectedHouseId;
+    const active = currentHouse();
+    selectedSlot = resolveNextSlot(prevHouse, active);
+    activeAction = null;
+    importError = "";
+    pendingImport = null;
+    mode = houses.length === 0 ? "new" : "view";
+    render();
+
+    await persistHouses(houses);
+  }
+
+  async function undo() {
+    if (undoStack.length === 0) return;
+    const prev = undoStack.pop();
+    houses = prev.houses;
+    selectedHouseId = prev.selectedHouseId;
+    const active = currentHouse();
+    selectedSlot = resolveNextSlot(null, active);
+    activeAction = null;
+    importError = "";
+    pendingImport = null;
+    mode = houses.length === 0 ? "new" : "view";
+    render();
+
+    await persistHouses(houses);
+  }
+
+  function exportHouses() {
+    const json = serializeHouses({ version: 1, houses });
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "casas-em-praxis.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseHousesFile(text);
+      importError = "";
+      if (loadError) {
+        loadError = "";
+        confirmReset = false;
+        houses = parsed.houses;
+        selectedHouseId = houses[0]?.id ?? null;
+        selectedSlot = houses[0]?.rooms[0]?.id ?? 0;
+        mode = houses.length === 0 ? "new" : "view";
+        render();
+        await persistHouses(houses);
+        return;
+      }
+      pendingImport = { houses: parsed.houses };
+      render();
+    } catch (error) {
+      importError = error?.message || "Não foi possível importar o arquivo.";
+      pendingImport = null;
+      render();
+    }
+  });
 
   function renderLoadError() {
     const header = el("header", "houses-header");
@@ -117,7 +210,59 @@ export async function openHousesDialog(dialog) {
     card.setAttribute("role", "alert");
     card.append(el("h3", "", "Não foi possível abrir as casas salvas"), el("p", "", loadError));
 
-    shell.replaceChildren(header, card);
+    if (importError) {
+      const errMsg = el("p", "houses-import-error", importError);
+      errMsg.setAttribute("role", "status");
+      card.append(errMsg);
+    }
+
+    if (confirmReset) {
+      card.append(el("p", "", "Isso apaga o dado corrompido deste aparelho. Deseja começar de novo?"));
+      const row = el("div", "houses-form-actions");
+      const cancelBtn = el("button", "houses-btn", "Cancelar");
+      cancelBtn.type = "button";
+      cancelBtn.addEventListener("click", () => {
+        confirmReset = false;
+        render();
+      });
+      const confirmBtn = el("button", "houses-btn is-primary", "Confirmar");
+      confirmBtn.type = "button";
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        cancelBtn.disabled = true;
+        loadError = "";
+        confirmReset = false;
+        houses = [];
+        selectedHouseId = null;
+        selectedSlot = 0;
+        mode = "new";
+        render();
+        await persistHouses(EMPTY_COLLECTION.houses);
+      });
+      row.append(cancelBtn, confirmBtn);
+      card.append(row);
+    } else {
+      const row = el("div", "houses-form-actions");
+      const importBtn = el("button", "houses-btn is-primary", "Importar casas");
+      importBtn.type = "button";
+      importBtn.addEventListener("click", () => fileInput.click());
+
+      const resetBtn = el("button", "houses-btn", "Começar de novo");
+      resetBtn.type = "button";
+      resetBtn.addEventListener("click", () => {
+        confirmReset = true;
+        render();
+      });
+      row.append(importBtn, resetBtn);
+      card.append(row);
+    }
+
+    shell.replaceChildren(header, card, fileInput);
+  }
+
+  function openAction(kind, extra = {}) {
+    activeAction = { kind, ...extra };
+    render();
   }
 
   function renderRoomCard(house) {
@@ -165,6 +310,28 @@ export async function openHousesDialog(dialog) {
       }
 
       card.append(el("div", "houses-room-src", `Heróis de Arton p. ${roomDef.page}`));
+
+      const roomActions = el("div", "houses-room-actions");
+      if (room.damaged) {
+        const repairBtn = el("button", "houses-btn is-primary", "Reparar");
+        repairBtn.type = "button";
+        repairBtn.addEventListener("click", () => openAction("repair", { roomId: room.id }));
+        roomActions.append(repairBtn);
+      }
+      const furnBtn = el("button", "houses-btn", "Mobília");
+      furnBtn.type = "button";
+      furnBtn.addEventListener("click", () => openAction("furniture", { roomId: room.id }));
+
+      const ownersBtn = el("button", "houses-btn", "Donos");
+      ownersBtn.type = "button";
+      ownersBtn.addEventListener("click", () => openAction("owners", { roomId: room.id }));
+
+      const removeBtn = el("button", "houses-btn is-danger", "Remover cômodo");
+      removeBtn.type = "button";
+      removeBtn.addEventListener("click", () => openAction("removeRoom", { roomId: room.id }));
+
+      roomActions.append(furnBtn, ownersBtn, removeBtn);
+      card.append(roomActions);
       return card;
     }
 
@@ -182,6 +349,10 @@ export async function openHousesDialog(dialog) {
       el("p", "", "Escolha um cômodo do livro quando quiser construir."),
       el("div", "houses-room-src", "Heróis de Arton p. 246"),
     );
+    const buildSlotBtn = el("button", "houses-btn is-primary", "Construir nesta vaga");
+    buildSlotBtn.type = "button";
+    buildSlotBtn.addEventListener("click", () => openAction("build"));
+    card.append(buildSlotBtn);
     return card;
   }
 
@@ -206,6 +377,7 @@ export async function openHousesDialog(dialog) {
       tab.addEventListener("click", () => {
         selectedHouseId = h.id;
         selectedSlot = h.rooms[0]?.id ?? 0;
+        activeAction = null;
         render();
       });
       tabs.append(tab);
@@ -215,13 +387,31 @@ export async function openHousesDialog(dialog) {
     addTab.type = "button";
     addTab.addEventListener("click", () => {
       mode = "new";
+      activeAction = null;
       render();
     });
     tabs.append(addTab);
 
-    header.append(title, tabs, buildCloseButton(() => dialog.close()));
+    const headerTools = el("div", "houses-header-tools");
+    const undoBtn = el("button", "houses-header-btn", "Desfazer");
+    undoBtn.type = "button";
+    undoBtn.disabled = undoStack.length === 0;
+    undoBtn.addEventListener("click", () => {
+      void undo();
+    });
 
-    const children = [header];
+    const exportBtn = el("button", "houses-header-btn", "Exportar casas");
+    exportBtn.type = "button";
+    exportBtn.addEventListener("click", exportHouses);
+
+    const importBtn = el("button", "houses-header-btn", "Importar casas");
+    importBtn.type = "button";
+    importBtn.addEventListener("click", () => fileInput.click());
+
+    headerTools.append(undoBtn, exportBtn, importBtn);
+    header.append(title, tabs, headerTools, buildCloseButton(() => dialog.close()));
+
+    const children = [header, fileInput];
     if (saveError) {
       const banner = el(
         "p",
@@ -232,12 +422,43 @@ export async function openHousesDialog(dialog) {
       children.push(banner);
     }
 
+    if (importError) {
+      const errBanner = el("p", "houses-import-error", importError);
+      errBanner.setAttribute("role", "status");
+      children.push(errBanner);
+    }
+
+    if (pendingImport) {
+      const confirmBanner = el("div", "houses-import-confirm");
+      confirmBanner.setAttribute("role", "alertdialog");
+      confirmBanner.append(el("span", "", `Substituir as ${houses.length} casas deste aparelho?`));
+      const btnRow = el("div", "houses-import-confirm-btns");
+      const cancelImp = el("button", "houses-btn", "Cancelar");
+      cancelImp.type = "button";
+      cancelImp.addEventListener("click", () => {
+        pendingImport = null;
+        render();
+      });
+      const okImp = el("button", "houses-btn is-primary", "Confirmar importação");
+      okImp.type = "button";
+      okImp.addEventListener("click", async () => {
+        okImp.disabled = true;
+        cancelImp.disabled = true;
+        const imported = pendingImport.houses;
+        await commit(imported, imported[0]?.id ?? null);
+      });
+      btnRow.append(cancelImp, okImp);
+      confirmBanner.append(btnRow);
+      children.push(confirmBanner);
+    }
+
     const main = el("div", "houses-view-main");
     const stage = el("section", "houses-stage");
     const svg = renderHouse(house, {
       selected: selectedSlot,
       onSelect: (slot) => {
         selectedSlot = slot.roomId ?? slot.index;
+        activeAction = null;
         render();
       },
     });
@@ -281,16 +502,79 @@ export async function openHousesDialog(dialog) {
     }
     meta.append(chips);
 
-    if (house.residents.length > 0) {
-      const resChips = el("div", "houses-chips");
-      for (const resident of house.residents) {
-        resChips.append(el("span", "houses-chip", resident));
-      }
-      meta.append(resChips);
+    const resRow = el("div", "houses-chips");
+    for (const resident of house.residents) {
+      const resBtn = el("button", "houses-chip is-clickable", resident);
+      resBtn.type = "button";
+      resBtn.addEventListener("click", () => openAction("residentBenefits", { resident }));
+      resRow.append(resBtn);
     }
+    const editResBtn = el("button", "houses-chip is-clickable", "Moradores");
+    editResBtn.type = "button";
+    editResBtn.addEventListener("click", () => openAction("residents"));
+    resRow.append(editResBtn);
+    meta.append(resRow);
 
-    const note = el("p", "houses-panel-note", "Regras: Heróis de Arton p. 244–251 · Regra de Práxis");
-    panel.append(meta, renderRoomCard(house), note);
+    if (activeAction) {
+      const actionEl = renderAction(activeAction.kind, {
+        house,
+        roomId: activeAction.roomId ?? null,
+        houses,
+        resident: activeAction.resident ?? "",
+        onDone: async (nextHouse) => {
+          if (nextHouse === null) {
+            const remaining = houses.filter((h) => h.id !== house.id);
+            await commit(remaining, remaining[0]?.id ?? null);
+            return;
+          }
+          const nextList = houses.map((h) => (h.id === house.id ? nextHouse : h));
+          await commit(nextList, house.id);
+        },
+        onCancel: () => {
+          activeAction = null;
+          render();
+        },
+      });
+      const note = el("p", "houses-panel-note", "Regras: Heróis de Arton p. 244–251 · Regra de Práxis");
+      panel.append(meta, actionEl, note);
+    } else {
+      const panelActions = el("div", "houses-panel-actions");
+      if (freeSlots(house) > 0) {
+        const buildBtn = el("button", "houses-btn is-primary", "Construir cômodo");
+        buildBtn.type = "button";
+        buildBtn.addEventListener("click", () => openAction("build"));
+        panelActions.append(buildBtn);
+      }
+      if (upgradeCost(house)) {
+        const upgBtn = el("button", "houses-btn", "Subir de porte");
+        upgBtn.type = "button";
+        upgBtn.addEventListener("click", () => openAction("upgrade"));
+        panelActions.append(upgBtn);
+      }
+      const refBtn = el("button", "houses-btn", "Reformar");
+      refBtn.type = "button";
+      refBtn.addEventListener("click", () => openAction("reform"));
+      panelActions.append(refBtn);
+
+      if (maxGargoyles(house) > 0) {
+        const gargBtn = el("button", "houses-btn", "Gárgulas");
+        gargBtn.type = "button";
+        gargBtn.addEventListener("click", () => openAction("gargoyles"));
+        panelActions.append(gargBtn);
+      }
+
+      const upkeepBtn = el("button", "houses-btn", "Nova entrada");
+      upkeepBtn.type = "button";
+      upkeepBtn.addEventListener("click", () => openAction("upkeep"));
+      panelActions.append(upkeepBtn);
+
+      const delBtn = el("button", "houses-btn is-danger", "Excluir casa");
+      delBtn.type = "button";
+      delBtn.addEventListener("click", () => openAction("deleteHouse"));
+
+      const note = el("p", "houses-panel-note", "Regras: Heróis de Arton p. 244–251 · Regra de Práxis");
+      panel.append(meta, panelActions, renderRoomCard(house), delBtn, note);
+    }
 
     main.append(stage, panel);
     children.push(main);
