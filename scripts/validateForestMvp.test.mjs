@@ -1498,7 +1498,7 @@ test("Quimera is alone in the same simple arena for every seed", () => {
     assert.equal(chimera.name, "Quimera");
     assert.deepEqual([chimera.width, chimera.height], [2, 2]);
     assert.ok(tactical.cells.includes("obstacle"));
-    assert.ok(tactical.cells.every(c => ["floor", "party", "boss", "obstacle"].includes(c)));
+    assert.ok(tactical.cells.every(c => ["floor", "party", "boss", "obstacle", "tree", "foliage", "water", "advantage"].includes(c)));
     if (first) assert.deepEqual({ environment: boss.environment, tactical }, first);
     first = { environment: boss.environment, tactical };
   }
