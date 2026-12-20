@@ -37,6 +37,7 @@ Gerador procedural de exploração e encontros para a megamasmorra de Práxis, e
 - **Encontro avulso**, para montar um encontro com qualquer criatura do catálogo.
 - **Cidade de Práxis**, um guia de mesa com mapa, áreas, serviços e rumores.
 - **Tempo entre aventuras**, para treinamento, trabalho (sustento e fabricação) e busca.
+- **Casas em Práxis**, para criar e acompanhar as bases do grupo em corte, cômodos, mobílias e manutenção.
 - **Importar mapa**, para abrir no aparelho dos jogadores um mapa enviado pelo mestre.
 
 **Salvamento.** A expedição é salva automaticamente no navegador e pode ser exportada e importada como arquivo de sessão (`.txt`), sem conta e sem backend. O app funciona offline e pode ser instalado como PWA.
@@ -72,6 +73,7 @@ src/
 ├── missions/                # Geração e acompanhamento de missões
 ├── treasure/, economy/      # Rolagem de tesouros e valores de cristais
 ├── downtime/                # Tempo entre aventuras
+├── houses/                  # Casas em Práxis: dados, regras, salvamento, desenho em corte e UI
 ├── praxis/                  # Cidade de Práxis
 ├── sessionAutosave.js, sessionCode.js  # Salvamento automático e arquivo de sessão
 └── random.js                # RNG com seed (cyrb128 + sfc32)
@@ -112,6 +114,7 @@ npm run test:planes
 npm run test:ecology
 npm run test:downtime
 npm run test:treasure
+npm run test:houses
 ```
 
 Os demais `test:*` e os roteiros `qa:*` estão em [`package.json`](package.json). Os roteiros `qa:*` rodam os fluxos no Chrome com o servidor local ativo. Defina `QA_CHROME` se o executável não estiver em `/usr/bin/google-chrome`. Para testar o build e o cache offline, rode `npm run preview -- --port 4173` e `node scripts/qaForestMvp.mjs --production`.
