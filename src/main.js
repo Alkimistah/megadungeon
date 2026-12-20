@@ -71,6 +71,7 @@ const elements = {
   treasureDialog: document.getElementById("treasureDialog"),
   praxisDialog: document.getElementById("praxisDialog"),
   downtimeDialog: document.getElementById("downtimeDialog"),
+  housesDialog: document.getElementById("housesDialog"),
   missionClose: document.getElementById("missionClose"),
   missionDialog: document.getElementById("missionDialog"),
   missionDialogContent: document.getElementById("missionDialogContent"),
@@ -108,6 +109,7 @@ const elements = {
   quickTreasure: document.getElementById("quickTreasure"),
   quickCity: document.getElementById("quickCity"),
   quickDowntime: document.getElementById("quickDowntime"),
+  quickHouses: document.getElementById("quickHouses"),
   quickImportMap: document.getElementById("quickImportMap"),
   rangeConfirm: document.getElementById("rangeConfirm"),
   resumeExpedition: document.getElementById("resumeExpedition"),
@@ -1521,6 +1523,8 @@ function bindEvents() {
     showLoadError("cityLoadError", "Não foi possível carregar o guia da cidade. Verifique a conexão e tente de novo.");
   const showDowntimeLoadError = () =>
     showLoadError("downtimeLoadError", "Não foi possível carregar o tempo entre aventuras. Verifique a conexão e tente de novo.");
+  const showHousesLoadError = () =>
+    showLoadError("housesLoadError", "Não foi possível carregar as casas em Práxis. Verifique a conexão e tente de novo.");
   const showImportMapLoadError = () =>
     showLoadError("importMapLoadError", "Não foi possível carregar a importação do mapa. Verifique a conexão e tente de novo.");
 
@@ -1607,6 +1611,18 @@ function bindEvents() {
       } catch (error) {
         console.error("Falha ao carregar o tempo entre aventuras", error);
         showDowntimeLoadError();
+      }
+    });
+  });
+
+  elements.quickHouses.addEventListener("click", () => {
+    void openQuickTool(elements.quickHouses, elements.housesDialog, async () => {
+      try {
+        const { openHousesDialog } = await import("./houses/housesDialog.js");
+        await openHousesDialog(elements.housesDialog);
+      } catch (error) {
+        console.error("Falha ao carregar as casas em Práxis", error);
+        showHousesLoadError();
       }
     });
   });

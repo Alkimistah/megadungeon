@@ -4972,6 +4972,7 @@ details.mission-run-guidance p {
 #treasureDialog.is-home-tool,
 #praxisDialog.is-home-tool,
 #downtimeDialog.is-home-tool,
+#housesDialog.is-home-tool,
 #manualEncounterDialog.is-home-tool {
   --page: #13100d;
   --header: #1b1611;

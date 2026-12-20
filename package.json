@@ -51,6 +51,7 @@
     "qa:home": "node scripts/qaHome.mjs",
     "qa:encounter-search": "node scripts/qaEncounterSearch.mjs",
     "qa:praxis": "node scripts/qaPraxis.mjs",
+    "qa:houses": "node scripts/qaHouses.mjs",
     "qa:downtime": "node scripts/qaDowntime.mjs",
     "qa:treasure": "node scripts/qaTreasure.mjs",
     "qa:treasure-offline": "node scripts/qaTreasureOffline.mjs",

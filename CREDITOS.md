@@ -14,6 +14,7 @@ Os ícones abaixo são usados pelo Mega Dungeon como arquivos em `public/assets/
 Arquivos:
 
 - `game-icons--dungeon-gate.svg`
+- `game-icons--family-house.svg`
 - `game-icons--forest.svg`
 - `game-icons--island.svg`
 - `game-icons--papers.svg`
