@@ -40,6 +40,13 @@ export function board(w, h, fill = "floor") {
   };
 }
 
+const MIRRORED_FLOW = { flipH: { left: "right", right: "left" }, flipV: { up: "down", down: "up" } };
+
+function mirrorFlow(flow, { flipH, flipV }) {
+  const across = flipH ? MIRRORED_FLOW.flipH[flow] ?? flow : flow;
+  return flipV ? MIRRORED_FLOW.flipV[across] ?? across : across;
+}
+
 export const cols = (x1, x2, rows) => [...rows.map(y => [x1, y]), ...rows.map(y => [x2, y])];
 
 const canSwim = unit => /natação/i.test(getCreatureById(unit?.creatureId)?.stats?.speedText ?? "");
@@ -118,7 +125,7 @@ export function createPlaneMaps({
   function getPlace(name, { flipH = false, flipV = false, swap = false, river = null, hazard = null } = {}) {
     const place = places[name]();
     if (swap) Object.assign(place, swaps[name]);
-    if (river && addCrossing) addCrossing(place, crossings[name]);
+    if (river && addCrossing) addCrossing(place, crossings[name], river);
     else if (river) addRiver(place, crossings[name], river, flipV);
     if (hazard && addHazard) addHazard(place, hazard);
 
@@ -132,6 +139,7 @@ export function createPlaneMaps({
     return {
       ...place,
       ...(river && hasFlow && flipV ? { flow: "up" } : {}),
+      ...(place.flow ? { flow: mirrorFlow(place.flow, { flipH, flipV }) } : {}),
       t: place.t.map((_, index) => place.t[mirror(index)]),
       smoke: place.smoke.map(mirror),
       shallow: place.shallow?.map(mirror),
@@ -155,7 +163,9 @@ export function createPlaneMaps({
     return {
       width: w, height: h, terrain, terrainBase, smoke: [...new Set(smoke)].sort((a, b) => a - b),
       party, area, boss, guards, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),
-      name, effect, features: features.map(([name, effect, hidden]) => ({ name, effect, ...(hidden ? { hidden: true } : {}) }))
+      name, effect, features: features.map(([name, effect, hidden]) => ({
+        name, effect: typeof effect === "function" ? effect(flow) : effect, ...(hidden ? { hidden: true } : {})
+      }))
     };
   }
 

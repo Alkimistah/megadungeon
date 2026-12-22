@@ -1,0 +1,118 @@
+/* Plano do Ar (andares 31–50): cores e desenhos do mapa tático. */
+
+/* Pedra clara sobre céu azul fundo. */
+[data-map-theme="ar"] {
+  --page: #172234; --header: #2d4364; --header-border: #84a5cf; --surface: #233249; --surface-alt: #31445f; --panel: #172234;
+  --border: #84a5cf; --border-soft: #4b6486; --action: #3b6aa5; --action-hover: #4a7dbd;
+  --g: #a9adb0; --g1: #bdc1c3; --g2: #969b9f; --o: #5d6670; --o1: #808b96; --oe: #2f3842;
+  --d: #7d8288; --d2: #d3d6d8; --k: #59626e; --k1: #3b434e; --up: #d6d3c6; --up1: #f7f4e8; --up2: #8f8a7a;
+  --sky: #5c9ad3; --sky1: #d9ebfb; --sky2: #3f7ab3;
+}
+[data-map-theme="ar"][data-map-ground="ninhos"] { --g: #a8a08d; --g1: #bab29e; --g2: #938b79; --d: #6b5236; --d2: #ede5cf; --up: #b48f5c; --up1: #dcbb86; --up2: #76582f; }
+[data-map-theme="ar"][data-map-ground="templo"], [data-map-theme="ar"][data-map-ground="duelo"] { --g: #c3c1ba; --g1: #d2d0c9; --g2: #b3b1aa; }
+[data-map-theme="ar"][data-map-ground="jardim"] { --g: #7fa06c; --g1: #93b47e; --g2: #6b8c5a; }
+[data-map-theme="ar"][data-map-ground="tempestade"] { --g: #8b919c; --g1: #9ca2ad; --g2: #787e8a; --sky: #343f63; --sky1: #7a86ad; --sky2: #222a44; }
+
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-floor,
+[data-map-theme="ar"] .tactical-swatch.is-floor {
+  background: radial-gradient(circle at 28% 34%,var(--g1) 0 7%,transparent 8%),radial-gradient(circle at 70% 68%,var(--g2) 0 8%,transparent 9%),var(--g);
+}
+/* lajes do templo e pedra polida da arena */
+[data-map-theme="ar"]:is([data-map-ground="templo"],[data-map-ground="duelo"]) :is(.tactical-cell.tactical-sprite.is-floor,.tactical-swatch.is-floor) {
+  background: linear-gradient(135deg,var(--g1) 0 50%,var(--g) 50%);
+}
+
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-difficult,
+[data-map-theme="ar"] .tactical-swatch.is-difficult {
+  background: radial-gradient(circle at 25% 30%,var(--d) 0 13%,transparent 14%),radial-gradient(circle at 68% 26%,var(--d2) 0 12%,transparent 13%),radial-gradient(circle at 45% 70%,var(--d) 0 15%,transparent 16%),radial-gradient(circle at 80% 72%,var(--d2) 0 10%,transparent 11%),var(--g);
+}
+/* galhos e troncos dos ninhos */
+[data-map-theme="ar"][data-map-ground="ninhos"] :is(.tactical-cell.tactical-sprite.is-difficult,.tactical-swatch.is-difficult) {
+  background: linear-gradient(35deg,transparent 44%,#5f4326 44% 54%,transparent 54%),linear-gradient(-40deg,transparent 42%,#8a6a3f 42% 52%,transparent 52%),linear-gradient(80deg,transparent 60%,#6f5130 60% 68%,transparent 68%),#a98b5d;
+}
+
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-obstacle,
+[data-map-theme="ar"] .tactical-swatch.is-obstacle,
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.has-item.item-obstacle::before {
+  background: linear-gradient(135deg,var(--o1) 0 46%,var(--o) 47%);
+  box-shadow: inset 0 0 0 2px var(--oe);
+}
+/* colunas do templo */
+[data-map-theme="ar"][data-map-ground="templo"] :is(.tactical-cell.tactical-sprite.is-obstacle,.tactical-swatch.is-obstacle) {
+  background: radial-gradient(circle,#f2f0e8 0 32%,#8b8a83 33% 50%,transparent 52%),var(--g);
+  box-shadow: none;
+}
+
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-wall,
+[data-map-theme="ar"] .tactical-swatch.is-wall {
+  background: linear-gradient(var(--k1),var(--k1)) 0 50%/100% 2px no-repeat,linear-gradient(var(--k1),var(--k1)) 50% 0/2px 50% no-repeat,linear-gradient(var(--k1),var(--k1)) 0 100%/2px 50% no-repeat,var(--k);
+}
+
+/* vazio: céu aberto, com a rocha aparecendo por baixo da borda das ilhas */
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-abyss,
+[data-map-theme="ar"] .tactical-swatch.is-abyss {
+  border-color: #1b3a6030;
+  background: var(--sky);
+}
+[data-map-theme="ar"]:not([data-map-flow]) .tactical-cell.tactical-sprite.is-auto.is-abyss:nth-child(11n+3) {
+  background: radial-gradient(ellipse 30% 18% at 34% 60%,var(--sky1) 0 90%,transparent),radial-gradient(ellipse 26% 26% at 56% 50%,var(--sky1) 0 90%,transparent),radial-gradient(ellipse 22% 14% at 76% 62%,var(--sky1) 0 90%,transparent),var(--sky);
+}
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-abyss.edge-top { --e-top: linear-gradient(to bottom,#59616b 0 18%,#3b424c 18% 36%,transparent 36%); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-abyss.edge-bottom { --e-bottom: linear-gradient(to top,var(--sky2) 0 10%,transparent 10%); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-abyss.edge-left { --e-left: linear-gradient(to right,#4a525c 0 8%,transparent 8%); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-abyss.edge-right { --e-right: linear-gradient(to left,#4a525c 0 8%,transparent 8%); }
+
+/* na primeira linha do mapa não há ilha acima: sem a rocha */
+[data-map-theme="ar"] :is(.tactical-grid[style*="--tactical-width: 20"] > :nth-child(-n+20),.tactical-grid[style*="--tactical-width: 24"] > :nth-child(-n+24),.tactical-grid[style*="--tactical-width: 26"] > :nth-child(-n+26),.tactical-grid[style*="--tactical-width: 28"] > :nth-child(-n+28),.tactical-grid[style*="--tactical-width: 30"] > :nth-child(-n+30)).is-abyss.is-auto { --e-top: none; }
+
+/* pontes e correntes */
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-bridge,
+[data-map-theme="ar"] .tactical-swatch.is-bridge {
+  background: radial-gradient(ellipse at center,transparent 0 22%,#3a3f46 23% 40%,transparent 41%),#8e949b;
+}
+[data-map-theme="ar"][data-map-ground="ponte"] :is(.tactical-cell.tactical-sprite.is-bridge,.tactical-swatch.is-bridge) {
+  background: linear-gradient(#6d747c,#6d747c) 50% 0/2px 100% no-repeat,linear-gradient(#6d747c,#6d747c) 0 50%/100% 2px no-repeat,#c0c0b8;
+}
+[data-map-theme="ar"][data-map-ground="jardim"] :is(.tactical-cell.tactical-sprite.is-bridge,.tactical-swatch.is-bridge) {
+  background: repeating-linear-gradient(20deg,#8a6a44 0 18%,#5f4529 18% 26%,#7a5b38 26% 40%);
+}
+
+/* alto, rampas e paredões */
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-advantage,
+[data-map-theme="ar"] .tactical-swatch.is-advantage { background: linear-gradient(135deg,#ffffff40 0 30%,transparent 31%),var(--up); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-bottom { --e-bottom: linear-gradient(to top,#4c4a42 0 8%,var(--up2) 8% 26%,transparent 26%); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-top { --e-top: linear-gradient(to bottom,var(--up1) 0 10%,transparent 10%); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-left { --e-left: linear-gradient(to right,var(--up1) 0 9%,transparent 9%); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-right { --e-right: linear-gradient(to left,var(--up2) 0 10%,transparent 10%); }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-slope,
+[data-map-theme="ar"] .tactical-swatch.is-slope { background: repeating-linear-gradient(to right,transparent 0 25%,#6a6d70 25% 33.3%),#c4c3bb; }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-auto.is-slope { --e-top: none; --e-bottom: none; --e-left: none; --e-right: none; }
+[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-steep-slope,
+[data-map-theme="ar"] .tactical-swatch.is-steep-slope { background: repeating-linear-gradient(to bottom,transparent 0 22%,#4d463b 22% 34%),#857b6a; }
+
+/* nuvem */
+[data-map-theme="ar"] .tactical-feature-sprite.is-concealment,
+[data-map-theme="ar"] .tactical-swatch.is-concealment {
+  opacity: 1;
+  background: radial-gradient(circle at 30% 40%,#ffffffb0 0 28%,transparent 30%),radial-gradient(circle at 70% 60%,#ffffffa0 0 30%,transparent 32%),#e4eefa8c;
+}
+
+/* Vendaval: riscos no céu com a ponta para onde o vento vai. */
+[data-map-theme="ar"][data-map-flow] .tactical-cell.tactical-sprite.is-abyss:nth-child(3n+1)::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(#e8f3ff,#e8f3ff) 10% 50%/62% 7% no-repeat,conic-gradient(from 225deg at 100% 50%,#e8f3ff 0 90deg,transparent 0) 96% 50%/26% 52% no-repeat;
+  opacity: .85;
+}
+[data-map-theme="ar"][data-map-flow="left"] .tactical-cell.tactical-sprite.is-abyss:nth-child(3n+1)::before { transform: rotate(180deg); }
+[data-map-theme="ar"][data-map-flow="up"] .tactical-cell.tactical-sprite.is-abyss:nth-child(3n+1)::before { transform: rotate(-90deg); }
+[data-map-theme="ar"][data-map-flow="down"] .tactical-cell.tactical-sprite.is-abyss:nth-child(3n+1)::before { transform: rotate(90deg); }
+
+[data-map-theme="ar"] .tactical-piece.is-enemy,
+[data-map-theme="ar"] .tactical-piece.is-enemy .tactical-piece-disc,
+[data-map-theme="ar"] .tactical-piece .tactical-piece-disc.is-enemy,
+[data-map-theme="ar"] .tactical-piece-disc.is-enemy:not(.tactical-swatch) {
+  font-size: min(30px,calc(46cqw/var(--tactical-width)*var(--piece-width,1)));
+}

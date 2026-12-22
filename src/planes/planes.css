@@ -398,6 +398,31 @@
   --sheet-btn: #2b281b;
 }
 
+[data-plane="ar"] {
+  --sel: #ffe08a;
+  --dnb: #6fb58a;
+  --dnbg: #1f3d40;
+  --dnt: #b4efc6;
+  --bg: #172234;
+  --head: #2d4364;
+  --line: #84a5cf;
+  --soft: #4b6486;
+  --card: #233249;
+  --hot: #cfe4ff;
+  --act: #3b6aa5;
+  --act-hover: #4a7dbd;
+  --actb: #a5c6ef;
+  --tx: #f4f8ff;
+  --tx2: #cddbee;
+  --btn: #344a69;
+  --btn-hover: #415b80;
+  --off: #3c5272;
+  --selbg: #4d5540;
+  --note: #31445f;
+  --sheet: #1c2a3e;
+  --sheet-btn: #2a3c57;
+}
+
 .planes-floor {
   --pc: color-mix(in srgb, var(--card) 84%, transparent);
 

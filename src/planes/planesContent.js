@@ -41,7 +41,7 @@ export const PLANE_DOORS = [
       title: "O vento carrega",
       text: "Quem não voa recebe voo igual à metade do deslocamento. Quem cai no vazio é devolvido à borda."
     },
-    playable: false,
+    playable: true,
     region: [766, 1014]
   },
   {

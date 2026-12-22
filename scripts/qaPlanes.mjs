@@ -14,6 +14,7 @@ import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
 import { checkDoneDoors, checkWaterFloors } from "./qaPlanesWater.mjs";
+import { checkAirFloors } from "./qaPlanesAir.mjs";
 import { checkEarthFloors } from "./qaPlanesEarth.mjs";
 import { chooseSessionFile } from "./qaSessionFile.mjs";
 
@@ -33,6 +34,8 @@ const CAPTURE_ETAPA_3D = process.argv.includes("--capturas-etapa-3d");
 const ETAPA_3D_PREVIEWS = "tmp/previas/planos-etapa-3d";
 const CAPTURE_ETAPA_TERRA = process.argv.includes("--capturas-terra");
 const ETAPA_TERRA_PREVIEWS = "tmp/previas/planos-terra";
+const CAPTURE_ETAPA_AR = process.argv.includes("--capturas-ar");
+const ETAPA_AR_PREVIEWS = "tmp/previas/planos-ar";
 
 const failures = [];
 const pageErrors = [];
@@ -815,6 +818,14 @@ async function captureEtapaTerra(page, name) {
   await page.screenshot({ path: join(ETAPA_TERRA_PREVIEWS, `${name}.png`) });
 }
 
+async function captureEtapaAr(page, name) {
+  if (!CAPTURE_ETAPA_AR) return;
+  await mkdir(ETAPA_AR_PREVIEWS, { recursive: true });
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(ETAPA_AR_PREVIEWS, `${name}.png`) });
+}
+
 async function captureEtapa3d(page, name) {
   if (!CAPTURE_ETAPA_3D) return;
   await mkdir(ETAPA_3D_PREVIEWS, { recursive: true });
@@ -1221,7 +1232,7 @@ async function checkPlanes41to50(browser) {
     await page.locator("#rangeDialog[open]").waitFor();
     await importSessionViaFile(page, buildPlanesSessionCode(hall41));
     await page.locator(".planes-hall").waitFor();
-    await page.locator('[data-door="ar"]').click();
+    await page.locator('[data-door="trevas"]').click();
     check(await page.getByRole("button", { name: "Em construção", exact: true }).isDisabled(), "Salão do 41 mantém as outras portas em construção");
     await page.getByRole("button", { name: "Fechar a porta", exact: true }).click();
     await page.locator('[data-door="fogo"]').click();
@@ -1490,7 +1501,7 @@ async function main() {
       { label: "Porta do Plano do Fogo", text: "O suor seca antes de escorrer.", playable: true },
       { label: "Porta do Plano da Água", text: "O chão está molhado", playable: true },
       { label: "Porta do Plano da Terra", text: "O chão treme de leve", playable: true },
-      { label: "Porta do Plano do Ar", text: "O vento assobia por baixo da porta", playable: false },
+      { label: "Porta do Plano do Ar", text: "O vento assobia por baixo da porta", playable: true },
       { label: "Porta do Plano das Trevas", text: "A luz das tochas se inclina", playable: false },
       { label: "Porta do Plano da Luz", text: "Não existem sombras aqui.", playable: false }
     ];
@@ -2142,6 +2153,9 @@ async function main() {
     });
     await checkEarthFloors(browser, {
       check, openFreshContext, loadDay: loadFireDay, checkPlayerMapMatches, capture: captureEtapaTerra
+    });
+    await checkAirFloors(browser, {
+      check, openFreshContext, loadDay: loadFireDay, checkPlayerMapMatches, capture: captureEtapaAr
     });
     await checkDoneDoors(browser, {
       check, openFreshContext, loadHall, capture: captureEtapa3d
