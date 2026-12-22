@@ -38,7 +38,7 @@ export function registerServiceWorker() {
         Promise.all(registrations.map((registration) => registration.unregister()))
       ),
       caches.keys().then((cacheNames) =>
-        Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)))
+        Promise.all(cacheNames.filter((cacheName) => cacheName.startsWith("mega-dungeon-")).map((cacheName) => caches.delete(cacheName)))
       )
     ]).then(() => {
       if (navigator.serviceWorker.controller && sessionStorage.getItem("dev-sw-cleared") !== "1") {

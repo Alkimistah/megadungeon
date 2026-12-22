@@ -1,12 +1,15 @@
 const BUILD_ID = "dev";
 const PRECACHE = [];
-const CACHE_NAME = `mega-dungeon-${BUILD_ID}`;
+// O endereço do app é dividido com outros projetos: só os caches com este prefixo são dele.
+const CACHE_PREFIX = "mega-dungeon-";
+const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const BASE_URL = new URL(self.registration.scope).pathname;
 const ASSETS = [BASE_URL, BASE_URL + "index.html", BASE_URL + "manifest.webmanifest"];
 
 // O hosting/preview envia Vary: Origin; o pré-cache guarda sem Origin, então a busca precisa ignorar o Vary.
-function matchCache(request) {
-  return caches.match(request, { ignoreVary: true });
+async function matchCache(request) {
+  const cache = await caches.open(CACHE_NAME);
+  return cache.match(request, { ignoreVary: true });
 }
 
 self.addEventListener("install", (event) => {
@@ -23,7 +26,7 @@ self.addEventListener("activate", (event) => {
       .then((cacheNames) =>
         Promise.all(
           cacheNames
-            .filter((cacheName) => cacheName !== CACHE_NAME)
+            .filter((cacheName) => cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME)
             .map((cacheName) => caches.delete(cacheName))
         )
       )
