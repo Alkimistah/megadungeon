@@ -512,7 +512,7 @@ function createExportButton(tacticalMap, state) {
     if (button.disabled) return;
     button.disabled = true;
     try {
-      const { openExportDialog } = await import("./tacticalShareDialog.js");
+      const { openExportDialog } = await import("./tacticalExportDialog.js");
       await openExportDialog({
         tacticalMap,
         pieces: state?.pieces ?? readScene(tacticalMap).pieces,

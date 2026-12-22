@@ -1,10 +1,6 @@
-import { DISTRICTS, PORTES, ROOMS } from "./houseData.js";
+import { createSvgElement } from "../dom.js";
+import { DISTRICT_MAP, PORTE_MAP, ROOM_MAP } from "./houseLookup.js";
 import { roomMarkup } from "./houseArt.js";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-const PORTE_MAP = new Map(PORTES.map((p) => [p.id, p]));
-const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
-const ROOM_MAP = new Map(ROOMS.map((r) => [r.id, r]));
 
 const SLOT_WIDTH = 200;
 const SLOT_HEIGHT = 150;
@@ -93,22 +89,14 @@ export function houseLayout(house) {
   };
 }
 
-function svgEl(tag, attrs = {}) {
-  const el = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value != null) el.setAttribute(key, String(value));
-  }
-  return el;
-}
-
 function appendRect(parent, x, y, width, height, fill, extra = {}) {
-  const el = svgEl("rect", { x, y, width, height, fill, ...extra });
+  const el = createSvgElement("rect", { x, y, width, height, fill, ...extra });
   parent.appendChild(el);
   return el;
 }
 
 function appendText(parent, text, attrs = {}) {
-  const el = svgEl("text", attrs);
+  const el = createSvgElement("text", attrs);
   el.textContent = text;
   parent.appendChild(el);
   return el;
@@ -119,12 +107,12 @@ function renderMinimalHouse(svg, house, layout) {
   appendRect(svg, 0, 0, width, height, "#171a22");
   appendRect(svg, 0, height - FOOT, width, FOOT, "#2a2a24");
 
-  const hut = svgEl("g", { transform: "translate(20 12)" });
+  const hut = createSvgElement("g", { transform: "translate(20 12)" });
   appendRect(hut, 48, 72, 104, 66, "#6c6359");
   appendRect(hut, 56, 80, 88, 58, "#5a4532");
-  hut.appendChild(svgEl("path", { d: "M34 74L100 24L166 74Z", fill: "#5c2e22" }));
+  hut.appendChild(createSvgElement("path", { d: "M34 74L100 24L166 74Z", fill: "#5c2e22" }));
   appendRect(hut, 86, 96, 28, 42, "#5b4126");
-  hut.appendChild(svgEl("circle", { cx: 108, cy: 118, r: 2, fill: "#8b8f96" }));
+  hut.appendChild(createSvgElement("circle", { cx: 108, cy: 118, r: 2, fill: "#8b8f96" }));
   svg.appendChild(hut);
 
   appendText(svg, districtLabel(house), {
@@ -144,10 +132,10 @@ function appendDamageOverlay(parent, fontSize) {
   ];
   for (const d of cracks) {
     parent.appendChild(
-      svgEl("path", { d, fill: "none", stroke: "#1b1611", "stroke-width": 3.5, "stroke-linecap": "round" }),
+      createSvgElement("path", { d, fill: "none", stroke: "#1b1611", "stroke-width": 3.5, "stroke-linecap": "round" }),
     );
     parent.appendChild(
-      svgEl("path", { d, fill: "none", stroke: "#c9b892", "stroke-width": 1, "stroke-linecap": "round" }),
+      createSvgElement("path", { d, fill: "none", stroke: "#c9b892", "stroke-width": 1, "stroke-linecap": "round" }),
     );
   }
 
@@ -175,7 +163,7 @@ function appendFurnitureBadge(parent, count, fontSize) {
   const cy = SLOT_HEIGHT - radius - 6;
 
   parent.appendChild(
-    svgEl("circle", {
+    createSvgElement("circle", {
       cx,
       cy,
       r: radius,
@@ -196,7 +184,7 @@ function appendFurnitureBadge(parent, count, fontSize) {
 
 function renderSlot(slot, room, { includeOwners, fontSize, isSelected, clipId, onSelect }) {
   const roomDef = room ? ROOM_MAP.get(room.room) : null;
-  const group = svgEl("g", {
+  const group = createSvgElement("g", {
     class: isSelected ? "room is-selected" : "room",
     role: "button",
     tabindex: "0",
@@ -209,11 +197,11 @@ function renderSlot(slot, room, { includeOwners, fontSize, isSelected, clipId, o
     group.setAttribute("data-room-id", slot.roomId);
   }
 
-  const clipPath = svgEl("clipPath", { id: clipId });
+  const clipPath = createSvgElement("clipPath", { id: clipId });
   appendRect(clipPath, 0, 0, SLOT_WIDTH, SLOT_HEIGHT, null);
   group.appendChild(clipPath);
 
-  const clipped = svgEl("g", { "clip-path": `url(#${clipId})` });
+  const clipped = createSvgElement("g", { "clip-path": `url(#${clipId})` });
   let label = null;
 
   if (!room || !roomDef) {
@@ -234,7 +222,7 @@ function renderSlot(slot, room, { includeOwners, fontSize, isSelected, clipId, o
       fill: "#d9b47a",
     });
   } else {
-    const artGroup = svgEl("g");
+    const artGroup = createSvgElement("g");
     if (room.damaged) {
       artGroup.setAttribute("opacity", "0.45");
     }
@@ -260,7 +248,7 @@ function renderSlot(slot, room, { includeOwners, fontSize, isSelected, clipId, o
     const labelText = truncateLabel(rawTitle, SLOT_WIDTH - 4, fontSize);
     const labelWidth = Math.min(SLOT_WIDTH - 2, Math.max(40, labelText.length * fontSize * 0.56 + 12));
 
-    label = svgEl("g", { "clip-path": `url(#${clipId})` });
+    label = createSvgElement("g", { "clip-path": `url(#${clipId})` });
     appendRect(label, 100 - labelWidth / 2, 0, labelWidth, fontSize * 1.5, "#1b1611", {
       rx: 3,
       stroke: "#b48a4e",
@@ -300,7 +288,7 @@ function renderSlot(slot, room, { includeOwners, fontSize, isSelected, clipId, o
 
 export function renderHouse(house, { selected = null, onSelect = null } = {}) {
   const layout = houseLayout(house);
-  const svg = svgEl("svg", {
+  const svg = createSvgElement("svg", {
     viewBox: `0 0 ${layout.width} ${layout.height}`,
     preserveAspectRatio: "xMidYMid meet",
   });
@@ -318,7 +306,7 @@ export function renderHouse(house, { selected = null, onSelect = null } = {}) {
   appendRect(svg, 0, height - FOOT, width, FOOT, "#2a2a24");
 
   svg.appendChild(
-    svgEl("path", {
+    createSvgElement("path", {
       d: `M${PAD - 22} ${HEAD}L${PAD + 90} 14H${PAD + bodyWidth - 90}L${PAD + bodyWidth + 22} ${HEAD}Z`,
       fill: "#5c2e22",
     }),

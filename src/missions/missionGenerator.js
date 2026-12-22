@@ -1,6 +1,7 @@
 import { formatChallengeRating } from "../challenge.js";
 import { getAutomaticCreatureCatalog, getCreatureById, isAutomaticCreature } from "../creatureCatalog/index.js";
 import { getIslandCreatureIds, getOutOfPlaceCreatureIds } from "../archipelagoCreatureRules.js";
+import { slugify } from "../format.js";
 import { createRng, pick, pickWeighted, randomInt } from "../random.js";
 import { getArchipelagoMissionTheme } from "./archipelagoMissionThemes.js";
 import { getHuntChallengeWindow } from "./huntChallenge.js";
@@ -23,15 +24,6 @@ const FEATURED_TARGET_TYPES = {
   anomalous: "phenomenon",
   specialHunt: "creature"
 };
-
-function slugify(value) {
-  return String(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 function getWeightedCategories(profile, usedCategories) {
   const rules = profile.missionRules || {};

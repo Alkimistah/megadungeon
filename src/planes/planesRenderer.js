@@ -10,7 +10,7 @@ import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
 import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { getPlane } from "./planesRegistry.js";
 import { createMeeple, MEEPLE_SPECS } from "./meeples.js";
-import { getPlanesTier, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
+import { getPlanesTier, LAST_PLANES_FLOOR, PLANE_DOORS, PLANES_TIERS, PRESSURE_LEVELS } from "./planesContent.js";
 
 const MAP_BUILDERS = { fogo: createFireTacticalMap, agua: createWaterTacticalMap, terra: createEarthTacticalMap };
 
@@ -990,7 +990,7 @@ export function createPlanesRenderer({
   function renderHall(snapshot) {
     onThemeChange?.(null);
 
-    const finished = snapshot.floor > 50;
+    const finished = snapshot.floor > LAST_PLANES_FLOOR;
     const activeDoorId = finished ? null : selectedDoorId;
     const doneSet = new Set(snapshot.donePlanes || []);
 
@@ -1133,7 +1133,7 @@ export function createPlanesRenderer({
       }
       floorPanel.appendChild(ruleEl);
 
-      if (snapshot.floor >= 36) {
+      if (snapshot.floor > PLANES_TIERS[0].floors[1]) {
         const act = document.createElement("div");
         act.className = "planes-hall-act";
         const endBtn = document.createElement("button");

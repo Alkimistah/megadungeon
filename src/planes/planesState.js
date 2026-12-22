@@ -6,7 +6,7 @@ import { resolveNodeEncounter } from "../encounterResolver.js";
 import { createRng, pick, randomInt, shuffle } from "../random.js";
 import { readParty } from "../party.js";
 import { getPlane, getPlayablePlane } from "./planesRegistry.js";
-import { CHARACTER_IDS, getPlanesTier, PRESSURE_LEVELS } from "./planesContent.js";
+import { CHARACTER_IDS, FIRST_PLANES_FLOOR, getPlanesTier, PLANES_PROFILE_ID, PRESSURE_LEVELS } from "./planesContent.js";
 
 const STATE_VERSION = 2;
 const FLOOR_EVENT_COUNTS = [4, 4, 5, 6, 1];
@@ -36,7 +36,7 @@ function pickUniqueComposition(catalog, target, rng, usedKeys, acceptsGroup = nu
       target,
       type: null,
       ecology: null,
-      profileId: "planes-31-50",
+      profileId: PLANES_PROFILE_ID,
       rng
     });
     if (!entries?.length) continue;
@@ -250,7 +250,7 @@ function validateSavedState(saved) {
   const plane = saved.location === "floor" ? getPlayablePlane(saved.planeId) : null;
   if (saved.location === "floor" && !plane) return false;
   if (saved.location === "hall" && saved.planeId !== null) return false;
-  if (!Number.isInteger(saved.floor) || saved.floor < 31) return false;
+  if (!Number.isInteger(saved.floor) || saved.floor < FIRST_PLANES_FLOOR) return false;
   if (!Number.isInteger(saved.pressure) || saved.pressure < 0 || saved.pressure > 4) return false;
   if (!Number.isInteger(saved.dayOnFloor) || saved.dayOnFloor < 1) return false;
   if (!Number.isInteger(saved.expeditionDays) || saved.expeditionDays < 1) return false;
@@ -616,7 +616,7 @@ export function createPlanesState() {
           ev.node.fixedComposition.creatures = buildComposition(ev.bossPressure);
           resolveNodeEncounter(ev.node, {
             mapSeed: state.seed,
-            profile: { id: "planes-31-50" }
+            profile: { id: PLANES_PROFILE_ID }
           });
           ev.node.resolvedEncounter.items[0].creatureData = feed(
             getCreatureById(baseCreatureId),
@@ -629,7 +629,7 @@ export function createPlanesState() {
           ev.node.fixedComposition.creatures = buildComposition(ev.bossPressure);
           resolveNodeEncounter(ev.node, {
             mapSeed: state.seed,
-            profile: { id: "planes-31-50" }
+            profile: { id: PLANES_PROFILE_ID }
           });
           const newBossItem = ev.node.resolvedEncounter.items[0];
           newBossItem.creatureData = feed(
@@ -649,7 +649,7 @@ export function createPlanesState() {
       } else {
         resolveNodeEncounter(ev.node, {
           mapSeed: state.seed,
-          profile: { id: "planes-31-50" }
+          profile: { id: PLANES_PROFILE_ID }
         });
       }
       if (ev.kind === "boss") {

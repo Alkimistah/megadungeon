@@ -36,6 +36,9 @@ export const archipelagoEcologyContexts = {
   }
 };
 
+// Ilha do chefe: abre com os fragmentos das outras nove e encerra a faixa.
+export const FINAL_ISLAND_FLOOR = 30;
+
 export const archipelago21to30Profile = {
   id: "archipelago-21-30",
   label: "Andares de 21 a 30",

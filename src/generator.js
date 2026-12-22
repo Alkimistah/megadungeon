@@ -24,6 +24,7 @@ import {
   treasureRoom,
   unknownRoom
 } from "./tables.js";
+import { usesForestRules } from "./floorProfiles/profileRules.js";
 
 const GRID_WIDTH = 7;
 const MIN_EDGE_NODES = 3;
@@ -661,13 +662,13 @@ export function generateMapData(depth, baseDC, sourceProfile, floor, rng = Math.
       }
       node.type = node.contentType;
       node.requiresCompletion = true;
-      if (version >= 5 && profile.id === "forest-11-20") {
+      if (version >= 5 && usesForestRules(profile.id)) {
         node.generationVersion = version;
         node.encounterSeed = `${floor}:${node.encounterSeed}`;
       }
     });
   }
-  if (version >= 4 && profile.id === "forest-11-20") {
+  if (version >= 4 && usesForestRules(profile.id)) {
     assignForestEnvironments(levels, profile.environmentRules, rng);
   } else {
     assignEnvironments(levels, profile, rng);
@@ -699,11 +700,11 @@ export function generateMapData(depth, baseDC, sourceProfile, floor, rng = Math.
           description: "Descanso verdadeiro: abrigo firme e protegido, fora da correnteza, de quedas e de outros riscos do terreno. Os efeitos de clima e terreno descritos ao redor não atingem o grupo durante o descanso neste acampamento."
         };
       }
-      if (profile.id === "forest-11-20" && node.type === "boss") createForestBossEncounter(node);
+      if (usesForestRules(profile.id) && node.type === "boss") createForestBossEncounter(node);
     });
   }
 
-  if (profile.id === "forest-11-20" && version >= 9 && FOREST_SHORTCUT_ENCOUNTERS[floor]) {
+  if (usesForestRules(profile.id) && version >= 9 && FOREST_SHORTCUT_ENCOUNTERS[floor]) {
     addForestShortcut(levels, { floor, profile, mapSeed, version });
   }
   return levels;

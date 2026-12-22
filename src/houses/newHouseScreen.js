@@ -1,15 +1,10 @@
 import { assetUrl } from "../assetUrl.js";
-import { DISTRICTS, HOUSE_TYPES, PORTES, ROOMS, STARTS } from "./houseData.js";
+import { DISTRICTS, PORTES, ROOMS } from "./houseData.js";
+import { createId, parseResidentsInput, summarizeRoomEffect, PORTE_MAP, ROOM_MAP, START_MAP, TYPE_MAP } from "./houseLookup.js";
 import { allowedTypes, createHouse, startCost } from "./houseRules.js";
 import { roomMarkup } from "./houseArt.js";
-import { createElement as el } from "../dom.js";
+import { SVG_NS, createElement as el, createSvgElement } from "../dom.js";
 import { formatTs } from "../format.js";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-const START_MAP = new Map(STARTS.map((s) => [s.id, s]));
-const PORTE_MAP = new Map(PORTES.map((p) => [p.id, p]));
-const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
-const ROOM_MAP = new Map(ROOMS.map((r) => [r.id, r]));
 
 const TYPE_DESCRIPTIONS = {
   "centro-de-poder": "+1 PM para cada morador.",
@@ -25,48 +20,33 @@ const START_SUBTITLES = {
   casarao: "Borda Viva · Modesta · 3 vagas vazias",
 };
 
-function svgEl(tag, attrs = {}) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v != null) node.setAttribute(k, String(v));
-  }
-  return node;
-}
-
-function createId() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `h-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
 function buildStartSvg(startDef) {
-  const svg = svgEl("svg", { viewBox: "0 0 200 150", "aria-hidden": "true" });
+  const svg = createSvgElement("svg", { viewBox: "0 0 200 150", "aria-hidden": "true" });
   if (startDef.id === "comum") {
     svg.append(
-      svgEl("rect", { x: 0, y: 0, width: 200, height: 150, fill: "#171a22" }),
-      svgEl("rect", { x: 0, y: 136, width: 200, height: 14, fill: "#2a2a24" }),
-      svgEl("rect", { x: 48, y: 72, width: 104, height: 66, fill: "#6c6359" }),
-      svgEl("rect", { x: 56, y: 80, width: 88, height: 58, fill: "#5a4532" }),
-      svgEl("path", { d: "M34 74L100 24L166 74Z", fill: "#5c2e22" }),
-      svgEl("rect", { x: 86, y: 96, width: 28, height: 42, fill: "#5b4126" }),
-      svgEl("circle", { cx: 108, cy: 118, r: 2, fill: "#8b8f96" }),
+      createSvgElement("rect", { x: 0, y: 0, width: 200, height: 150, fill: "#171a22" }),
+      createSvgElement("rect", { x: 0, y: 136, width: 200, height: 14, fill: "#2a2a24" }),
+      createSvgElement("rect", { x: 48, y: 72, width: 104, height: 66, fill: "#6c6359" }),
+      createSvgElement("rect", { x: 56, y: 80, width: 88, height: 58, fill: "#5a4532" }),
+      createSvgElement("path", { d: "M34 74L100 24L166 74Z", fill: "#5c2e22" }),
+      createSvgElement("rect", { x: 86, y: 96, width: 28, height: 42, fill: "#5b4126" }),
+      createSvgElement("circle", { cx: 108, cy: 118, r: 2, fill: "#8b8f96" }),
     );
     return svg;
   }
 
   if (startDef.id === "casarao") {
     svg.append(
-      svgEl("rect", { x: 0, y: 0, width: 200, height: 150, fill: "#171a22" }),
-      svgEl("rect", { x: 0, y: 136, width: 200, height: 14, fill: "#2a2a24" }),
-      svgEl("rect", { x: 16, y: 60, width: 168, height: 78, fill: "#6c6359" }),
-      svgEl("path", { d: "M4 62L36 18H98L112 34L128 18H164L196 62Z", fill: "#4a2a22" }),
-      svgEl("path", { d: "M96 18L112 36L104 50L120 62H132L124 44L130 18Z", fill: "#171a22" }),
+      createSvgElement("rect", { x: 0, y: 0, width: 200, height: 150, fill: "#171a22" }),
+      createSvgElement("rect", { x: 0, y: 136, width: 200, height: 14, fill: "#2a2a24" }),
+      createSvgElement("rect", { x: 16, y: 60, width: 168, height: 78, fill: "#6c6359" }),
+      createSvgElement("path", { d: "M4 62L36 18H98L112 34L128 18H164L196 62Z", fill: "#4a2a22" }),
+      createSvgElement("path", { d: "M96 18L112 36L104 50L120 62H132L124 44L130 18Z", fill: "#171a22" }),
     );
     for (const x of [24, 78, 132]) {
       svg.append(
-        svgEl("rect", { x, y: 70, width: 44, height: 60, fill: "#2b2119" }),
-        svgEl("path", { d: `M${x} 74l44 46v8l-44 -46Z`, fill: "#5b4126" }),
+        createSvgElement("rect", { x, y: 70, width: 44, height: 60, fill: "#2b2119" }),
+        createSvgElement("path", { d: `M${x} 74l44 46v8l-44 -46Z`, fill: "#5b4126" }),
       );
     }
     return svg;
@@ -79,22 +59,6 @@ function buildStartSvg(startDef) {
     svg.appendChild(document.importNode(child, true));
   }
   return svg;
-}
-
-function parseResidentsInput(raw) {
-  return raw
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
-function summarizeRoomEffect(roomDef) {
-  if (roomDef.note) return roomDef.note;
-  if (roomDef.effects.length > 0) {
-    return roomDef.effects.map((e) => e.text.replace("{v}", String(e.value ?? ""))).join("; ");
-  }
-  if (roomDef.security) return `+${roomDef.security} em segurança`;
-  return "";
 }
 
 export function renderNewHouse({ onCreate, onCancel = null, onClose = null } = {}) {

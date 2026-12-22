@@ -4,13 +4,16 @@ import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { generateMapData } from "./generator.js";
 import { createRng } from "./random.js";
 import { materializeForestFloorMissions } from "./missions/forestMissionIntegration.js";
+import { usesForestRules } from "./floorProfiles/profileRules.js";
+
+const BOSS_FLOOR = 20;
 
 const GENERATION_VERSION = 10;
 
 /** Prepara a faixa inteira antes de aceitar a seleção: cada vínculo aponta para
  * um mapa real. Os mapas futuros são salvos, não reinterpretados por outra seed. */
 export function prepareForestExpedition({ seed, profile, missions, startFloor = 11, depth, baseDc }) {
-  if (profile.id !== "forest-11-20") throw new Error("Perfil inválido para a expedição de floresta.");
+  if (!usesForestRules(profile.id)) throw new Error("Perfil inválido para a expedição de floresta.");
   if (missions.some(m => m.profileId !== profile.id)) throw new Error("Missão pertence a outra faixa de andares.");
   if (missions.some(m => m.destination?.floor && m.destination.floor < startFloor)) {
     throw new Error("Uma missão selecionada está em andar anterior ao início da expedição.");
@@ -36,7 +39,7 @@ export function prepareForestExpedition({ seed, profile, missions, startFloor = 
       }
     }
     if (!prepared) throw new Error(`Não foi possível posicionar as missões no andar ${floor}. Altere a seleção ou aumente a profundidade.`);
-    if (floor === 20) prepareChimeraHeads(prepared.levels, prepared.mapSeed);
+    if (floor === BOSS_FLOOR) prepareChimeraHeads(prepared.levels, prepared.mapSeed);
     floors.push(prepared);
   }
   for (const mission of preparedMissions.filter(m => m.status !== "completed")) {
@@ -64,7 +67,7 @@ export function serializeForestExpedition(expedition) {
 }
 
 export function restoreForestExpedition(snapshot) {
-  if (snapshot?.version !== 1 || snapshot.profileId !== "forest-11-20" || !Array.isArray(snapshot.floors) || !snapshot.floors.length) {
+  if (snapshot?.version !== 1 || !usesForestRules(snapshot.profileId) || !Array.isArray(snapshot.floors) || !snapshot.floors.length) {
     throw new Error("Expedição de floresta inválida.");
   }
   const restored = structuredClone(snapshot);
@@ -83,7 +86,7 @@ export function restoreForestExpedition(snapshot) {
         return next;
       });
     }
-    if (entry.floor === 20) prepareChimeraHeads(entry.levels, entry.mapSeed || `${restored.seed}:forest:20:0`);
+    if (entry.floor === BOSS_FLOOR) prepareChimeraHeads(entry.levels, entry.mapSeed || `${restored.seed}:forest:20:0`);
   }
   return restored;
 }

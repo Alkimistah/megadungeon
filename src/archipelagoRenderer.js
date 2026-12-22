@@ -4,6 +4,7 @@ import { canRerollNodeCreatures } from "./encounterResolver.js";
 import { canRerollBoatAmbush } from "./archipelagoBoatAmbush.js";
 import { assetUrl } from "./assetUrl.js";
 import { escapeHtml } from "./escapeHtml.js";
+import { FINAL_ISLAND_FLOOR } from "./floorProfiles/archipelago21to30.js";
 import { createEncounterCombatPage } from "./nodeDialog.js";
 import { createNodeTacticalMap } from "./nodeTacticalMap.js";
 import { createRng, randomInt } from "./random.js";
@@ -199,7 +200,7 @@ export function createArchipelagoRenderer({
   onRestAtBoat,
   onStartGuardian
 }) {
-  let selectedFloor = 21;
+  let selectedFloor = null;
   let selectedSector = null;
   let islandDialog = null;
   let sectorDialog = null;
@@ -359,7 +360,7 @@ export function createArchipelagoRenderer({
   function renderObjectiveList(island, snapshot) {
     const list = document.createElement("div");
     list.className = "archipelago-objectives";
-    if (island.floor === 30 && !island.available) {
+    if (island.floor === FINAL_ISLAND_FLOOR && !island.available) {
       const locked = document.createElement("p");
       locked.className = "archipelago-objective";
       locked.textContent = `Reúna os nove fragmentos para abrir a rota final (${snapshot.fragments}/9).`;
@@ -381,7 +382,7 @@ export function createArchipelagoRenderer({
       return list;
     }
 
-    if (island.floor === 30 && island.objectives[0]?.type === "boss") {
+    if (island.floor === FINAL_ISLAND_FLOOR && island.objectives[0]?.type === "boss") {
       const { preview, scene } = island.guardian;
       if (preview || scene) {
         list.appendChild(createButton({
@@ -439,10 +440,10 @@ export function createArchipelagoRenderer({
   function renderSectors(island, snapshot) {
     const active = snapshot.activeExploration?.floor === island.floor;
     const guardian = island.guardian;
-    const canLandAtCenter = island.floor === 30 && !active && guardian.ready &&
+    const canLandAtCenter = island.floor === FINAL_ISLAND_FLOOR && !active && guardian.ready &&
       !snapshot.daySpent && !snapshot.boatAmbush && !island.completed && !island.defeated;
     const section = document.createElement("section");
-    if (island.floor === 30 && !island.completed && !island.defeated) {
+    if (island.floor === FINAL_ISLAND_FLOOR && !island.completed && !island.defeated) {
       const hint = document.createElement("p");
       hint.className = "archipelago-objective";
       hint.textContent = `Você pode desembarcar direto no ${island.arenaName} ou vencer os setores opcionais para remover as proteções do Rei Tirano nesta visita.`;
@@ -536,7 +537,7 @@ export function createArchipelagoRenderer({
     const actions = createEncounterActions();
     if (selectedSector === "center" && active && guardian.ready) {
       renderGuardian(detail, actions, island);
-      const title = island.floor === 30 ? `${island.arenaName} · Rei Tirano ND ${island.baseChallenge}` : island.arenaName;
+      const title = island.floor === FINAL_ISLAND_FLOOR ? `${island.arenaName} · Rei Tirano ND ${island.baseChallenge}` : island.arenaName;
       showSectorDialog(title, detail, actions, guardian.scene ?? guardian.preview, { themeId: island.themeId });
     } else {
       const objective = island.objectives.find(item => item.id === selectedSector);
@@ -589,7 +590,7 @@ export function createArchipelagoRenderer({
         const onReroll = active && !objective.resolved && !guardian.scene
           ? () => onRerollSector(island.floor, objective.id)
           : undefined;
-        const canReroll = island.floor === 30 ? canRerollDinosaurSector : canRerollNodeCreatures;
+        const canReroll = island.floor === FINAL_ISLAND_FLOOR ? canRerollDinosaurSector : canRerollNodeCreatures;
         detail.appendChild(createIslandEncounter(objective.scene, onEncounterAdjusted, {
           readOnly: objective.resolved, onReroll, canReroll
         }));
@@ -632,7 +633,7 @@ export function createArchipelagoRenderer({
       rule.textContent = scene.rule;
       detail.appendChild(rule);
     }
-    if (island.floor !== 30 || guardian.effects.length || guardian.buffs.length) {
+    if (island.floor !== FINAL_ISLAND_FLOOR || guardian.effects.length || guardian.buffs.length) {
       renderGuardianEffects(detail, island, scene);
     }
     if (guardian.scene) {
@@ -642,7 +643,7 @@ export function createArchipelagoRenderer({
       }
       return;
     }
-    const finalBoss = island.floor === 30;
+    const finalBoss = island.floor === FINAL_ISLAND_FLOOR;
     const warning = document.createElement("p");
     warning.textContent = finalBoss
       ? "Para lançar dano ou cura, inicie o confronto final. Depois de começar, a expedição só pode registrar vitória ou derrota."
@@ -727,7 +728,7 @@ export function createArchipelagoRenderer({
       reward.textContent = island.reward;
       body.appendChild(reward);
     }
-    if (island.floor === 30 && island.completed) {
+    if (island.floor === FINAL_ISLAND_FLOOR && island.completed) {
       const rangeEnd = getRangeEnd();
       if (rangeEnd) body.appendChild(createRangeEndActions(rangeEnd));
     }
@@ -737,7 +738,7 @@ export function createArchipelagoRenderer({
     if (island.guardian && revealed) {
       const progress = document.createElement("span");
       progress.className = "archipelago-island-progress";
-      progress.textContent = island.floor === 30 && island.objectives[0]?.type === "combate"
+      progress.textContent = island.floor === FINAL_ISLAND_FLOOR && island.objectives[0]?.type === "combate"
         ? `${activeObjectiveCount} de ${island.objectives.length} setores opcionais resolvidos`
         : `${activeObjectiveCount} de ${island.objectives.length} setores resolvidos`;
       footer.appendChild(progress);
@@ -810,7 +811,7 @@ export function createArchipelagoRenderer({
   function render() {
     const snapshot = getSnapshot();
     if (!snapshot.islands.some((island) => island.floor === selectedFloor)) {
-      selectedFloor = snapshot.islands[0]?.floor || 21;
+      selectedFloor = snapshot.islands[0]?.floor ?? null;
     }
 
     container.innerHTML = "";
@@ -824,7 +825,7 @@ export function createArchipelagoRenderer({
       return;
     }
 
-    const bossIsland = snapshot.islands.find((island) => island.floor === 30);
+    const bossIsland = snapshot.islands.find((island) => island.floor === FINAL_ISLAND_FLOOR);
     container.append(renderSummary(snapshot), renderMap(snapshot));
     if (snapshot.daySpent && !bossIsland?.completed) container.appendChild(renderBoatAction(snapshot, true));
     const rangeEnd = bossIsland?.completed ? getRangeEnd() : null;

@@ -13,6 +13,9 @@ import { resolveNodeEncounter } from "./encounterResolver.js";
 import { pick, randomInt, shuffle } from "./random.js";
 import { assignTrapProfile } from "./traps.js";
 
+const BOSS_FLOOR = 10;
+const DEFAULT_BASE_MINUTES = 10;
+
 const INITIAL_LOG_LIMIT = 40;
 const COMBAT_CATEGORIES = new Set(["easy", "medium", "hard"]);
 const BOSS_TACTICAL_WIDTH = 20;
@@ -62,7 +65,7 @@ function getFloorName(floor) {
 }
 
 function getFloorArrivalLog(floor, isInitial = false, rng = Math.random) {
-  if (floor === 10) {
+  if (floor === BOSS_FLOOR) {
     return isInitial
       ? "A jornada começa diante da câmara final: fios grossos, casulos e silêncio anunciam a presença da Matriarca Aracnídea."
       : "O grupo desce até o décimo andar, onde a masmorra se abre no covil da Matriarca Aracnídea.";
@@ -97,7 +100,7 @@ function getFloorApproaches(profile, floor) {
 }
 
 function getExplorationMinutes(profile, floor, approach) {
-  const baseMinutes = profile.extendedExploration.baseMinutesByFloor?.[floor] || 10;
+  const baseMinutes = profile.extendedExploration.baseMinutesByFloor?.[floor] || DEFAULT_BASE_MINUTES;
   const multiplier = approach.timeMultiplier || 1;
 
   return Math.max(Math.round(baseMinutes * multiplier), 1);
@@ -895,7 +898,7 @@ function createPendingTestEffect(detail, currentFloor) {
       label: "Um vislumbre do andar inferior permanece na memória: dificuldade -2",
       type: "testModifier",
       dcModifier: -2,
-      targetFloor: Math.min(currentFloor + 1, 10),
+      targetFloor: Math.min(currentFloor + 1, BOSS_FLOOR),
       note: "A masmorra mostra uma imagem breve do caminho adiante. Aplica-se ao primeiro teste do próximo andar."
     };
   }
@@ -948,7 +951,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     nextFloorTestEffects = [];
     resetPending = false;
     descentPending = false;
-    phase = floor === 10 ? "boss" : "exploring";
+    phase = floor === BOSS_FLOOR ? "boss" : "exploring";
     addLog(message, "reset");
   }
 
@@ -1119,7 +1122,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     nextFloorTestEffects = nextFloorTestEffects.filter((effect) => effect.targetFloor !== floor);
     resetPending = false;
     descentPending = false;
-    phase = floor === 10 ? "boss" : "exploring";
+    phase = floor === BOSS_FLOOR ? "boss" : "exploring";
     addLog(
       getFloorArrivalLog(floor, false, activeRng),
       "floor"
@@ -1160,7 +1163,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
 
     if (sessionState) {
       floor = sessionState.floor || nextFloor || activeProfile.floors[0];
-      phase = sessionState.phase || (floor === 10 ? "boss" : "exploring");
+      phase = sessionState.phase || (floor === BOSS_FLOOR ? "boss" : "exploring");
       successes = sessionState.successes || 0;
       failures = sessionState.failures || 0;
       usedApproachIds = new Set(sessionState.usedApproachIds || sessionState.usedSuccessfulSkills || []);
@@ -1180,7 +1183,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     }
 
     floor = nextFloor || activeProfile.floors[0];
-    phase = floor === 10 ? "boss" : "exploring";
+    phase = floor === BOSS_FLOOR ? "boss" : "exploring";
     successes = 0;
     failures = 0;
     usedApproachIds = new Set();
@@ -1197,7 +1200,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     descentPending = false;
     addLog(
       phase === "boss"
-        ? getFloorArrivalLog(10, true, activeRng)
+        ? getFloorArrivalLog(BOSS_FLOOR, true, activeRng)
         : getFloorArrivalLog(floor, true, activeRng),
       "floor"
     );
@@ -1431,7 +1434,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     }
     currentResult = currentResults[currentResults.length - 1] || null;
 
-    if (hasPitTrapResult(currentResults) && floor < 10) {
+    if (hasPitTrapResult(currentResults) && floor < BOSS_FLOOR) {
       descentPending = true;
       addLog("Um fosso se abre como uma descida incerta. Resolva a cena; depois o grupo pode usá-lo para alcançar o andar inferior.", "warning");
     }
@@ -1459,7 +1462,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
   function confirmPitDescent() {
     if (!descentPending) return;
 
-    const nextFloor = Math.min(floor + 1, 10);
+    const nextFloor = Math.min(floor + 1, BOSS_FLOOR);
     enterFloor(nextFloor);
     addLog(`O grupo aceita a queda controlada pelo fosso e alcança o ${getFloorName(nextFloor)}.`, "floor");
   }
@@ -1490,7 +1493,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
   function advanceFloor() {
     if (phase !== "readyToAdvance") return;
 
-    enterFloor(Math.min(floor + 1, 10));
+    enterFloor(Math.min(floor + 1, BOSS_FLOOR));
   }
 
   function resolveBossEncounter() {
@@ -1588,7 +1591,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     const rulesWithTime = rules
       ? {
         ...rules,
-        baseMinutes: activeProfile.extendedExploration.baseMinutesByFloor?.[floor] || 10
+        baseMinutes: activeProfile.extendedExploration.baseMinutesByFloor?.[floor] || DEFAULT_BASE_MINUTES
       }
       : null;
 

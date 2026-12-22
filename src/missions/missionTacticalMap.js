@@ -3,7 +3,7 @@ import { createTacticalScene } from "../tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "../tacticalScenePieces.js";
 import { getAbilityDcForChallenge } from "../threatCreationRules.js";
 import { trapCatalog } from "../traps.js";
-import { getIslandThemeTerrain } from "../archipelagoPilot.js";
+import { getIslandThemeTerrain } from "../archipelagoSectorIslands.js";
 import { getArchipelagoMissionTheme } from "./archipelagoMissionThemes.js";
 import { getMissionDestinationLabel } from "./missionDestinationLabel.js";
 import { createArchipelagoHuntEncounter } from "./archipelagoMissionEncounter.js";

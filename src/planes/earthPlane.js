@@ -1,3 +1,4 @@
+import { getRosterKey } from "./planesContent.js";
 import { EARTH_BOSS_POWERS, getFedEarthBoss } from "./earthBoss.js";
 import { EARTH_PLACE_NAMES } from "./earthMaps.js";
 
@@ -184,6 +185,6 @@ export const earthPlane = {
 };
 
 export function getEarthRoster(floor) {
-  if (!Number.isInteger(floor) || floor < 31 || floor > 50) return [];
-  return [...earthPlane.rosters[floor <= 40 ? 31 : 41]];
+  const key = getRosterKey(floor);
+  return key ? [...earthPlane.rosters[key]] : [];
 }

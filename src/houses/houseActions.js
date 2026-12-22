@@ -1,4 +1,5 @@
-import { DISTRICTS, FURNITURE, HOUSE_TYPES, PORTES, ROOMS } from "./houseData.js";
+import { DISTRICTS, HOUSE_TYPES } from "./houseData.js";
+import { createId, parseResidentsInput, summarizeRoomEffect, DISTRICT_MAP, FURNITURE_MAP, PORTE_MAP, ROOM_MAP, TYPE_MAP } from "./houseLookup.js";
 import {
   addRoom,
   buildCost,
@@ -25,41 +26,12 @@ import {
 import { createElement as el } from "../dom.js";
 import { formatTs } from "../format.js";
 
-const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
-const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
-const PORTE_MAP = new Map(PORTES.map((p) => [p.id, p]));
-const ROOM_MAP = new Map(ROOMS.map((r) => [r.id, r]));
-const FURNITURE_MAP = new Map(FURNITURE.map((f) => [f.id, f]));
-
-function createId() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `h-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function summarizeRoomEffect(roomDef) {
-  if (roomDef.note) return roomDef.note;
-  if (roomDef.effects.length > 0) {
-    return roomDef.effects.map((e) => e.text.replace("{v}", String(e.value ?? ""))).join("; ");
-  }
-  if (roomDef.security) return `+${roomDef.security} em segurança`;
-  return "";
-}
-
 function furnitureDescription(furnDef, roomDef) {
   if (furnDef.choosesSkill) {
     return "Melhora em +1 uma perícia do cômodo à escolha.";
   }
   const list = furnDef.byRoom?.[roomDef.id] ?? furnDef.effects ?? [];
   return list.map((e) => e.text.replace("{v}", String(e.value ?? ""))).join("; ");
-}
-
-function parseResidentsInput(raw) {
-  return raw
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
 }
 
 function buildActionHeader(titleText, onCancel) {

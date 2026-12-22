@@ -1,20 +1,11 @@
+import { createSvgElement } from "./dom.js";
 import { createMeepleSvg } from "./planes/meeples.js";
 import { EMBLEM_PATHS, TYPE_PATHS, isEnemyArt } from "./tacticalEnemyArt.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const OCTAGON_PATH = "M256 4L442 82L508 256L442 430L256 508L70 430L4 256L70 82Z";
 
-function svgEl(tag, attrs = {}, textContent) {
-  const el = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    el.setAttribute(key, String(value));
-  }
-  if (textContent !== undefined) el.textContent = textContent;
-  return el;
-}
-
 function createEnemyLabel(label, fontSize) {
-  return svgEl("text", {
+  return createSvgElement("text", {
     x: 256,
     y: 418,
     "text-anchor": "middle",
@@ -31,17 +22,17 @@ function createEnemyLabel(label, fontSize) {
 }
 
 function createEnemySvg(art, kind, label = "") {
-  const svg = svgEl("svg", { viewBox: "-20 -20 552 552", "aria-hidden": "true" });
+  const svg = createSvgElement("svg", { viewBox: "-20 -20 552 552", "aria-hidden": "true" });
 
   if (Object.hasOwn(EMBLEM_PATHS, art)) {
-    svg.appendChild(svgEl("path", {
+    svg.appendChild(createSvgElement("path", {
       d: OCTAGON_PATH,
       fill: "#5d2a6b",
       stroke: "#f4d185",
       "stroke-width": 22,
       "stroke-linejoin": "round"
     }));
-    svg.appendChild(svgEl("path", {
+    svg.appendChild(createSvgElement("path", {
       d: EMBLEM_PATHS[art],
       fill: "#f4d185",
       transform: "translate(112 58) scale(.5625)"
@@ -51,7 +42,7 @@ function createEnemySvg(art, kind, label = "") {
   }
 
   const isBoss = kind === "boss";
-  const g = svgEl("g", {
+  const g = createSvgElement("g", {
     fill: isBoss ? "#8d46a0" : "#a3352b",
     stroke: isBoss ? "#f4d185" : "#f7d9c8",
     "stroke-width": 20,
@@ -59,12 +50,12 @@ function createEnemySvg(art, kind, label = "") {
     "paint-order": "stroke"
   });
   for (const d of TYPE_PATHS[art]) {
-    g.appendChild(svgEl("path", { d }));
+    g.appendChild(createSvgElement("path", { d }));
   }
   svg.appendChild(g);
 
   if (art === "construct") {
-    svg.appendChild(svgEl("rect", { x: 204, y: 78, width: 104, height: 26, fill: "#0b0b0e" }));
+    svg.appendChild(createSvgElement("rect", { x: 204, y: 78, width: 104, height: 26, fill: "#0b0b0e" }));
   }
   if (label) svg.appendChild(createEnemyLabel(label, 190));
   return svg;

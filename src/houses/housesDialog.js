@@ -1,6 +1,7 @@
 import "./houses.css";
 import { assetUrl } from "../assetUrl.js";
-import { DISTRICTS, FURNITURE, HOUSE_TYPES, PORTES, ROOMS } from "./houseData.js";
+import { PORTES } from "./houseData.js";
+import { DISTRICT_MAP, FURNITURE_MAP, PORTE_MAP, ROOM_MAP, TYPE_MAP } from "./houseLookup.js";
 import { freeSlots, maxGargoyles, roomBenefits, security, upgradeCost } from "./houseRules.js";
 import { EMPTY_COLLECTION, loadHouses, parseHousesFile, saveHouses, serializeHouses } from "./houseStorage.js";
 import { renderHouse } from "./houseView.js";
@@ -8,12 +9,6 @@ import { renderNewHouse } from "./newHouseScreen.js";
 import { renderAction } from "./houseActions.js";
 import { createElement as el } from "../dom.js";
 import { formatTs } from "../format.js";
-
-const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
-const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
-const PORTE_MAP = new Map(PORTES.map((p) => [p.id, p]));
-const ROOM_MAP = new Map(ROOMS.map((r) => [r.id, r]));
-const FURNITURE_MAP = new Map(FURNITURE.map((f) => [f.id, f]));
 
 const TYPE_SHORT = {
   "centro-de-poder": "+1 PM",

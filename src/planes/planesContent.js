@@ -96,6 +96,16 @@ export const PLANES_TIERS = [
   { floors: [46, 50], challenge: 12, dc: 27, resistDc: 33 }
 ];
 
+export const PLANES_PROFILE_ID = "planes-31-50";
+export const FIRST_PLANES_FLOOR = PLANES_TIERS[0].floors[0];
+export const LAST_PLANES_FLOOR = PLANES_TIERS.at(-1).floors[1];
+
+/** Chave do elenco que vale no andar: 31 para 31 a 40, 41 para 41 a 50 e null fora da faixa. */
+export function getRosterKey(floor) {
+  if (!getPlanesTier(floor)) return null;
+  return floor <= 40 ? 31 : 41;
+}
+
 export function getPlanesTier(floor) {
   if (!Number.isInteger(floor)) return null;
   return PLANES_TIERS.find((tier) => floor >= tier.floors[0] && floor <= tier.floors[1]) || null;

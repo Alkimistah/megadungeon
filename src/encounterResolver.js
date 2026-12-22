@@ -17,6 +17,7 @@ import { createNodeTacticalMap } from "./nodeTacticalMap.js";
 import { createRng, pickWeighted } from "./random.js";
 import { createModificationPlan, getThreatParameters, THREAT_CHALLENGE_ORDER } from "./threatCreationRules.js";
 import { getEligibleForestTraps, getForestEscortTarget, getTrapById, pickReplacementTrap, pickWeightedTrap, withTrapRole } from "./traps.js";
+import { fitsOnlyWithLayout, usesForestRules, usesGroupComposition } from "./floorProfiles/profileRules.js";
 
 const ENCOUNTER_RESOLUTION_VERSION = 9;
 
@@ -517,7 +518,7 @@ function filterEncounterCatalog(node, catalog, ecology) {
 // Geração 6 da floresta: comunidades de animais do terreno do nó e a etiqueta desse
 // terreno. Fora da regra (outra versão, outro perfil ou encontro manual) devolve null.
 function getNodeAnimalCommunityContext(node, profile) {
-  if (!(node.generationVersion >= 6) || profile?.id !== "forest-11-20" || node.creature?.challengeSource === "manual") return null;
+  if (!(node.generationVersion >= 6) || !usesForestRules(profile?.id) || node.creature?.challengeSource === "manual") return null;
   const terrainName = getTerrainName(node);
   return {
     communities: getAnimalCommunities(profile, terrainName),
@@ -528,7 +529,7 @@ function getNodeAnimalCommunityContext(node, profile) {
 // Geração 8 da floresta: o lugar das criaturas (terreno, lugar e clima do nó). Os dados
 // de exceção e de clima podem vir em `profile.placementData` (testes); sem eles, os padrões.
 function filterNodePlacement(node, profile, catalog) {
-  if (!(node.generationVersion >= 8) || profile?.id !== "forest-11-20" || node.creature?.challengeSource === "manual") {
+  if (!(node.generationVersion >= 8) || !usesForestRules(profile?.id) || node.creature?.challengeSource === "manual") {
     return catalog;
   }
   const context = {
@@ -599,7 +600,7 @@ function hasHomogeneousGroup(catalog, target) {
  * depende do tipo: serve de rede de segurança para catálogos que não fecham o alvo.
  */
 export function canComposeNodeCreatures(node, profile) {
-  if (!(node.generationVersion >= 8) || profile?.id !== "forest-11-20" || !node.creature
+  if (!(node.generationVersion >= 8) || !usesForestRules(profile?.id) || !node.creature
     || node.creature.challengeSource === "manual" || node.creature.creatureId) return true;
   if (node.creature.type === "animal") return canComposeNodeAnimals(node, profile);
   const target = getCreatureGroupTarget(node.creature.targetChallenge ?? node.challenge?.creatures);
@@ -892,12 +893,12 @@ function resolveCreatureGroup(node, rng, catalog, ecology, {
     }
     catalog = catalog.filter(creature => creature.type !== "animal");
   }
-  if (["dungeon-1-10", "forest-11-20", "archipelago-21-30"].includes(profileId) &&
+  if (usesGroupComposition(profileId) &&
       node.creature.challengeSource !== "manual") {
     const compositionRng = createRng(`${compositionSeed}:group-composition`);
     if (compositionRng() < 0.45) {
       const layout = tacticalLayout ?? node.tacticalLayout;
-      const canCheckMap = layout || profileId !== "archipelago-21-30";
+      const canCheckMap = layout || !fitsOnlyWithLayout(profileId);
       const accepts = canCheckMap ? (entries, count) => groupFitsTacticalMap(node, layout, profileId, seed, entries, count) : null;
       const group = pickEncounterGroupComposition({
         catalog, target: targetChallenge, type, ecology, profileId, rng: compositionRng, accepts
@@ -1165,7 +1166,7 @@ export function rerollNodeTrap(node, profile, { tacticalLayout = node?.tacticalL
   const current = node.resolvedEncounter;
   const trapRerolls = (current.trapRerolls || 0) + 1;
   const rng = createRng(`${current.seed}:trap-reroll:${trapRerolls}`);
-  if (node.generationVersion >= 5 && profile.id === "forest-11-20") {
+  if (node.generationVersion >= 5 && usesForestRules(profile.id)) {
     const count = current.items.filter(item => item.kind === "creature").reduce((sum, item) => sum + item.quantity, 0);
     const mode = count && node.forestComposition?.variant !== "eliteTrap" ? undefined : "standalone";
     const candidates = getEligibleForestTraps(profile, { maximumChallenge: node.trap.challengeRating, mode })
@@ -1244,7 +1245,7 @@ function createResolvedEncounter(node, items, seed) {
 }
 
 export function resolveForestAmbush(node, profile, { mapSeed } = {}) {
-  if (profile.id !== "forest-11-20" || node.scene?.kind !== "falseRest" || node.resolvedEncounter) return null;
+  if (!usesForestRules(profile.id) || node.scene?.kind !== "falseRest" || node.resolvedEncounter) return null;
 
   const target = node.challenge.encounter;
   const seed = `${getEncounterSeed(node, mapSeed)}:false-rest`;

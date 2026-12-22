@@ -1,4 +1,5 @@
 import { getCreatureById } from "../creatureCatalog/index.js";
+import { getRosterKey } from "./planesContent.js";
 import { WATER_BOSS_POWERS, getFedWaterBoss } from "./waterBoss.js";
 import { WATER_PLACE_NAMES } from "./waterMaps.js";
 
@@ -185,8 +186,9 @@ export const waterPlane = {
 };
 
 export function getWaterRoster(floor, place = null) {
-  if (!Number.isInteger(floor) || floor < 31 || floor > 50) return [];
-  const base = floor <= 40 ? waterPlane.rosters[31] : waterPlane.rosters[41];
+  const key = getRosterKey(floor);
+  if (!key) return [];
+  const base = waterPlane.rosters[key];
   if (place === "O poço azul") {
     return base.filter((id) => /natação/.test(getCreatureById(id)?.stats?.speedText ?? ""));
   }

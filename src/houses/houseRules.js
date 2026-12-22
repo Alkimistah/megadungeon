@@ -1,11 +1,7 @@
-import { DISTRICTS, FURNITURE, HOUSE_TYPES, PORTES, ROOMS, STARTS } from "./houseData.js";
+import { FURNITURE, HOUSE_TYPES, PORTES, ROOMS } from "./houseData.js";
+import { DISTRICT_MAP, FURNITURE_MAP, ROOM_MAP, START_MAP, TYPE_MAP } from "./houseLookup.js";
 
 const PORTE_MAP = new Map(PORTES.map((p, index) => [p.id, { ...p, index }]));
-const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
-const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
-const START_MAP = new Map(STARTS.map((s) => [s.id, s]));
-const ROOM_MAP = new Map(ROOMS.map((r) => [r.id, r]));
-const FURNITURE_MAP = new Map(FURNITURE.map((f) => [f.id, f]));
 
 const MAX_NAME_LENGTH = 40;
 const MAX_SECURITY = 20;

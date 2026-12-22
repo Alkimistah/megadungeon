@@ -1,6 +1,6 @@
+import { SVG_NS } from "../dom.js";
 import { PLANE_DOORS } from "./planesContent.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const ARC_Y = [36, 46, 52, 52, 46, 36];
 const STROKE = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 

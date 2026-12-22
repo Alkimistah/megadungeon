@@ -1,3 +1,4 @@
+import { getRosterKey } from "./planesContent.js";
 import { BOSS_PRESSURE_POWERS, getFedBossCreature } from "./fireBoss.js";
 
 export const firePlane = {
@@ -188,8 +189,8 @@ export const firePlane = {
 };
 
 export function getFireRoster(floor) {
-  if (!Number.isInteger(floor) || floor < 31 || floor > 50) return [];
-  if (floor <= 40) return [...firePlane.rosters[31]];
-  if (floor <= 45) return firePlane.rosters[41].filter((id) => id !== "gigante-do-fogo");
-  return [...firePlane.rosters[41]];
+  const key = getRosterKey(floor);
+  if (!key) return [];
+  if (key === 41 && floor <= 45) return firePlane.rosters[41].filter((id) => id !== "gigante-do-fogo");
+  return [...firePlane.rosters[key]];
 }

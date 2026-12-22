@@ -9,9 +9,8 @@ import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
 import { getEligibleGuardianPenalties } from "../src/archipelagoGuardianPenalties.js";
-import {
-  createIslandGuardian, createIslandSector, createIslandSectorCombat, getIslandThemeTerrain, hasIslandSectors
-} from "../src/archipelagoPilot.js";
+import { createIslandGuardian, createIslandSector, createIslandSectorCombat, hasIslandSectors } from "../src/archipelagoPilot.js";
+import { getIslandThemeTerrain } from "../src/archipelagoSectorIslands.js";
 import { getCreatureOriginThemeId, getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
 

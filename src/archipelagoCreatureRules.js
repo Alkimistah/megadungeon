@@ -1,7 +1,6 @@
 import { creatureCatalog } from "./creatureCatalog/index.js";
 import { dinosaurExploration } from "./archipelagoFinalBoss.js";
-// Ciclo de módulos inofensivo: ambos só usam o outro dentro de funções.
-import { getIslandOwnCreatureIds } from "./archipelagoPilot.js";
+import { getIslandOwnCreatureIds } from "./archipelagoSectorIslands.js";
 
 const coastAnimals = ["canceronte", "enxame-de-aguas-vivas", "peixe-recife", "selako", "selako-tigre", "pliorex"];
 const coastalHumanoids = ["elfo-do-mar-pescador", "elfo-do-mar-chefe", "irukanjin", "homem-piranha",

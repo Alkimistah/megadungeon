@@ -1,11 +1,4 @@
-import {
-  DISTRICTS,
-  FURNITURE,
-  HOUSE_TYPES,
-  PORTES,
-  ROOMS,
-  STARTS,
-} from "./houseData.js";
+import { DISTRICT_MAP, FURNITURE_MAP, PORTE_MAP, ROOM_MAP, START_MAP, TYPE_MAP } from "./houseLookup.js";
 import { furnitureFitsRoom, maxGargoyles, nameKey, normalizeName } from "./houseRules.js";
 
 const DATABASE_NAME = "mega-dungeon-houses";
@@ -14,13 +7,6 @@ const COLLECTION_KEY = "current";
 const FILE_FORMAT = "mega-dungeon-casas";
 const CURRENT_VERSION = 1;
 const MAX_NAME_LENGTH = 40;
-
-const PORTE_MAP = new Map(PORTES.map((p) => [p.id, p]));
-const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
-const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
-const START_MAP = new Map(STARTS.map((s) => [s.id, s]));
-const ROOM_MAP = new Map(ROOMS.map((r) => [r.id, r]));
-const FURNITURE_MAP = new Map(FURNITURE.map((f) => [f.id, f]));
 
 const ERR_NOT_HOUSES_FILE = "Este arquivo não é de Casas em Práxis.";
 const ERR_NEWER_VERSION =

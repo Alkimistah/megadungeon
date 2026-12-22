@@ -1,4 +1,5 @@
 import { createRng, pick } from "./random.js";
+import { usesForestRules } from "./floorProfiles/profileRules.js";
 
 const presentationsByTrap = {
   "lamina-na-parede": {
@@ -76,7 +77,7 @@ const presentationsByTrap = {
 };
 
 export function getForestTrapPresentation(profileId, node, item) {
-  if (profileId !== "forest-11-20" || item?.kind !== "trap") return null;
+  if (!usesForestRules(profileId) || item?.kind !== "trap") return null;
   const terrain = node.environment?.terrain?.name;
   const variants = presentationsByTrap[item.trapId]?.[terrain];
   if (!variants?.length) return null;

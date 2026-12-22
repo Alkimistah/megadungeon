@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  createIslandGuardian, createIslandPilot, createIslandSector, createIslandSectorCombat, getIslandThemeTerrain
+  createIslandGuardian,
+  createIslandPilot,
+  createIslandSector,
+  createIslandSectorCombat
 } from "../src/archipelagoPilot.js";
+import { getIslandThemeTerrain } from "../src/archipelagoSectorIslands.js";
 import { getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { rerollNodeCreatures } from "../src/encounterResolver.js";

@@ -4,6 +4,7 @@ import { createRng, randomInt, shuffle } from "./random.js";
 import { SOLAR_FOCUS_LABELS, TERRAIN_BASE_TYPES, TERRAIN_ITEM_TYPES } from "./tacticalTerrain.js";
 import { createTacticalScene, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "./tacticalScenePieces.js";
+import { usesForestRules } from "./floorProfiles/profileRules.js";
 
 const WIDTH = 20;
 const HEIGHT = 14;
@@ -529,7 +530,7 @@ export function createNodeTacticalMap(node, objectives = node?.missionObjectives
   const rng = createRng(sceneSeed);
   const size = { width: WIDTH, height: HEIGHT };
   const layout = node.tacticalLayout;
-  const forestLayout = profileId === "forest-11-20" && !layout
+  const forestLayout = usesForestRules(profileId) && !layout
     ? createForestTacticalLayout(node, objectives, size) : null;
   const cells = forestLayout?.cells ?? createEmptyMap();
   const terrainFeatures = [];

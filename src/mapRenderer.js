@@ -1,3 +1,4 @@
+import { SVG_NS } from "./dom.js";
 import { assetUrl } from "./assetUrl.js";
 import { getNodeContentPresentation, getNodeProgressPresentation } from "./nodeProgressPresentation.js";
 
@@ -19,7 +20,7 @@ const ICONS_BY_ROOM_TYPE = {
 };
 
 function createSvgElement(tagName) {
-  return document.createElementNS("http://www.w3.org/2000/svg", tagName);
+  return document.createElementNS(SVG_NS, tagName);
 }
 
 function positionNodes(levels) {

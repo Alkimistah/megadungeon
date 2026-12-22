@@ -1,6 +1,7 @@
 import { calculateCombatND } from "./challenge.js";
 import { canUseEcologyQuantity, getCreatureEcologyWeight, getEcologyGroupWeight, pickEcologyWeighted } from "./encounterEcology.js";
 import { pick, shuffle } from "./random.js";
+import { usesForestRules } from "./floorProfiles/profileRules.js";
 
 // O ND de grupo do livro depende de quais ND foram escolhidos, não da soma:
 // a memória usa o multiconjunto ordenado. Acrescentar ameaça nunca reduz o ND,
@@ -110,7 +111,7 @@ export function pickEncounterGroupComposition({ catalog, target, type, ecology, 
   const eligible = catalog.filter(creature => Number.isFinite(creature.challengeRating)
     && creature.challengeRating > 0 && creature.challengeRating < target);
   if (!eligible.length) return null;
-  const forest = profileId === "forest-11-20";
+  const forest = usesForestRules(profileId);
   const pool = forest ? forestPool(eligible, type, rng) : eligible;
   const buckets = new Map();
   for (const creature of pool) {

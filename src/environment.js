@@ -1,9 +1,7 @@
+import { randomInt } from "./random.js";
+
 function getRng(options) {
   return options.rng || Math.random;
-}
-
-function randomInt(rng, min, max) {
-  return Math.floor(rng() * (max - min + 1)) + min;
 }
 
 function chance(rng, percent) {

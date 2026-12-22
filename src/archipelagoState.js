@@ -9,6 +9,7 @@ import {
   createIslandPilot, createIslandPilotScene, createIslandSectorCombat, createIslandGuardian, createIslandSector,
   hasIslandSectors, pickIslandGuardian, reopenIslandSector, rerollDinosaurSector
 } from "./archipelagoPilot.js";
+import { FINAL_ISLAND_FLOOR } from "./floorProfiles/archipelago21to30.js";
 import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { applyLiburnaLayout, createBoatAmbush, rerollBoatAmbush } from "./archipelagoBoatAmbush.js";
 
@@ -26,7 +27,7 @@ function getBaseChallenge(profile, floor) {
 function createPlaceholderObjectives(profile, floor, theme) {
   const count = profile.archipelago.objectiveCountByFloor[floor] || 1;
 
-  if (floor === 30) {
+  if (floor === FINAL_ISLAND_FLOOR) {
     return [{
       id: `${floor}-boss`,
       title: "Confronto final",
@@ -83,7 +84,7 @@ function createGeneratedIslands(profile, rng) {
   if (sectorTreasureChance) {
     const roll = createRng(`tesouros-de-setor:${rng()}`);
     for (const [, island] of entries) {
-      if (island.floor === 30 || !hasIslandSectors(island)) continue;
+      if (island.floor === FINAL_ISLAND_FLOOR || !hasIslandSectors(island)) continue;
       island.objectives = island.objectives.map(objective => roll() < sectorTreasureChance
         ? asIslandTreasureEvent(objective, island.baseChallenge)
         : objective);
@@ -108,18 +109,18 @@ function hydrateSessionIslands(profile, { islands: sessionIslands, visitedFloors
     const hasSectors = hasIslandSectors(island);
     const keepSavedArena = ["iceberg", "salt-and-bones", "elemental", "living"].includes(island.themeId) && !hasSectors;
     const hasExpandedSectorFlow = ["volcanic", "sea-caves", "pirate-held", "floating", "storm"].includes(island.themeId);
-    const finalIslandCanUpgrade = Number(floor) === 30 && !(completedFloors ?? []).map(Number).includes(30) &&
-      !(activeExploration?.floor === 30 && activeExploration.guardianScene);
+    const finalIslandCanUpgrade = Number(floor) === FINAL_ISLAND_FLOOR && !(completedFloors ?? []).map(Number).includes(FINAL_ISLAND_FLOOR) &&
+      !(activeExploration?.floor === FINAL_ISLAND_FLOOR && activeExploration.guardianScene);
     const needsSectorUpgrade = !hasSectors &&
       (finalIslandCanUpgrade || hasExpandedSectorFlow && !exploredFloors.has(Number(floor)));
     const sectorUpgrade = needsSectorUpgrade ? createIslandPilot(Number(floor), island.themeId, dc, rng) : {};
     return [floor, {
       ...island,
-      ...(hasSectors && !((hasExpandedSectorFlow || Number(floor) === 30) &&
+      ...(hasSectors && !((hasExpandedSectorFlow || Number(floor) === FINAL_ISLAND_FLOOR) &&
         activeExploration?.floor === Number(floor) && activeExploration.guardianScene) ? {
         objectives: island.objectives.map((objective, index) => {
           const current = createIslandSector(island, index, objective.variant, dc, objective.penaltyId, objective.guardianBuffId);
-          if (floor === "30") return current;
+          if (Number(floor) === FINAL_ISLAND_FLOOR) return current;
           if (objective.type === "tesouro") return asIslandTreasureEvent(current, island.baseChallenge);
           if (island.outcomes?.[objective.id] && current.guardianBuff) {
             const { penaltyId, ...savedObjective } = objective;
@@ -177,21 +178,21 @@ export function createArchipelagoState(profile, rng = Math.random) {
   }
 
   function getFragments() {
-    return [...completedFloors].filter((floor) => floor >= 21 && floor <= 29).length;
+    return [...completedFloors].filter((floor) => floor !== FINAL_ISLAND_FLOOR).length;
   }
 
   function isIslandAvailable(floor) {
     if (completedFloors.has(floor)) return true;
     const rules = activeProfile.archipelago.unlockRules;
-    if (floor === 30) return getFragments() >= rules.bossRequiresFragments;
+    if (floor === FINAL_ISLAND_FLOOR) return getFragments() >= rules.bossRequiresFragments;
     return getRequiredFloorsFor(floor).every((requiredFloor) => completedFloors.has(requiredFloor));
   }
 
   function getIslandStatus(floor) {
-    if (completedFloors.has(floor)) return floor === 30 ? "boss-completed" : "concluída";
+    if (completedFloors.has(floor)) return floor === FINAL_ISLAND_FLOOR ? "boss-completed" : "concluída";
     if (!isIslandAvailable(floor)) return "bloqueada";
     if (activeExploration?.floor === floor) return "objetivo em andamento";
-    if (floor === 30) return "boss disponível";
+    if (floor === FINAL_ISLAND_FLOOR) return "boss disponível";
     if (visitedFloors.has(floor)) return "visitada";
     return "não visitada";
   }
@@ -207,7 +208,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       ? hydrateSessionIslands(nextProfile, { ...sessionState, activeExploration }, nextRng)
       : createGeneratedIslands(nextProfile, nextRng);
     if (activeExploration) markVisited(activeExploration.floor);
-    if (activeExploration?.floor === 30) prepareFinalIslandTreasure(islands[30], activeExploration.mapSeed);
+    if (activeExploration?.floor === FINAL_ISLAND_FLOOR) prepareFinalIslandTreasure(islands[FINAL_ISLAND_FLOOR], activeExploration.mapSeed);
     boatAmbush = sessionState?.boatAmbush ?? null;
     if (boatAmbush) applyLiburnaLayout(boatAmbush);
     nightsAtBoat = sessionState?.nightsAtBoat ?? 0;
@@ -242,7 +243,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     let reopened = null;
     if (hasIslandSectors(island)) {
       island.visits = (island.visits || 0) + 1;
-      if (floor === 30) prepareFinalIslandTreasure(island, mapSeed);
+      if (floor === FINAL_ISLAND_FLOOR) prepareFinalIslandTreasure(island, mapSeed);
       else if (island.visits > 1) {
         const roll = rng ?? createRng(`${mapSeed}:ilha-${floor}:visita-${island.visits}`);
         reopened = reopenIslandSector(island, roll, activeProfile.recommendations.baseDcByFloor[floor]);
@@ -255,7 +256,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     activeExploration = {
       floor,
       resolvedObjectiveIds: [],
-      ...(hasIslandSectors(island) || floor === 30 ? { mapSeed } : {}),
+      ...(hasIslandSectors(island) || floor === FINAL_ISLAND_FLOOR ? { mapSeed } : {}),
       ...(reopened ? { reopenedSector: reopened } : {})
     };
     if (islands[floor].pilot === "mangrove") {
@@ -288,7 +289,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     const scene = island?.scenes?.[objectiveId];
     const objective = island?.objectives.find(item => item.id === objectiveId);
     if (!objective) return false;
-    if (floor === 30) return rerollDinosaurSector(island, objective, scene, activeProfile);
+    if (floor === FINAL_ISLAND_FLOOR) return rerollDinosaurSector(island, objective, scene, activeProfile);
     if (!canRerollNodeCreatures(scene)) return false;
     const creature = getIslandCreatureRules(island, objective, scene.creature);
     if (creature.allowedCreatureIds?.length === 0) return false;
@@ -322,7 +323,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       log = [`Setor ${sector.name} da ilha ${floor}: ${outcome === "success" ? "sucesso" : "falha"}.`, ...log].slice(0, 8);
       return true;
     }
-    if (floor === 30 || activeExploration.resolvedObjectiveIds.includes(objectiveId)) return false;
+    if (floor === FINAL_ISLAND_FLOOR || activeExploration.resolvedObjectiveIds.includes(objectiveId)) return false;
     if (islands[floor].pilot) {
       const next = islands[floor].objectives.find(objective => !activeExploration.resolvedObjectiveIds.includes(objective.id));
       if (next?.id !== objectiveId) return false;
@@ -338,7 +339,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
 
   function previewGuardian(island) {
     const seed = activeExploration?.mapSeed;
-    if (island.floor === 30 && !hasIslandSectors(island)) return createArchipelagoFinalBoss(island, activeProfile, seed);
+    if (island.floor === FINAL_ISLAND_FLOOR && !hasIslandSectors(island)) return createArchipelagoFinalBoss(island, activeProfile, seed);
     const composition = island.guardianComposition ??
       pickIslandGuardian(island, createRng(`${seed}:guardiao:${island.floor}`));
     return createIslandGuardian(island, composition, activeProfile, seed);
@@ -347,10 +348,10 @@ export function createArchipelagoState(profile, rng = Math.random) {
   function startGuardian(floor) {
     const island = islands[floor];
     if (boatAmbush || activeExploration?.floor !== floor || activeExploration.guardianScene) return false;
-    if (floor === 30 ? !isIslandAvailable(floor) :
+    if (floor === FINAL_ISLAND_FLOOR ? !isIslandAvailable(floor) :
       (!hasIslandSectors(island) || !island.objectives.every(item => island.outcomes?.[item.id]))) return false;
     activeExploration.guardianScene = previewGuardian(island);
-    log = [floor === 30 ? "Confronto com o Rei Tirano iniciado." : `Ilha ${floor} · Combate iniciado na arena ${island.arenaName}.`, ...log].slice(0, 8);
+    log = [floor === FINAL_ISLAND_FLOOR ? "Confronto com o Rei Tirano iniciado." : `Ilha ${floor} · Combate iniciado na arena ${island.arenaName}.`, ...log].slice(0, 8);
     return true;
   }
 
@@ -358,7 +359,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     if (activeExploration?.floor !== floor || !activeExploration.guardianScene) return false;
     islands[floor].defeated = true;
     activeExploration = null;
-    log = [floor === 30 ? "O Rei Tirano derrotou o grupo." : `Ilha ${floor} · Grupo derrotado na arena ${islands[floor].arenaName}.`, ...log].slice(0, 8);
+    log = [floor === FINAL_ISLAND_FLOOR ? "O Rei Tirano derrotou o grupo." : `Ilha ${floor} · Grupo derrotado na arena ${islands[floor].arenaName}.`, ...log].slice(0, 8);
     return true;
   }
 
@@ -366,7 +367,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     if (boatAmbush) return false;
     const island = islands[floor];
     const resolved = new Set(activeExploration?.floor === floor ? activeExploration.resolvedObjectiveIds : []);
-    const allResolved = floor === 30 || hasIslandSectors(island)
+    const allResolved = floor === FINAL_ISLAND_FLOOR || hasIslandSectors(island)
       ? activeExploration?.floor === floor && Boolean(activeExploration.guardianScene)
       : island?.objectives.every((objective) => resolved.has(objective.id));
 
@@ -374,7 +375,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
 
     completedFloors.add(floor);
     activeExploration = null;
-    const ending = getIslandVictoryNarrative(island) ?? (floor === 30 ? "Etapa finalizada." : "Fragmento recuperado.");
+    const ending = getIslandVictoryNarrative(island) ?? (floor === FINAL_ISLAND_FLOOR ? "Etapa finalizada." : "Fragmento recuperado.");
     log = [`Ilha ${floor} concluída. ${ending}`, ...log].slice(0, 8);
     return true;
   }
@@ -386,7 +387,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
 
   function restAtBoat({ mapSeed = activeExploration?.mapSeed, rng } = {}) {
     if (boatAmbush || activeExploration?.guardianScene) return false;
-    if (daySpent && !completedFloors.has(30)) {
+    if (daySpent && !completedFloors.has(FINAL_ISLAND_FLOOR)) {
       nightsAtBoat += 1;
       const roll = rng ?? createRng(`${mapSeed}:barco:noite-${nightsAtBoat}`);
       boatAmbush = createBoatAmbush(getFragments(), nightsAtBoat, activeProfile, mapSeed, roll, getAnchoredIsland());
@@ -410,9 +411,9 @@ export function createArchipelagoState(profile, rng = Math.random) {
   function finishBoatRest() {
     daySpent = false;
     elapsedMinutes = 0;
-    if (activeExploration?.floor === 30 && hasIslandSectors(islands[30])) {
-      delete islands[30].outcomes;
-      delete islands[30].scenes;
+    if (activeExploration?.floor === FINAL_ISLAND_FLOOR && hasIslandSectors(islands[FINAL_ISLAND_FLOOR])) {
+      delete islands[FINAL_ISLAND_FLOOR].outcomes;
+      delete islands[FINAL_ISLAND_FLOOR].scenes;
       log = ["Descanso no barco. Os encontros da Ilha dos Dinossauros voltaram e o Rei Tirano recuperou os bônus.", ...log].slice(0, 8);
     } else if (hasIslandSectors(islands[activeExploration?.floor])) {
       const island = islands[activeExploration.floor];
@@ -429,8 +430,8 @@ export function createArchipelagoState(profile, rng = Math.random) {
   }
 
   function canPreviewGuardian(island) {
-    return island.floor === 30
-      ? isIslandAvailable(30)
+    return island.floor === FINAL_ISLAND_FLOOR
+      ? isIslandAvailable(FINAL_ISLAND_FLOOR)
       : island.objectives.every(item => island.outcomes?.[item.id]);
   }
 
@@ -462,7 +463,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
         completed: completedFloors.has(floor),
         ...(completedFloors.has(floor) ? { victoryNarrative: getIslandVictoryNarrative(islands[floor]) } : {}),
         status: islands[floor].defeated ? "grupo derrotado" : getIslandStatus(floor),
-        ...(floor === 30 || hasIslandSectors(islands[floor]) ? {
+        ...(floor === FINAL_ISLAND_FLOOR || hasIslandSectors(islands[floor]) ? {
           guardian: {
             ready: canPreviewGuardian(islands[floor]),
             preview: activeExploration?.floor === floor && !activeExploration.guardianScene &&
@@ -474,8 +475,8 @@ export function createArchipelagoState(profile, rng = Math.random) {
         } : {}),
         objectives: islands[floor].objectives.map((objective, index, objectives) => ({
           ...objective,
-          resolved: ((floor === 30 || Boolean(islands[floor].pilot)) && completedFloors.has(floor)) ||
-            (floor !== 30 && activeExploration?.floor === floor && activeResolved.has(objective.id)),
+          resolved: ((floor === FINAL_ISLAND_FLOOR || Boolean(islands[floor].pilot)) && completedFloors.has(floor)) ||
+            (floor !== FINAL_ISLAND_FLOOR && activeExploration?.floor === floor && activeResolved.has(objective.id)),
           ...(islands[floor].pilot === "mangrove" ? {
             available: index === 0 ||
               (activeExploration?.floor === floor && activeResolved.has(objectives[index - 1].id))

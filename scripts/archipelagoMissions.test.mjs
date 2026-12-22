@@ -14,7 +14,7 @@ import { materializeMissionsForCurrentContent } from "../src/missions/missionPro
 import { getCreatureOriginIds, getIslandCreatureIds, getOutOfPlaceCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { createArchipelagoHuntEncounter } from "../src/missions/archipelagoMissionEncounter.js";
 import { calculateCombatND } from "../src/challenge.js";
-import { getIslandOwnCreatureIds, getIslandThemeTerrain } from "../src/archipelagoPilot.js";
+import { getIslandOwnCreatureIds, getIslandThemeTerrain } from "../src/archipelagoSectorIslands.js";
 import { createMissionTacticalMap } from "../src/missions/missionTacticalMap.js";
 import { getMissionDestinationLabel } from "../src/missions/missionDestinationLabel.js";
 
