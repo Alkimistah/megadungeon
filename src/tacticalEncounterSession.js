@@ -55,6 +55,11 @@ function withParty(scene, party, seatByCharacter) {
   for (const charId of seatByCharacter.keys()) {
     if (!active.has(charId)) seatByCharacter.delete(charId);
   }
+  const scenePlaces = scene.pieces.filter(piece => piece.kind === "party");
+  // No mapa recebido pelos jogadores, cada lugar já diz de quem é.
+  scenePlaces.forEach(({ character }, slot) => {
+    if (active.has(character) && !seatByCharacter.has(character)) seatByCharacter.set(character, slot);
+  });
   const usedSeats = new Set(seatByCharacter.values());
   let nextFreeSeat = 0;
   for (const charId of party) {
@@ -64,7 +69,6 @@ function withParty(scene, party, seatByCharacter) {
     usedSeats.add(nextFreeSeat);
   }
 
-  const scenePlaces = scene.pieces.filter(piece => piece.kind === "party");
   const otherPieces = scene.pieces.filter(piece => piece.kind !== "party");
   const anchor = scenePlaces[0] ?? { x: 1, y: scene.height - 2 };
   const candidates = scene.terrain.flatMap((type, index) => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createStandaloneTacticalState, createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
+import { toPlayerScene } from "../src/tacticalShare.js";
 
 const player = { id: "p1", name: "Jogador 1", side: "ally", kind: "party", x: 1, y: 1, width: 1, height: 1 };
 const enemy = { id: "e1", name: "Rei Tirano", side: "enemy", kind: "boss", x: 4, y: 4, width: 3, height: 3 };
@@ -160,4 +161,15 @@ test("syncPieces troca as peças e soma o trecho da selecionada", () => {
   assert.equal(state.playerSight, null);
   state.setPlayerSight(1);
   assert.equal(state.playerSight, 1);
+});
+
+test("no mapa do QR, quem entrou depois na mesa não troca de lugar com os outros", () => {
+  const places = [0, 1, 2, 3].map(x => ({ ...player, id: `p${x}`, x }));
+  const master = createStandaloneTacticalState({ ...scene, pieces: places }, ["azul", "cinza", "verde"]);
+  master.setParty(["azul", "cinza", "amarelo", "verde"]);
+  const { pieces } = toPlayerScene({ scene }, master.pieces);
+  const players = createStandaloneTacticalState({ ...scene, pieces }, pieces.map(piece => piece.character));
+  const positions = state => Object.fromEntries(state.pieces.map(piece => [piece.character, piece.x]));
+  assert.deepEqual(positions(master), { azul: 0, cinza: 1, verde: 2, amarelo: 3 });
+  assert.deepEqual(positions(players), positions(master));
 });
