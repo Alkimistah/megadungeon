@@ -122,7 +122,7 @@ Os demais `test:*` e os roteiros `qa:*` estão em [`package.json`](package.json)
 
 ## Próximos passos
 
-- Planos Elementais: custos e avisos, validação em mesa e liberação da faixa ao grupo (remover `preview: true`).
+- Planos Elementais: validação em mesa e liberação da faixa ao grupo (remover `preview: true`).
 - Validar a campanha completa em mesa.
 
 ### Desempenho do bundle

@@ -1,5 +1,13 @@
 // Dados da cidade de Práxis, transcritos do conteúdo aprovado.
 // x, y e r dos hotspots são porcentagens da largura da imagem do mapa.
+import { FLOOR_PROFILES } from "../floorProfiles/index.js";
+import { formatTs } from "../format.js";
+
+/** Um serviço por entrada com custo no perfil. Uma faixa oculta não está em FLOOR_PROFILES e não aparece aqui. */
+export function describeReturnCosts(profiles) {
+  return profiles.flatMap(({ entries = [] }) => entries).map(({ floor, cost }) =>
+    `Retorno ao andar ${floor}: ${formatTs(cost.group)} mais ${formatTs(cost.extra)} por extra.`);
+}
 
 export const PRAXIS_OVERVIEW = {
   "description": [
@@ -78,6 +86,7 @@ export const PRAXIS_AREAS = [
         "services": [
           "Entrada: T$ 100 por grupo de até 4, mais T$ 25 por membro extra.",
           "Retorno ao andar 11: T$ 200 mais T$ 50 por extra. Retorno ao andar 21: T$ 400 mais T$ 100 por extra.",
+          ...describeReturnCosts(FLOOR_PROFILES),
           "Só se entra pelo Salão de Registro, com fiscalização dos Vigias."
         ],
         "rumors": [

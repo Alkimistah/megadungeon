@@ -4,7 +4,7 @@
 
 Busque aqui o arquivo que vai mexer; não é preciso ler tudo.
 
-- `src/floorProfiles/planes31to50.js`: perfil da faixa (níveis 10 a 14, entradas em 31, 36, 41 e 46, tema base e `mode: "planes"`).
+- `src/floorProfiles/planes31to50.js`: perfil da faixa (níveis 10 a 14, entradas em 31, 36, 41 e 46 com custo e aviso, tema base e `mode: "planes"`).
 - `src/planes/planesContent.js`: definição das seis portas, escala de pressão e os quatro patamares (`PLANES_TIERS`: 31–35 ND 9 / CD 24, 36–40 ND 10 / CD 25, 41–45 ND 11 / CD 26, 46–50 ND 12 / CD 27).
 - `src/creatureCatalog/planeVariants.js`: cálculo comum das fichas adaptadas por ND pela tabela de *Ameaças de Arton* (`buildPlaneVariant`, `withPlaneOrigin`), compartilhado entre os planos.
 - `src/creatureCatalog/fireVariants.js`: as 24 fichas do Plano do Fogo com ND ajustado (5 a 15), derivadas das fichas do livro. `adaptedFrom` guarda o nome da criatura original, e `regionalVariantOf` as tira do sorteio automático das outras faixas.

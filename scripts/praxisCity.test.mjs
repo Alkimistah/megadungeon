@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PRAXIS_AREAS, PRAXIS_OVERVIEW, drawRumor } from "../src/praxis/praxisCity.js";
+import { planes31to50Profile } from "../src/floorProfiles/planes31to50.js";
+import { PRAXIS_AREAS, PRAXIS_OVERVIEW, describeReturnCosts, drawRumor } from "../src/praxis/praxisCity.js";
 
 test("as sete áreas e os vinte locais seguem o conteúdo aprovado", () => {
   assert.deepEqual(PRAXIS_AREAS.map(a => a.id), ["coracao", "guilda", "comercial", "social", "arcano", "borda-viva", "arredores"]);
@@ -37,4 +38,15 @@ test("o sorteio não repete o último rumor e aguenta um rumor só", () => {
   for (let i = 0; i < 20; i++) assert.equal(drawRumor(p, "a", Math.random), "b");
   assert.equal(drawRumor({ rumors: ["único"] }, "único"), "único");
   assert.equal(drawRumor(p, undefined, () => 0), "a");
+});
+
+test("os custos dos Planos vêm do perfil e só entram no guia com a faixa visível", () => {
+  const entrance = PRAXIS_AREAS.flatMap(a => a.places).find(p => p.id === "entrada-da-masmorra");
+  assert.ok(!entrance.services.some(s => /andar (31|36|41|46)/.test(s)), "faixa oculta no acesso normal");
+  assert.deepEqual(describeReturnCosts([{ id: "sem-entradas" }, planes31to50Profile]), [
+    "Retorno ao andar 31: T$ 800 mais T$ 200 por extra.",
+    "Retorno ao andar 36: T$ 1.200 mais T$ 300 por extra.",
+    "Retorno ao andar 41: T$ 1.600 mais T$ 400 por extra.",
+    "Retorno ao andar 46: T$ 2.400 mais T$ 600 por extra."
+  ]);
 });

@@ -44,6 +44,15 @@ export async function checkEntries(browser, { check, openFreshContext, previewUr
     }
     await planesCard.click();
     check(await field.isVisible() && await checkedFloor() === "31", "Os Planos mostram as entradas, com o 31 marcado");
+    const note = field.locator(".entry-floor-note");
+    check((await planesCard.innerText()).includes("Entrada T$ 800 (+T$ 200 por membro extra)"), "O cartão mostra o custo como os das outras faixas");
+    for (const [floor, group, extra] of [[31, "800", "200"], [36, "1.200", "300"], [41, "1.600", "400"], [46, "2.400", "600"]]) {
+      await option(floor).click();
+      check((await option(floor).innerText()).includes(`T$ ${group} (+T$ ${extra} por extra)`), `O ${floor} mostra o custo`);
+      check((await note.innerText()).includes("feita inteira") === (floor !== 31), `Aviso da faixa inteira na entrada ${floor}`);
+      const start = await page.locator("#rangeConfirm").boundingBox();
+      check(start.y + start.height <= VIEWPORTS[0].height, `Entrada ${floor}: Iniciar continua à vista no tablet`);
+    }
     await option(41).click();
     await planesCard.click();
     check(await checkedFloor() === "41", "Tocar de novo no cartão mantém a entrada");
@@ -68,6 +77,13 @@ export async function checkEntries(browser, { check, openFreshContext, previewUr
       await capture(page, `inicio-${viewport.width}x${viewport.height}`);
     }
     await page.setViewportSize(VIEWPORTS[0]);
+
+    await page.locator("#quickCity").click();
+    await page.locator(".praxis-area-button", { hasText: "Coração de Práxis" }).click();
+    const services = page.locator(".praxis-services").first();
+    check((await services.innerText()).includes("Retorno ao andar 46: T$ 2.400 mais T$ 600 por extra."), "O guia de Práxis traz os custos dos Planos");
+    await services.scrollIntoViewIfNeeded();
+    await capture(page, "guia");
 
     // Começar de verdade em cada entrada
     for (const [floor, limit] of ENTRIES) {

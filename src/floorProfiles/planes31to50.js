@@ -1,20 +1,28 @@
 import { assetUrl } from "../assetUrl.js";
 
+const FIRST_ENTRY_COST = { group: 800, extra: 200 };
+
+function getLateEntryNotice(floor) {
+  return `A faixa foi pensada para ser feita inteira, do 31 ao 50. Comece aqui só se o grupo já chegou ao ${floor}.`;
+}
+
 export const planes31to50Profile = {
   id: "planes-31-50",
   label: "Andares de 31 a 50",
   card: {
     icon: assetUrl("/assets/icons/game-icons--dungeon-gate.svg"),
     name: "Planos Elementais",
-    tagline: "Escolha uma porta e atravesse um plano"
+    tagline: "Escolha uma porta e atravesse um plano",
+    entryCost: FIRST_ENTRY_COST
   },
   partyLevels: { entry: 10, maximum: 14 },
-  // Andares em que a expedição pode começar, um por plano.
+  // Andares em que a expedição pode começar, um por plano. `cost` é o retorno pago no Salão de Registro:
+  // dobra a cada dez andares, como nas faixas anteriores, com o 36 e o 46 no meio do caminho.
   entries: [
-    { floor: 31, level: 10, detail: "4 planos" },
-    { floor: 36, level: 11, detail: "3 planos" },
-    { floor: 41, level: 12, detail: "2 planos" },
-    { floor: 46, level: 13, detail: "1 plano" }
+    { floor: 31, level: 10, detail: "4 planos", cost: FIRST_ENTRY_COST, notice: "Quem desce direto do 30 não paga." },
+    { floor: 36, level: 11, detail: "3 planos", cost: { group: 1200, extra: 300 }, notice: getLateEntryNotice(36) },
+    { floor: 41, level: 12, detail: "2 planos", cost: { group: 1600, extra: 400 }, notice: getLateEntryNotice(41) },
+    { floor: 46, level: 13, detail: "1 plano", cost: { group: 2400, extra: 600 }, notice: getLateEntryNotice(46) }
   ],
   mode: "planes",
   preview: true,

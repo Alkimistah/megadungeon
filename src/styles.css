@@ -4322,9 +4322,9 @@ details.mission-run-guidance p {
 #rangeDialog .entry-floors {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 5px 8px;
   min-width: 0;
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   border: 0;
 }
@@ -4333,8 +4333,10 @@ details.mission-run-guidance p {
   display: none;
 }
 
+/* O float tira a legenda da borda do fieldset e a põe na grade, na mesma linha do aviso. */
 #rangeDialog .entry-floors legend {
-  margin-bottom: 6px;
+  float: left;
+  align-self: end;
   padding: 0;
   font-size: 15px;
   font-weight: 700;
@@ -4358,7 +4360,7 @@ details.mission-run-guidance p {
   display: grid;
   justify-items: center;
   height: 100%;
-  padding: 8px 6px;
+  padding: 5px 6px;
   box-sizing: border-box;
   border: 1px solid var(--home-border);
   border-radius: 8px;
@@ -4384,6 +4386,21 @@ details.mission-run-guidance p {
 
 #rangeDialog .entry-floor input:checked + .entry-floor-box small {
   color: var(--home-text);
+}
+
+#rangeDialog .entry-floor-box .entry-floor-cost {
+  color: var(--home-text);
+  font-weight: 700;
+}
+
+#rangeDialog .entry-floor-note {
+  grid-column: 2 / -1;
+  align-self: end;
+  margin: 0;
+  color: var(--home-accent);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: right;
 }
 
 #rangeDialog .entry-floor input:focus-visible + .entry-floor-box {
@@ -4580,6 +4597,12 @@ details.mission-run-guidance p {
 
   #rangeDialog .entry-floors {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #rangeDialog .entry-floors legend,
+  #rangeDialog .entry-floor-note {
+    grid-column: 1 / -1;
+    text-align: left;
   }
 }
 

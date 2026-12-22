@@ -77,7 +77,7 @@ Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs
 | Encontro avulso | `src/manualEncounterDialog.js`, `src/manualEncounterCatalog.js`, `src/creatureCombobox*.js` | Base comum, Tela do encontro, Encontros e ND, Criaturas e armadilhas |
 | Grade tática | `src/tactical*.js`, `src/tactical*.css`, `src/vendor/` | Base comum, Criaturas e armadilhas |
 | Missões | `src/missions/` | Perfis, Base comum, Tela do encontro, Arquipélago, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
-| Ferramentas rápidas | `src/treasure/`, `src/economy/`, `src/downtime/`, `src/houses/`, `src/praxis/` | Base comum |
+| Ferramentas rápidas | `src/treasure/`, `src/economy/`, `src/downtime/`, `src/houses/`, `src/praxis/` | Base comum, Perfis |
 
 ## Outros documentos
 

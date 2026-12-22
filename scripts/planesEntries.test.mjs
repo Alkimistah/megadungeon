@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { archipelago21to30Profile } from "../src/floorProfiles/archipelago21to30.js";
 import { planes31to50Profile } from "../src/floorProfiles/planes31to50.js";
 import { PLANE_DOORS, PLANES_TIERS } from "../src/planes/planesContent.js";
 import { createPlanesState } from "../src/planes/planesState.js";
@@ -33,6 +34,26 @@ test("perfil: uma entrada por patamar, um nível a mais em cada", () => {
   assert.deepEqual(entries.map(({ level }) => level), [10, 11, 12, 13]);
   assert.equal(entries[0].level, partyLevels.entry);
   assert.deepEqual(entries.map(({ detail }) => Number.parseInt(detail, 10)), [4, 3, 2, 1]);
+});
+
+test("custos: dobram a cada dez andares, a partir do retorno ao 21, e o membro extra paga um quarto", () => {
+  const cost = Object.fromEntries(planes31to50Profile.entries.map((entry) => [entry.floor, entry.cost]));
+  const returnTo21 = archipelago21to30Profile.card.entryCost.group;
+  assert.deepEqual(planes31to50Profile.card.entryCost, cost[31]);
+  assert.equal(cost[31].group, returnTo21 * 2);
+  assert.equal(cost[41].group, cost[31].group * 2);
+  assert.equal(cost[36].group, (cost[31].group + cost[41].group) / 2);
+  assert.equal(cost[46].group, (cost[41].group + cost[41].group * 2) / 2);
+  for (const { group, extra } of Object.values(cost)) assert.equal(extra, group / 4);
+});
+
+test("avisos: só as entradas mais fundas pedem a faixa inteira", () => {
+  const [first, ...later] = planes31to50Profile.entries;
+  assert.doesNotMatch(first.notice, /faixa/);
+  for (const { floor, notice } of later) {
+    assert.match(notice, /feita inteira, do 31 ao 50/);
+    assert.ok(notice.includes(`já chegou ao ${floor}`));
+  }
 });
 
 test("a expedição só começa no primeiro andar de um plano, e sem escolha é no 31", () => {
