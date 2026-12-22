@@ -1,4 +1,5 @@
 import { createArchipelagoFinalBoss } from "./archipelagoFinalBoss.js";
+import { createDailyClimate, getIslandClimate } from "./archipelagoClimate.js";
 import { getIslandCreatureRules } from "./archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "./archipelagoTacticalMap.js";
 import { canRerollNodeCreatures, rerollNodeCreatures } from "./encounterRerolls.js";
@@ -11,6 +12,7 @@ import {
 import { FINAL_ISLAND_FLOOR } from "./floorProfiles/archipelago21to30.js";
 import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { applyLiburnaLayout, createBoatAmbush, rerollBoatAmbush } from "./archipelagoBoatAmbush.js";
+import { CLIMATE_NORMAL } from "./environment.js";
 import { rollSectorTreasure } from "./treasure/sectorTreasure.js";
 
 const INITIAL_LOG = "Arquipélago gerado. As ilhas iniciais estão acessíveis.";
@@ -161,6 +163,25 @@ function toNumberSet(values = []) {
   return new Set(values.map(Number));
 }
 
+// Tirada das ilhas já sorteadas: não gasta um número do sorteio da expedição, que mudaria as seeds anotadas.
+function getClimateSeed(islands) {
+  return Object.values(islands).map(({ themeId, guardianComposition, objectives }) =>
+    [themeId, guardianComposition, ...objectives.map(({ variant, penaltyId }) => `${variant}.${penaltyId}`)].join(",")
+  ).join("|");
+}
+
+function startDailyClimate(profile, islands, sessionState) {
+  const saved = sessionState?.dailyClimate;
+  if (saved) return createDailyClimate(profile.archipelago.dailyClimate, islands, saved);
+  // Expedição de antes desta regra: a exploração em andamento segue sem clima até o descanso.
+  const active = sessionState?.activeExploration?.floor;
+  return createDailyClimate(profile.archipelago.dailyClimate, islands, {
+    seed: getClimateSeed(islands),
+    day: 1,
+    ...(active ? { byFloor: { [active]: CLIMATE_NORMAL.name }, knownFloors: [active] } : {})
+  });
+}
+
 export function createArchipelagoState(profile, rng = Math.random) {
   let activeProfile = profile;
   let islands = profile.archipelago ? createGeneratedIslands(profile, rng) : {};
@@ -169,6 +190,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
   let activeExploration = null;
   let boatAmbush = null;
   let nightsAtBoat = 0;
+  let dailyClimate = profile.archipelago ? startDailyClimate(profile, islands) : null;
   let daySpent = false;
   let elapsedMinutes = 0;
   let log = [INITIAL_LOG];
@@ -185,6 +207,17 @@ export function createArchipelagoState(profile, rng = Math.random) {
     if (!hasIslandSectors(island)) return undefined;
     return activeProfile.archipelago.themePools[island.difficulty]
       ?.find(theme => theme.id === island.themeId)?.victoryNarrative;
+  }
+
+  // Perder para um guardião mata o grupo: a expedição nesta faixa acaba ali.
+  function isPartyDead() {
+    return Object.values(islands).some(island => island.defeated);
+  }
+
+  function endExpedition() {
+    activeExploration = null;
+    boatAmbush = null;
+    daySpent = true;
   }
 
   function getFragments() {
@@ -222,11 +255,13 @@ export function createArchipelagoState(profile, rng = Math.random) {
     boatAmbush = sessionState?.boatAmbush ?? null;
     if (boatAmbush) applyLiburnaLayout(boatAmbush);
     nightsAtBoat = sessionState?.nightsAtBoat ?? 0;
+    dailyClimate = nextProfile.archipelago ? startDailyClimate(nextProfile, islands, sessionState) : null;
     updateSavedGuardianVulnerabilities(activeExploration?.guardianScene?.resolvedEncounter?.items?.[0]?.creatureData?.stats);
     daySpent = Boolean(sessionState?.daySpent);
     elapsedMinutes = sessionState?.elapsedMinutes || 0;
     log = sessionState?.log || [INITIAL_LOG];
-    if (restoredExploration && !activeExploration) {
+    if (isPartyDead()) endExpedition();
+    if (restoredExploration && !activeExploration && !isPartyDead()) {
       log = [`A exploração da ilha ${restoredExploration.floor} foi interrompida. A rota está bloqueada.`, ...log].slice(0, 8);
     } else if (sessionState?.testingFragments) {
       log = ["Expedição restaurada com os fragmentos conquistados.", ...log].slice(0, 8);
@@ -248,7 +283,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
 
   function exploreIsland(floor, { mapSeed, rng } = {}) {
     const island = islands[floor];
-    if (!island || !isIslandAvailable(floor) || daySpent || boatAmbush || completedFloors.has(floor) || island.defeated) return false;
+    if (!island || !isIslandAvailable(floor) || daySpent || boatAmbush || completedFloors.has(floor) || isPartyDead()) return false;
 
     let reopened = null;
     if (hasIslandSectors(island)) {
@@ -261,6 +296,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     }
 
     markVisited(floor);
+    revealClimate(floor);
     daySpent = true;
     elapsedMinutes += activeProfile.archipelago.explorationMinutes;
     activeExploration = {
@@ -275,6 +311,12 @@ export function createArchipelagoState(profile, rng = Math.random) {
     log = [reopened
       ? `Ilha ${floor}: o setor ${reopened.name} reabriu com um novo objetivo.`
       : `Ilha ${floor} explorada. O esforço do dia foi gasto.`, ...log].slice(0, 8);
+    return true;
+  }
+
+  function revealClimate(floor) {
+    if (!islands[floor] || dailyClimate.knownFloors.includes(floor)) return false;
+    dailyClimate.knownFloors = [...dailyClimate.knownFloors, floor];
     return true;
   }
 
@@ -368,8 +410,8 @@ export function createArchipelagoState(profile, rng = Math.random) {
   function loseGuardian(floor) {
     if (activeExploration?.floor !== floor || !activeExploration.guardianScene) return false;
     islands[floor].defeated = true;
-    activeExploration = null;
-    log = [floor === FINAL_ISLAND_FLOOR ? "O Rei Tirano derrotou o grupo." : `Ilha ${floor} · Grupo derrotado na arena ${islands[floor].arenaName}.`, ...log].slice(0, 8);
+    endExpedition();
+    log = [floor === FINAL_ISLAND_FLOOR ? "O Rei Tirano derrotou o grupo. A expedição acabou." : `Ilha ${floor} · O grupo morreu na arena ${islands[floor].arenaName}. A expedição acabou.`, ...log].slice(0, 8);
     return true;
   }
 
@@ -396,7 +438,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
   }
 
   function restAtBoat({ mapSeed = activeExploration?.mapSeed, rng } = {}) {
-    if (boatAmbush || activeExploration?.guardianScene) return false;
+    if (boatAmbush || activeExploration?.guardianScene || isPartyDead()) return false;
     if (daySpent && !completedFloors.has(FINAL_ISLAND_FLOOR)) {
       nightsAtBoat += 1;
       const roll = rng ?? createRng(`${mapSeed}:barco:noite-${nightsAtBoat}`);
@@ -421,6 +463,8 @@ export function createArchipelagoState(profile, rng = Math.random) {
   function finishBoatRest() {
     daySpent = false;
     elapsedMinutes = 0;
+    const { seed, day } = dailyClimate;
+    dailyClimate = createDailyClimate(activeProfile.archipelago.dailyClimate, islands, { seed, day: day + 1 });
     if (activeExploration?.floor === FINAL_ISLAND_FLOOR && hasIslandSectors(islands[FINAL_ISLAND_FLOOR])) {
       delete islands[FINAL_ISLAND_FLOOR].outcomes;
       delete islands[FINAL_ISLAND_FLOOR].scenes;
@@ -469,6 +513,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       islands: activeProfile.floors.map((floor) => ({
         ...islands[floor],
         available: isIslandAvailable(floor),
+        climate: { ...getIslandClimate(dailyClimate, floor), assessDc: activeProfile.recommendations.baseDcByFloor[floor] },
         visited: visitedFloors.has(floor),
         completed: completedFloors.has(floor),
         ...(completedFloors.has(floor) ? { victoryNarrative: getIslandVictoryNarrative(islands[floor]) } : {}),
@@ -509,6 +554,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       boatAmbush,
       daySpent,
       activeExploration,
+      partyDead: isPartyDead(),
       fragments: getFragments(),
       bossUnlocked: getFragments() >= activeProfile.archipelago.unlockRules.bossRequiresFragments,
       elapsedMinutes,
@@ -533,6 +579,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       elapsedMinutes,
       boatAmbush,
       nightsAtBoat,
+      dailyClimate,
       log
     }),
     finishBoatAmbush,
@@ -544,6 +591,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     loseGuardian,
     openSector,
     rerollSector,
+    revealClimate,
     resolveObjective,
     restAtBoat,
     startGuardian

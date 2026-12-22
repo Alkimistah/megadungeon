@@ -1,4 +1,5 @@
 import { canRerollDinosaurSector } from "./archipelagoPilot.js";
+import { withMapClimate } from "./archipelagoClimate.js";
 import { withIslandTacticalLayout } from "./archipelagoTacticalMap.js";
 import { canRerollNodeCreatures } from "./encounterRerolls.js";
 import { canRerollBoatAmbush } from "./archipelagoBoatAmbush.js";
@@ -153,17 +154,26 @@ function getTacticalEncounterKey(scene) {
   return `archipelago:${scene.id}`;
 }
 
-function createIslandMapButton(scene, themeId, objective) {
+function createIslandMapButton(scene, themeId, objective, climate) {
   return createIconButton({
     className: "icon-button modal-tactical-map-toggle",
     icon: "/assets/icons/game-icons--treasure-map.svg",
     label: "Abrir mapa tático",
     text: "Mapa tático",
     onClick: () => {
-      const map = createNodeTacticalMap(withIslandTacticalLayout(scene, themeId, objective));
+      const map = withMapClimate(createNodeTacticalMap(withIslandTacticalLayout(scene, themeId, objective)), climate);
       openTacticalMapFullscreen(map, { state: tacticalEncounterSession.openMap(getTacticalEncounterKey(scene), map) });
     }
   });
+}
+
+function createClimateLine({ name, effect }) {
+  const line = document.createElement("p");
+  line.className = "archipelago-encounter-briefing archipelago-climate-line";
+  const label = document.createElement("strong");
+  label.textContent = `Clima do dia: ${name}`;
+  line.append(label, ` · ${effect}`);
+  return line;
 }
 
 function createEncounterActions() {
@@ -190,6 +200,8 @@ export function createArchipelagoRenderer({
   onCompleteIsland,
   onEncounterAdjusted,
   onExploreIsland,
+  onFinishExpedition,
+  onRevealClimate,
   onFinishBoatAmbush,
   onRerollBoatAmbush,
   onLoseGuardian,
@@ -234,7 +246,7 @@ export function createArchipelagoRenderer({
     render();
   }
 
-  function showSectorDialog(title, detail, actions, scene, { themeId, objective, lockOpen = false } = {}) {
+  function showSectorDialog(title, detail, actions, scene, { themeId, objective, climate, lockOpen = false } = {}) {
     sectorDialogLocked = lockOpen;
     if (!sectorDialog) {
       sectorDialog = document.createElement("dialog");
@@ -266,7 +278,7 @@ export function createArchipelagoRenderer({
       tacticalEncounterSession.activate(getTacticalEncounterKey(scene));
       const center = document.createElement("div");
       center.className = "archipelago-map-control";
-      center.appendChild(createIslandMapButton(scene, themeId, objective));
+      center.appendChild(createIslandMapButton(scene, themeId, objective, climate));
       footer.appendChild(center);
     }
     if (actions.childElementCount && !detail.contains(actions)) detail.appendChild(actions);
@@ -394,7 +406,7 @@ export function createArchipelagoRenderer({
           const detail = document.createElement("div");
           const actions = createEncounterActions();
           renderGuardian(detail, actions, island);
-          showSectorDialog(`${island.arenaName} · Rei Tirano ND ${island.baseChallenge}`, detail, actions, scene ?? preview, { themeId: island.themeId });
+          showSectorDialog(`${island.arenaName} · Rei Tirano ND ${island.baseChallenge}`, detail, actions, scene ?? preview, { themeId: island.themeId, climate: island.climate });
         }
       }
       return list;
@@ -419,7 +431,7 @@ export function createArchipelagoRenderer({
         <p>${escapeHtml(objective.description)}</p>
       `;
       if (canResolve && objective.scene) {
-        if (objective.scene.resolvedEncounter) item.appendChild(createIslandMapButton(objective.scene));
+        if (objective.scene.resolvedEncounter) item.appendChild(createIslandMapButton(objective.scene, undefined, undefined, island.climate));
         item.appendChild(createIslandEncounter(objective.scene));
       }
       item.appendChild(createButton({
@@ -538,7 +550,7 @@ export function createArchipelagoRenderer({
     if (selectedSector === "center" && active && guardian.ready) {
       renderGuardian(detail, actions, island);
       const title = island.floor === FINAL_ISLAND_FLOOR ? `${island.arenaName} · Rei Tirano ND ${island.baseChallenge}` : island.arenaName;
-      showSectorDialog(title, detail, actions, guardian.scene ?? guardian.preview, { themeId: island.themeId });
+      showSectorDialog(title, detail, actions, guardian.scene ?? guardian.preview, { themeId: island.themeId, climate: island.climate });
     } else {
       const objective = island.objectives.find(item => item.id === selectedSector);
       if (!objective) return section;
@@ -575,6 +587,7 @@ export function createArchipelagoRenderer({
         briefing.appendChild(guarded);
       }
       detail.appendChild(briefing);
+      if (active) detail.appendChild(createClimateLine(island.climate));
       if (objective.treasureReward) detail.appendChild(renderSectorTreasure(objective.treasureReward));
       if (!active && !objective.resolved) {
         const preview = document.createElement("p");
@@ -606,7 +619,7 @@ export function createArchipelagoRenderer({
           }, tone);
         }
       }
-      showSectorDialog(`${objective.name} · ${objective.title}`, detail, actions, objective.scene, { themeId: island.themeId, objective });
+      showSectorDialog(`${objective.name} · ${objective.title}`, detail, actions, objective.scene, { themeId: island.themeId, objective, climate: active ? island.climate : undefined });
     }
     return section;
   }
@@ -633,13 +646,20 @@ export function createArchipelagoRenderer({
       rule.textContent = scene.rule;
       detail.appendChild(rule);
     }
+    detail.appendChild(createClimateLine(island.climate));
     if (island.floor !== FINAL_ISLAND_FLOOR || guardian.effects.length || guardian.buffs.length) {
       renderGuardianEffects(detail, island, scene);
     }
     if (guardian.scene) {
       detail.appendChild(createIslandEncounter(guardian.scene, onEncounterAdjusted));
       for (const [label, action, tone] of [["Registrar derrota", onLoseGuardian, "is-danger"], ["Registrar vitória", onCompleteIsland, "is-primary"]]) {
-        addResultAction(actions, label, () => { closeSectorDialog(); action(island.floor); render(); }, tone);
+        addResultAction(actions, label, () => {
+          if (action === onLoseGuardian && !window.confirm("Com a derrota, o grupo morre e a expedição nesta faixa acaba. Não há nova tentativa. Registrar a derrota?")) return;
+          closeSectorDialog();
+          action(island.floor);
+          if (getSnapshot().partyDead) islandDialog?.close();
+          render();
+        }, tone);
       }
       return;
     }
@@ -671,6 +691,32 @@ export function createArchipelagoRenderer({
       buffs.textContent = `Bônus ativos do guardião: ${guardian.buffs.join(" · ")}.`;
       detail.appendChild(buffs);
     }
+  }
+
+  // Com Caminhos desconhecidos, o clima fica oculto até o desembarque ou até o grupo passar no teste.
+  function renderClimate(island) {
+    const { climate } = island;
+    const section = document.createElement("section");
+    section.className = "archipelago-climate";
+    const heading = document.createElement("h3");
+    const text = document.createElement("p");
+    section.append(heading, text);
+    if (climate.known || !getUnknownPaths()) {
+      heading.textContent = `Clima do dia: ${climate.name}`;
+      text.textContent = `${climate.narrative} ${climate.effect}`;
+      return section;
+    }
+    heading.textContent = "Clima do dia: desconhecido";
+    text.textContent = `Do barco, o grupo pode avaliar o clima da ilha com Percepção ou Sobrevivência (CD ${climate.assessDc}).`;
+    section.appendChild(createButton({
+      className: "archipelago-small-action",
+      label: "Revelar clima",
+      onClick: () => {
+        onRevealClimate(island.floor);
+        render();
+      }
+    }));
+    return section;
   }
 
   function renderDialog(snapshot) {
@@ -732,6 +778,7 @@ export function createArchipelagoRenderer({
       const rangeEnd = getRangeEnd();
       if (rangeEnd) body.appendChild(createRangeEndActions(rangeEnd));
     }
+    if (island.available && !island.completed && !snapshot.partyDead) body.appendChild(renderClimate(island));
     body.appendChild(renderObjectiveList(island, snapshot));
     const footer = document.createElement("footer");
     footer.className = "archipelago-island-footer";
@@ -745,12 +792,12 @@ export function createArchipelagoRenderer({
     }
     if (actions.childElementCount) footer.appendChild(actions);
     const accessibleMissions = getMissionsForFloor(island.floor);
-    const canRunMissions = island.visited || snapshot.activeExploration?.floor === island.floor;
+    const canRunMissions = !snapshot.partyDead && (island.visited || snapshot.activeExploration?.floor === island.floor);
     if (canRunMissions) {
       accessibleMissions.forEach((mission) => footer.appendChild(createMissionAccess(mission, onOpenMission)));
     }
     const showEmbark = !snapshot.daySpent && !snapshot.activeExploration && !island.completed && !island.defeated;
-    footer.appendChild(showEmbark ? createButton({
+    if (!snapshot.partyDead) footer.appendChild(showEmbark ? createButton({
       className: "archipelago-action archipelago-island-embark",
       disabled: !canExplore,
       label: "Explorar ilha (8h)",
@@ -771,7 +818,7 @@ export function createArchipelagoRenderer({
       </div>
       <div>
         <span>Dia</span>
-        <strong>${snapshot.boatAmbush ? "Descanso interrompido" : snapshot.daySpent ? "Gasto" : "Livre"}</strong>
+        <strong>${snapshot.partyDead ? "Fim da expedição" : snapshot.boatAmbush ? "Descanso interrompido" : snapshot.daySpent ? "Gasto" : "Livre"}</strong>
       </div>
       <div class="archipelago-summary-log">
         <span>Registro</span>
@@ -827,7 +874,7 @@ export function createArchipelagoRenderer({
 
     const bossIsland = snapshot.islands.find((island) => island.floor === FINAL_ISLAND_FLOOR);
     container.append(renderSummary(snapshot), renderMap(snapshot));
-    if (snapshot.daySpent && !bossIsland?.completed) container.appendChild(renderBoatAction(snapshot, true));
+    if (snapshot.daySpent && !bossIsland?.completed && !snapshot.partyDead) container.appendChild(renderBoatAction(snapshot, true));
     const rangeEnd = bossIsland?.completed ? getRangeEnd() : null;
     if (rangeEnd) {
       const section = document.createElement("section");
@@ -835,6 +882,13 @@ export function createArchipelagoRenderer({
       section.innerHTML = "<h2>Arquipélago concluído</h2>";
       section.appendChild(createRangeEndActions(rangeEnd));
       container.appendChild(section);
+    }
+    if (snapshot.partyDead) {
+      const section = document.createElement("section");
+      section.className = "archipelago-detail range-end-block";
+      section.innerHTML = "<h2>O grupo morreu</h2><p>A expedição no Arquipélago acabou, sem nova tentativa.</p>";
+      section.appendChild(createRangeEndActions({ onFinish: onFinishExpedition }));
+      container.querySelector(".archipelago-map").before(section);
     }
     if (snapshot.boatAmbush) {
       renderBoatAmbush(snapshot.boatAmbush);

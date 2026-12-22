@@ -40,6 +40,8 @@ export const archipelagoMode = {
     optional(state, ["log"], isTextList, "archipelagoState");
     optional(state, ["boatAmbush"], isRecord, "archipelagoState");
     optional(state, ["activeExploration"], (value) => isRecord(value) && isFloor(value.floor), "archipelagoState");
+    optional(state, ["dailyClimate"], (value) => isRecord(value) && isCount(value.day) && typeof value.seed === "string"
+      && isRecord(value.byFloor) && isFloorList(value.knownFloors), "archipelagoState");
     if (state.islands === undefined || state.islands === null) return;
 
     requireRecord(state.islands, "archipelagoState.islands");

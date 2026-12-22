@@ -1,8 +1,8 @@
+import { pickBoatWeather } from "./archipelagoClimate.js";
 import { getIslandCreatureIds } from "./archipelagoCreatureRules.js";
 import { dinosaurExploration } from "./archipelagoFinalBoss.js";
 import { calculateCombatND } from "./challenge.js";
 import { getCreatureById } from "./creatureCatalog/index.js";
-import { CLIMATE_NORMAL } from "./environment.js";
 import { createNodeTacticalMap } from "./nodeTacticalMap.js";
 import { resolveNodeEncounter } from "./encounterResolver.js";
 import { hasEncounterAdjustments } from "./encounterCreatureHealth.js";
@@ -16,13 +16,6 @@ const boatCreatureIds = {
   pirates: ["pirata", "bando-pirata", "imediato", "capitao-pirata", "capitao-do-conclave-pirata",
     "galokk-capanga", "gnoll-filibusteiro", "capanga-minotauro", "chefe-bandido", "ogro-cacador"]
 };
-
-const weather = [
-  CLIMATE_NORMAL,
-  { name: "Neblina", effect: "A neblina marítima concede camuflagem." },
-  { name: "Vento forte", effect: "-2 em ataques à distância. A cada rodada, 50% de chance de apagar chamas ou dissipar névoas." },
-  { name: "Chuva", effect: "-5 em testes de Percepção. Também aplica os efeitos de vento forte (-2 em ataques à distância e 50% de chance por rodada de apagar chamas ou dissipar névoas)." }
-];
 
 const briefings = {
   aquatic: "A água se agita junto ao casco. As criaturas avançam pelas laterais do barco enquanto o grupo desperta no convés.",
@@ -144,7 +137,7 @@ export function createBoatAmbush(fragments, night, profile, mapSeed, rng, island
   const seed = `${mapSeed}:${id}`;
   return generateBoatAmbush({
     id, challenge, profile, seed, island,
-    climate: [pick(createRng(`${seed}:clima`), weather)],
+    climate: [pickBoatWeather(createRng(`${seed}:clima`))],
     firstPool: pick(rng, getBoatAmbushPools(island))
   });
 }
@@ -159,7 +152,7 @@ export function rerollBoatAmbush(scene, profile, mapSeed, island = scene?.boatAm
 
   const rerolls = (scene.rerolls ?? 0) + 1;
   const seed = `${mapSeed}:${scene.id}:rerrolagem-${rerolls}`;
-  const climate = scene.environment.climate?.length ? scene.environment.climate : [pick(createRng(`${seed}:clima`), weather)];
+  const climate = scene.environment.climate?.length ? scene.environment.climate : [pickBoatWeather(createRng(`${seed}:clima`))];
   const updated = generateBoatAmbush({
     id: scene.id, challenge: scene.challenge.creatures, profile, seed, island, climate,
     previous: compositionKey(scene.resolvedEncounter.items)

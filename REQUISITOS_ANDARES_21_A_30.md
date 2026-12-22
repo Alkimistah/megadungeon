@@ -38,6 +38,26 @@ Regras do Arquipélago como estão no app. A faixa está completa desde 29/11/20
 - O descanso devolve o esforço e zera o tempo exibido. Antes dele pode haver uma emboscada (abaixo).
 - Com o combate do Centro iniciado, o grupo só sai por vitória ou derrota.
 
+### Clima do dia
+
+Cada ilha tem um clima por dia. Ele vale para os setores, o Centro e as missões daquela visita. No descanso, todas as ilhas sorteiam outro.
+
+| Clima | Chance em 100 |
+|---|---|
+| Clima normal | 45 |
+| Vento forte | 17 |
+| Chuva | 17 |
+| Neblina | 11 |
+| Vendaval | 5 |
+| Tempestade | 4 |
+| Furacão | 1 |
+
+- Alguns temas mudam esses pesos. O Iceberg troca a chuva por frio e neve. Tropical, Vulcânica, Sal e Ossos, Elemental e Dinossauros podem ter calor, e a Elemental também frio. A Névoa tem mais neblina, e a de Tempestade tem mais vendaval, tempestade e furacão. Os valores estão em `dailyClimate`, no perfil da faixa.
+- Antes de desembarcar, o grupo pode avaliar o clima com Percepção ou Sobrevivência, na CD base da ilha. Com **Caminhos desconhecidos**, o clima fica oculto até o desembarque ou até o mestre tocar em **Revelar clima**.
+- O clima aparece na janela da ilha, nas fichas dos setores e do Centro e nos mapas táticos. O mestre aplica o efeito e decide se ele alcança lugares fechados ou submersos.
+- O clima não muda o ND, o elenco nem a recompensa.
+- Em expedições de antes desta regra, a exploração em andamento segue com clima normal até o descanso.
+
 ### Emboscada no barco
 
 O grupo pode sofrer uma emboscada noturna no barco. A rolagem ocorre uma vez ao tentar descansar depois de gastar o esforço do dia. A chance começa em 15% e sobe 5 pontos percentuais por fragmento, até 60%.
@@ -66,7 +86,7 @@ Antes de registrar dano ou ajustar o combate, o mestre pode rerrolar as criatura
 - Os setores são explorados em ordem livre. Cada um recebe um objetivo por seed: combate ou teste estendido.
 - O mestre registra sucesso ou falha, e os dois contam para abrir o Centro. O sucesso concede uma vez a indicação de XP e tesouro e aplica a penalidade ou remove o bônus ligado ao setor.
 - O Centro abre com todos os resultados. O app sorteia uma das composições da ilha e a mantém na expedição. O mestre confere as fichas já ajustadas antes de confirmar o combate.
-- A vitória conclui a ilha e concede o fragmento. A derrota fica registrada, e a ilha não pode ser explorada de novo na mesma expedição.
+- A vitória conclui a ilha e concede o fragmento. Na derrota, o grupo morre e a expedição na faixa acaba, em qualquer ilha. Não há nova tentativa. O app pede confirmação antes de registrar e depois só oferece encerrar.
 - O progresso dos setores persiste depois do descanso. No retorno, cada setor resolvido soma 10% de chance de que um setor sorteado reabra com outro objetivo. O Centro fica bloqueado até o novo resultado, que substitui o enfraquecimento anterior. As recompensas já recebidas continuam registradas.
 - O mestre pode rerrolar os combates de setor antes de registrar dano ou ajustes, no mesmo ND e com o mesmo elenco.
 
@@ -223,6 +243,4 @@ As missões das ilhas 21 a 29 são cenas próprias de cada ilha. `src/missions/a
 
 ## Em aberto
 
-- **Clima do dia por ilha.** O planejamento previa um clima diário por ilha, que valeria para todos os encontros da visita e poderia ser avaliado com um teste antes do desembarque. O app **não** tem essa regra: só a emboscada no barco sorteia clima, e os perigos ambientais estão nas plantas e regras de cada ilha. Falta o PO decidir se a regra entra ou sai.
-- **Derrota no Centro.** O planejamento dizia que não existe falha definitiva da ilha. No app, quem perde para o guardião não volta à ilha naquela expedição e, sem o fragmento dela, não abre a Ilha 30. Falta o PO confirmar.
 - **Validação da campanha em mesa.** Use como referência o grupo chegando no nível 7 e teste os marcos de nível 8, 9 e 10 aos 4, 7 e 9 fragmentos. Confira a duração das sessões, os recursos que sobram para o guardião, o XP, os tesouros, as reaberturas e as emboscadas. Inclua alguns dos oito guardiões trocados na revisão de 29/11. Teste o Rei Tirano com todos os bônus e com todos removidos, com atenção à CD 27 do Rugido Ensurdecedor e ao impacto de dois Deinonicos. Os ajustes que saírem da mesa devem ser pequenos.

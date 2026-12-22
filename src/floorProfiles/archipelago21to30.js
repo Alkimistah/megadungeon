@@ -91,6 +91,20 @@ export const archipelago21to30Profile = {
   archipelago: {
     explorationMinutes: 480,
     sectorTreasureChance: 0.01,
+    // Clima do dia: pesos comuns e o que muda em cada tema. Peso 0 tira o clima da ilha.
+    dailyClimate: {
+      base: { "Clima normal": 45, "Vento forte": 17, "Chuva": 17, "Neblina": 11, "Vendaval": 5, "Tempestade": 4, "Furacão": 1 },
+      byTheme: {
+        tropical: { "Calor": 10 },
+        mist: { "Neblina": 60 },
+        volcanic: { "Calor": 30 },
+        iceberg: { "Chuva": 0, "Frio": 30, "Neve": 15 },
+        "salt-and-bones": { "Calor": 15 },
+        elemental: { "Calor": 10, "Frio": 10 },
+        storm: { "Clima normal": 15, "Vendaval": 15, "Tempestade": 25, "Furacão": 4 },
+        dinosaurs: { "Calor": 10 }
+      }
+    },
     boatLabel: "Barco do grupo",
     boatIcon: "/assets/icons/archipelago-boat.svg",
     unlockRules: {

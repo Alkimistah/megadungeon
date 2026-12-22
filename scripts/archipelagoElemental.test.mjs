@@ -90,7 +90,7 @@ test("sessão salva antes da Ilha Elemental restaura igual e não contém elemen
   for (const [seed, saved] of Object.entries(fixture)) {
     const state = createArchipelagoState(profile, () => 0.5);
     state.initialize(profile, () => 0.5, JSON.parse(JSON.stringify(saved)));
-    const exported = state.exportSessionState();
+    const { dailyClimate, ...exported } = state.exportSessionState();
     assert.deepEqual(exported, saved, seed);
     assert.ok(!Object.values(exported.islands).some(entry => entry.themeId === "elemental"), seed);
   }
@@ -426,7 +426,7 @@ test("a Elemental genérica de d653882 restaura a arena gravada ou sua ausência
     const state = createArchipelagoState(profile, createRng(seed));
     state.initialize(profile, createRng(seed), original);
 
-    const { islands: restoredIslands, boatAmbush, nightsAtBoat, ...progress } = state.exportSessionState();
+    const { islands: restoredIslands, boatAmbush, nightsAtBoat, dailyClimate, ...progress } = state.exportSessionState();
     assert.deepEqual(progress, historicalProgress);
     assert.equal(boatAmbush, null);
     assert.equal(nightsAtBoat, 0);

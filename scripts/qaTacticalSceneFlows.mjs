@@ -95,7 +95,7 @@ try {
   assert.ok(await board.locator(".tactical-piece.is-boss").count());
   await board.getByRole("button", { name: "Fechar", exact: true }).click();
 
-  assert.ok(state.loseGuardian(island.floor));
+  assert.ok(state.completeIsland(island.floor));
   assert.ok(state.restAtBoat({ rng: () => 0, mapSeed: seed }));
   await load();
   await openBoard();

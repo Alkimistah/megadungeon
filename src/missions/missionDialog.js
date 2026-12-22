@@ -6,6 +6,7 @@ import { CREATURE_TYPES } from "../creatures.js";
 import { createCreatureDetail } from "../creatureSheet.js";
 import { createEncounterMissionPanel } from "../encounterMissionPanel.js";
 import { getEncounterMissionMatches } from "./missionEncounterIntegration.js";
+import { withMapClimate } from "../archipelagoClimate.js";
 import { createMissionTacticalMap } from "./missionTacticalMap.js";
 import { createArchipelagoHuntEncounter } from "./archipelagoMissionEncounter.js";
 import { getMissionDestinationLabel } from "./missionDestinationLabel.js";
@@ -497,7 +498,7 @@ function renderMissionRunContent(mission, { onComplete, context = null, profile 
   const card = renderMissionCard(mission, { onAdjustProgress, onComplete, onToggleReward, rewardExpanded, unknownPaths });
   const guidance = createElement("section", "mission-run-guidance");
   const pendingNode = context?.kind === "pending-node";
-  const tacticalMap = pendingNode ? null : createMissionTacticalMap(mission, { profile });
+  const tacticalMap = pendingNode ? null : withMapClimate(createMissionTacticalMap(mission, { profile }), context?.climate);
   const tacticalPanel = createTacticalMapPanel(tacticalMap, {
     mapKind: "Mapa tático da missão",
     state: tacticalEncounterSession.openMap(`mission:${mission.id}`, tacticalMap)

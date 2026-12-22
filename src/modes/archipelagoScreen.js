@@ -23,6 +23,7 @@ export function createArchipelagoScreen(app) {
     getMapSeed: app.getSeed,
     getRangeEnd: app.getRangeEnd,
     onCompleteIsland: change((floor) => state.completeIsland(floor)),
+    onRevealClimate: change((floor) => state.revealClimate(floor)),
     onExploreIsland: change((floor) => state.exploreIsland(floor, { mapSeed: app.getSeed() })),
     onOpenMission: app.openMission,
     onOpenSector: (floor, objectiveId) => saveIfChanged(state.openSector(floor, objectiveId)),
@@ -30,6 +31,7 @@ export function createArchipelagoScreen(app) {
     onStartGuardian: change((floor) => state.startGuardian(floor)),
     onLoseGuardian: change((floor) => state.loseGuardian(floor)),
     onResolveObjective: change((floor, objectiveId, outcome) => state.resolveObjective(floor, objectiveId, outcome)),
+    onFinishExpedition: () => void app.finishExpedition(),
     onRestAtBoat: change(() => state.restAtBoat({ mapSeed: app.getSeed() })),
     onFinishBoatAmbush: change(() => state.finishBoatAmbush()),
     onRerollBoatAmbush: () => saveIfChanged(state.rerollBoatAmbush(app.getSeed()))
@@ -39,6 +41,12 @@ export function createArchipelagoScreen(app) {
     state,
     render: () => renderer.render(),
     getTimeTracker: () => ({ minutes: state.getElapsedMinutes() }),
+
+    // A missão feita na ilha usa o clima do dia, se o grupo já o conhece.
+    getMissionContext(mission) {
+      const climate = state.getSnapshot().islands.find(({ floor }) => floor === mission.destination?.floor)?.climate;
+      return climate?.known ? { kind: "island", climate } : null;
+    },
 
     generate({ reuseSeed, startSession }) {
       if (!reuseSeed) app.renewSeed();

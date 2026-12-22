@@ -140,6 +140,12 @@ const fog = {
   effect: "Fornece camuflagem. Neblina espessa fornece camuflagem leve a criaturas a 1,5 m e camuflagem total a criaturas a mais de 1,5 m."
 };
 
+/** Regra de um clima pelo nome, para faixas que sorteiam o clima de outro jeito. */
+export function getClimateByName(name) {
+  return [...temperatureOptions, ...precipitationOptions, ...windOptions, { value: fog }]
+    .find(({ value }) => value.name === name)?.value ?? null;
+}
+
 const heatClimateNames = ["Calor", "Calor extremo"];
 const coldPrecipitationNames = ["Granizo", "Neve"];
 const damagingClimateNames = [
