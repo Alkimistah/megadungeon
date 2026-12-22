@@ -6,8 +6,9 @@ import { createFireTacticalMap } from "../src/planes/fireMaps.js";
 import { createPlanesState } from "../src/planes/planesState.js";
 import { createRng, randomInt } from "../src/random.js";
 
-// Gravado em d2df917, antes de o código conhecer mais de um plano.
-const FIRE_HASH = "045f902527ef6565";
+// Gravado em d2df917, antes de o código conhecer mais de um plano, e refeito em 22/12/2026,
+// quando a arma sorteada passou a manter o dano extra da ficha (só esse texto mudou).
+const FIRE_HASH = "b8b854568c728a6f";
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);

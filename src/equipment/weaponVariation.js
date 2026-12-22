@@ -105,6 +105,14 @@ function splitDamageModifiers(damageText) {
   };
 }
 
+// Dano extra escrito depois do crítico, como em "(1d8+18, 18, mais 2d10 trevas)". É da criatura, não da arma.
+function getExtraDamage(damageText) {
+  const comma = damageText.indexOf(",");
+  if (comma < 0) return "";
+  const extra = damageText.slice(comma + 1).match(/(?:^|\s)(mais\s.+)$/i)?.[1];
+  return extra ? `, ${extra.replace(/,\s*alcance\s.*$/i, "")}` : "";
+}
+
 function formatCritical(weapon) {
   if (!weapon.critical || weapon.critical === "x2") return "";
   return `, ${weapon.critical}`;
@@ -132,9 +140,10 @@ function replaceWeaponAction(action, rng) {
   const { modifier, suffix } = splitDamageModifiers(match.groups.damageText);
   const damageTypes = formatDamageTypes(weapon);
   const critical = formatCritical(weapon);
+  const extraDamage = getExtraDamage(match.groups.damageText);
   const prefix = match.groups.prefix ?? "";
   const tail = match.groups.tail ?? "";
-  const replacementText = `${prefix}${weapon.name} ${match.groups.attackBonus} (${weapon.damage}${modifier}${suffix}${damageTypes}${critical})${tail}`;
+  const replacementText = `${prefix}${weapon.name} ${match.groups.attackBonus} (${weapon.damage}${modifier}${suffix}${damageTypes}${critical}${extraDamage})${tail}`;
 
   return {
     action: {
