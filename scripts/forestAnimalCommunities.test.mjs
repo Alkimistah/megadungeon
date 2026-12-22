@@ -177,14 +177,15 @@ test("comunidade grande de ND baixo com alvo alto termina rápido", () => {
   const groups = ["bando", "horda", "dupla", "solitaria"];
   const weak = Array.from({ length: 20 }, (_, index) => animal(`fraco-${index}`, ratings[index % 4], "inseto", ["mata"], groups[index % 4]));
   const swarm = { id: "fracos", name: "Fracos", families: ["inseto"], maxSheets: 3, weight: 1 };
-  // A mais rápida de três tentativas: a máquina ocupada (ou a publicação no GitHub) não pode reprovar o teste.
+  // A mais rápida de três tentativas, em tempo de processador: a máquina ocupada (ou a publicação no GitHub) não pode reprovar o teste.
   const elapsed = run => {
     let result;
     let time = Infinity;
     for (let attempt = 0; attempt < 3; attempt++) {
-      const start = performance.now();
+      const start = process.cpuUsage();
       result = run();
-      time = Math.min(time, performance.now() - start);
+      const { user, system } = process.cpuUsage(start);
+      time = Math.min(time, (user + system) / 1000);
     }
     return { result, time };
   };
