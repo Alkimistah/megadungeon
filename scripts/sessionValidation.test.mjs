@@ -132,6 +132,28 @@ test("conteúdo que não dá para restaurar também é recusado, nas quatro faix
   }
 });
 
+// O mapa só é desenhado depois da restauração: um nível malformado precisa ser recusado antes, em qualquer andar.
+test("níveis malformados da Floresta são recusados, mesmo em um andar futuro", () => {
+  const damage = {
+    "sem níveis": (entry) => { entry.levels = []; },
+    "nível vazio": (entry) => { entry.levels.push([]); },
+    "nodos soltos no lugar dos níveis": (entry) => { entry.levels = [entry.levels[0], ...entry.levels.slice(1).flat()]; },
+    "níveis fora de ordem": (entry) => { entry.levels.reverse(); },
+    "nodo sem id": (entry) => { delete entry.levels[0][0].id; },
+    "coluna ausente": (entry) => { delete entry.levels[1][0].column; },
+    "coluna como texto": (entry) => { entry.levels[1][0].column = "x"; },
+    "tipo ausente": (entry) => { delete entry.levels[1][0].type; },
+    "ligações sem lista": (entry) => { entry.levels[0][0].links = null; }
+  };
+  for (const index of [0, 1]) {
+    for (const [name, edit] of Object.entries(damage)) {
+      const session = forestSession();
+      edit(session.forestExpedition.floors[index]);
+      assert.throws(() => validate(session), /Sessão incompatível/, `${name}, andar ${19 + index}`);
+    }
+  }
+});
+
 test("a sessão de versão antiga dos Planos mantém o aviso próprio", () => {
   const session = { ...planesSession(31), planesState: { version: 1 } };
   assert.throws(() => validate(session), { code: "PLANES_OLD_SESSION" });

@@ -48,7 +48,7 @@ Para os andares 1 a 10, o payload salva `extendedState`, incluindo andar atual, 
 
 ## Conferência da sessão (`sessionValidation.js`)
 
-`validateSession(session, profiles)` roda antes de continuar ou importar, e antes de qualquer mudança no estado. Confere versão, faixa, andar, seed e o formato do estado de cada modo. Depois ensaia a restauração: restaura uma cópia em um estado descartável do modo (`createState`), com as missões. O que falharia no meio da restauração falha ali, com o app ainda como estava. Um campo novo no salvamento precisa ser **opcional** aqui, porque as sessões antigas não o têm. O teste é `npm run test:session`, e o roteiro de tela é `npm run qa:session`.
+`validateSession(session, profiles)` roda antes de continuar ou importar, e antes de qualquer mudança no estado. Confere versão, faixa, andar, seed e o formato do estado de cada modo. Depois ensaia a restauração: restaura uma cópia em um estado descartável do modo (`createState`), com as missões. O que falharia no meio da restauração falha ali, com o app ainda como estava. O ensaio não desenha a tela: a estrutura de que o desenho depende precisa ser conferida, como `forestExpedition.js` faz com os níveis de todos os andares da Floresta. Um campo novo no salvamento precisa ser **opcional** aqui, porque as sessões antigas não o têm. O teste é `npm run test:session`, e o roteiro de tela é `npm run qa:session`.
 
 **Onde fica cada parte.** `sessionSnapshot.js` monta os campos comuns e `sessionValidation.js` confere os comuns. O que é de uma faixa fica no modo dela, em `src/modes/` (`saveSession`, `restoreSession` e `validateSession`; veja [Modos](modos.md)). `savedExpedition.js` cuida do Continuar, da importação e da gravação.
 

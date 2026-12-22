@@ -2389,17 +2389,17 @@ test("o catálogo real gera combates de animais da comunidade e do terreno na ge
 });
 
 test("um salvamento da geração 5 preserva combates de animais abertos e ainda não abertos", () => {
-  // Recorte do JSON exportado com o código em 7db91d7: nós 7–9 do andar 20.
+  // Recorte do JSON exportado com o código em 7db91d7: nós 7–9 do andar 20, renumerados como níveis 1 e 2.
   const mapSeed = "harmonia-compatibilidade-v5:forest:20:0";
   const animal = { type: "animal", targetChallenge: 5, challengeSource: "creatures" };
   const saved = {
     version: 1, generationVersion: 5, profileId: "forest-11-20", seed: "harmonia-compatibilidade-v5", startFloor: 20,
     floors: [{ floor: 20, depth: 6, baseDc: 23, mapSeed, levels: [[
-      { id: 7, encounterSeed: "20:N7", level: 2, type: "normal", contentType: "normal", generationVersion: 5,
+      { id: 7, encounterSeed: "20:N7", level: 1, column: 2, type: "normal", contentType: "normal", generationVersion: 5,
         environment: { terrain: { name: "Floresta", features: [{ name: "Folhagens" }, { name: "Inclinação suave" }] } },
         challenge: { encounter: 5, creatures: 5, trap: 0, total: 5.75 }, creature: animal, trap: null,
         resolvedEncounter: null, links: [] },
-      { id: 8, encounterSeed: "20:N8", level: 2, type: "unknown", contentType: "normal", generationVersion: 5,
+      { id: 8, encounterSeed: "20:N8", level: 1, column: 3, type: "unknown", contentType: "normal", generationVersion: 5,
         environment: { terrain: { name: "Floresta", features: [{ name: "Inclinação suave" }] } },
         challenge: { encounter: 5, creatures: 5, trap: 0, total: 5.5 }, creature: animal, trap: null, links: [9],
         resolvedEncounter: {
@@ -2409,7 +2409,7 @@ test("um salvamento da geração 5 preserva combates de animais abertos e ainda 
             quantity: 1, role: "solo", roleLabel: "Solo", type: "animal", typeLabel: "Animal" }]
         } }
     ], [
-      { id: 9, encounterSeed: "20:N9", level: 3, type: "normal", contentType: "normal", generationVersion: 5,
+      { id: 9, encounterSeed: "20:N9", level: 2, column: 3, type: "normal", contentType: "normal", generationVersion: 5,
         environment: { terrain: { name: "Aquático", features: [{ name: "Água parada" }, { name: "Água corrente" }] } },
         challenge: { encounter: 5, creatures: 5, trap: 0, total: 6.75 }, creature: animal, trap: null,
         resolvedEncounter: null, links: [] }

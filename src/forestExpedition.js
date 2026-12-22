@@ -5,6 +5,7 @@ import { generateMapData } from "./generator.js";
 import { createRng } from "./random.js";
 import { materializeForestFloorMissions } from "./missions/forestMissionIntegration.js";
 import { usesForestRules } from "./floorProfiles/profileRules.js";
+import { isRecord } from "./sessionChecks.js";
 
 const BOSS_FLOOR = 20;
 
@@ -66,6 +67,24 @@ export function serializeForestExpedition(expedition) {
   };
 }
 
+const isFilledList = (value) => Array.isArray(value) && value.length > 0;
+
+function isSavedNode(node, level) {
+  return isRecord(node)
+    && (Number.isInteger(node.id) || (typeof node.id === "string" && node.id !== ""))
+    && node.level === level
+    && Number.isInteger(node.column) && node.column >= 0
+    && typeof node.type === "string"
+    && Array.isArray(node.links);
+}
+
+// O desenho do mapa conta com esta estrutura. Vale para todos os andares: um andar futuro estragado só falharia ao avançar.
+function requireSavedLevels({ floor, levels }) {
+  if (!isFilledList(levels) || !levels.every((row, index) => isFilledList(row) && row.every((node) => isSavedNode(node, index + 1)))) {
+    throw new Error(`Mapa inválido no andar ${floor} da expedição.`);
+  }
+}
+
 export function restoreForestExpedition(snapshot) {
   if (snapshot?.version !== 1 || !usesForestRules(snapshot.profileId) || !Array.isArray(snapshot.floors) || !snapshot.floors.length) {
     throw new Error("Expedição de floresta inválida.");
@@ -75,6 +94,7 @@ export function restoreForestExpedition(snapshot) {
   for (const entry of restored.floors) {
     if (floorIds.has(entry.floor)) throw new Error("Andar duplicado na expedição.");
     floorIds.add(entry.floor);
+    requireSavedLevels(entry);
     const nodes = entry.levels.flat();
     const byId = new Map(nodes.map(node => [node.id, node]));
     if (byId.size !== nodes.length) throw new Error("Nodo duplicado no andar.");
