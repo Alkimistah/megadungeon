@@ -1,4 +1,6 @@
-// Instalação do app e registro do service worker.
+// Instalação do app, registro do service worker e aviso de versão nova.
+import { createActionButton, createElement } from "./dom.js";
+
 export function setupInstallButton(button) {
   let deferredPrompt = null;
 
@@ -47,4 +49,51 @@ export function registerServiceWorker() {
       }
     });
   });
+}
+
+/** A página inicial do site já aponta para outro arquivo principal? */
+async function hasNewVersion() {
+  const script = document.querySelector('script[type="module"][src]');
+  try {
+    const response = await fetch(import.meta.env.BASE_URL, { cache: "no-store" });
+    return response.ok && !(await response.text()).includes(new URL(script.src).pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Avisa quando um arquivo sob demanda falta porque o app mudou no site. Não recarrega sozinho: as peças movidas
+ * no mapa ficam só na memória. Sem versão nova, valem as mensagens de cada tela.
+ */
+export function setupNewVersionNotice() {
+  let checking = false;
+  window.addEventListener("vite:preloadError", async () => {
+    if (checking) return;
+    checking = true;
+    if (await hasNewVersion()) openNewVersionDialog(() => { checking = false; });
+    else checking = false;
+  });
+}
+
+function openNewVersionDialog(onClose) {
+  const dialog = createElement("dialog", "tactical-share-dialog");
+  const panel = createElement("div", "tactical-share-panel");
+  const footer = createElement("div", "tactical-share-footer");
+  footer.append(
+    createActionButton("Recarregar", "extended-action", () => window.location.reload()),
+    createActionButton("Agora não", "extended-action is-compact", () => dialog.close())
+  );
+  panel.append(
+    createElement("h2", null, "Há uma versão nova do app"),
+    createElement("p", "tactical-share-meta", "Recarregue a página para usar esta função. A expedição salva continua, mas as peças do mapa aberto voltam ao lugar inicial."),
+    footer
+  );
+  dialog.appendChild(panel);
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    onClose();
+  });
+  document.body.appendChild(dialog);
+  dialog.showModal();
 }

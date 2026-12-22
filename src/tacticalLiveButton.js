@@ -15,8 +15,6 @@ export function createLiveButton(tacticalMap, state) {
     update();
     try {
       await liveMaster.start();
-      liveMaster.show(state, tacticalMap);
-      await openDialog();
     } catch (error) {
       console.error("Falha ao abrir o mapa ao vivo", error);
       failed = true;
@@ -24,14 +22,23 @@ export function createLiveButton(tacticalMap, state) {
       opening = false;
       update();
     }
+    if (failed) return;
+    liveMaster.show(state, tacticalMap);
+    await openDialog();
   });
   let opening = false;
   let failed = false;
 
   // O gerador de QR só carrega aqui.
   async function openDialog() {
-    const { openLiveDialog } = await import("./tacticalLiveDialog.js");
-    openLiveDialog({ tacticalMap, state, trigger: button });
+    try {
+      const { openLiveDialog } = await import("./tacticalLiveDialog.js");
+      openLiveDialog({ tacticalMap, state, trigger: button });
+    } catch (error) {
+      // A sala está aberta. Se faltou o arquivo, quem avisa é `setupNewVersionNotice`.
+      console.error("Falha ao abrir o convite do mapa ao vivo", error);
+      button.title = "Não foi possível abrir o convite. Toque para tentar de novo.";
+    }
   }
 
   function update() {

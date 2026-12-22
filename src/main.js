@@ -14,7 +14,7 @@ import { getMode, MODES } from "./modes/index.js";
 import { CARD_DECORATORS, SCREEN_FACTORIES } from "./modes/screens.js";
 import { readParty, TABLE_IDS } from "./party.js";
 import { createPartyPicker } from "./partyPicker.js";
-import { registerServiceWorker, setupInstallButton } from "./pwa.js";
+import { registerServiceWorker, setupInstallButton, setupNewVersionNotice } from "./pwa.js";
 import { bindQuickTools, prefetchTreasureModule } from "./quickTools.js";
 import { createRandomSeed } from "./random.js";
 import { openRangeAdvanceDialog } from "./rangeAdvanceDialog.js";
@@ -734,6 +734,7 @@ function boot() {
   bindEvents();
   setupInstallButton(elements.installButton);
   registerServiceWorker();
+  setupNewVersionNotice();
   renderRangeCards();
   selectRange(getSelectedRangeId());
   applyFloorRange(activeFloorRange.id);
