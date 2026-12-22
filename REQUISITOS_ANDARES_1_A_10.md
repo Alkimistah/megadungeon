@@ -53,7 +53,7 @@ Ao atingir o limite, a cena da última falha continua ativa. O andar só volta a
 
 ### Fosso
 
-Armadilhas de fosso nos andares 1 a 9 oferecem uma descida. Resolvida a cena, o grupo pode cair para o andar seguinte, sem o encontro final, ou contornar o fosso e continuar. Se as falhas já tinham chegado ao limite, contornar leva ao reset do andar.
+Armadilhas de fosso nos andares 1 a 9 oferecem uma descida. Resolvida a cena, o grupo pode cair para o andar seguinte, sem o encontro final, ou contornar o fosso e continuar. Se as falhas já tinham chegado ao limite, contornar leva ao reset do andar. Se os sucessos já estavam completos, contornar abre o encontro final na hora.
 
 ### Avanço
 

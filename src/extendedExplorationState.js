@@ -598,6 +598,21 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     return currentResult;
   }
 
+  function openFinalEncounter(describe) {
+    successes = getFloorRules(activeProfile, floor).successesRequired;
+    phase = "floorEncounter";
+    finalEncounter = createFinalEncounter();
+    addLog(describe(finalEncounter.title), "final");
+  }
+
+  // O fosso suspende o encontro final. Se a mesma falha completou os sucessos, ele abre quando o grupo deixa o fosso.
+  function openFinalEncounterAfterPit() {
+    if (successes < getFloorRules(activeProfile, floor).successesRequired) return false;
+
+    openFinalEncounter((title) => `O grupo deixa o fosso para trás e a saída do andar aparece, mas ainda há uma última ameaça: ${title}. Resolva a cena antes de descer.`);
+    return true;
+  }
+
   function completeSuccess(approach) {
     if (usedApproachIds.has(approach.id)) {
       addLog(`${approach.label} já abriu caminho neste andar; a masmorra exige uma abordagem diferente.`, "warning");
@@ -611,10 +626,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
 
     const rules = getFloorRules(activeProfile, floor);
     if (successes >= rules.successesRequired) {
-      successes = rules.successesRequired;
-      phase = "floorEncounter";
-      finalEncounter = createFinalEncounter();
-      addLog(`A saída do andar finalmente aparece, mas algo ainda bloqueia a passagem: ${finalEncounter.title}. Resolva a cena antes de descer.`, "final");
+      openFinalEncounter((title) => `A saída do andar finalmente aparece, mas algo ainda bloqueia a passagem: ${title}. Resolva a cena antes de descer.`);
     }
 
     return true;
@@ -640,6 +652,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
       }
 
       descentPending = false;
+      if (openFinalEncounterAfterPit()) return;
       addLog("O grupo deixa o fosso para trás e insiste em explorar este andar.", "state");
     }
 
@@ -703,10 +716,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
     }
 
     if (!resetPending && !descentPending && successes >= rules.successesRequired && phase === "exploring") {
-      successes = rules.successesRequired;
-      phase = "floorEncounter";
-      finalEncounter = createFinalEncounter();
-      addLog(`A saída do andar finalmente aparece, mas ainda há uma última ameaça: ${finalEncounter.title}. Resolva a cena antes de descer.`, "final");
+      openFinalEncounter((title) => `A saída do andar finalmente aparece, mas ainda há uma última ameaça: ${title}. Resolva a cena antes de descer.`);
     }
   }
 
@@ -737,6 +747,7 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
       return;
     }
 
+    if (openFinalEncounterAfterPit()) return;
     addLog("O grupo contorna o fosso e continua procurando a saída por conta própria.", "state");
   }
 
