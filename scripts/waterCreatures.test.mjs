@@ -5,6 +5,7 @@ import { catalogCreatureIds } from "./ecology/catalogIds.mjs";
 import { creatureCatalog, creaturesByType, getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
 import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { getAirVariants } from "../src/creatureCatalog/airVariants.js";
+import { getDarkVariants } from "../src/creatureCatalog/darkVariants.js";
 import { getEarthVariants } from "../src/creatureCatalog/earthVariants.js";
 import { parseCreatureDefenses } from "../src/creatureDefenses.js";
 import { FLOOR_RANGES } from "../src/floorRanges.js";
@@ -49,7 +50,7 @@ const BASE_ORDER = {
 const PRAXIS = { book: "Masmorra de Práxis" };
 const waterIds = new Set(Object.keys(APPROVED));
 // Formas dos planos abertos depois da Água.
-const laterIds = new Set([...creatureCatalog.flatMap(getEarthVariants), ...creatureCatalog.flatMap(getAirVariants)].map(({ id }) => id));
+const laterIds = new Set([...creatureCatalog.flatMap(getEarthVariants), ...creatureCatalog.flatMap(getAirVariants), ...creatureCatalog.flatMap(getDarkVariants)].map(({ id }) => id));
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);

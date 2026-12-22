@@ -15,6 +15,7 @@ import { getFireVariants } from "../../src/creatureCatalog/fireVariants.js";
 import { getWaterVariants } from "../../src/creatureCatalog/waterVariants.js";
 import { getEarthVariants } from "../../src/creatureCatalog/earthVariants.js";
 import { getAirVariants } from "../../src/creatureCatalog/airVariants.js";
+import { getDarkVariants } from "../../src/creatureCatalog/darkVariants.js";
 import { bestiaryCreatures } from "../../src/creatureCatalog/bestiary.js";
 
 // As fichas existentes precedem as inclusões do Bestiário.
@@ -35,6 +36,7 @@ export function rawCreatures() {
     for (const variant of getWaterVariants(creature)) seen.set(variant.id, variant);
     for (const variant of getEarthVariants(creature)) seen.set(variant.id, variant);
     for (const variant of getAirVariants(creature)) seen.set(variant.id, variant);
+    for (const variant of getDarkVariants(creature)) seen.set(variant.id, variant);
   }
   return seen;
 }

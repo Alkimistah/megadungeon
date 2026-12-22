@@ -5,6 +5,7 @@ import { catalogCreatureIds } from "./ecology/catalogIds.mjs";
 import { creatureCatalog, creaturesByType, getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
 import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { getAirVariants } from "../src/creatureCatalog/airVariants.js";
+import { getDarkVariants } from "../src/creatureCatalog/darkVariants.js";
 import { getEarthVariants } from "../src/creatureCatalog/earthVariants.js";
 import { FLOOR_RANGES } from "../src/floorRanges.js";
 import { getThreatRole } from "../src/threatCreationRules.js";
@@ -35,7 +36,7 @@ const BASE_ORDER = {
 };
 
 const fireIds = new Set([...Object.keys(APPROVED), "hidra-nd-9", "hidra-nd-11"]);
-const waterIds = new Set([...creatureCatalog.flatMap(getWaterVariants), ...creatureCatalog.flatMap(getEarthVariants), ...creatureCatalog.flatMap(getAirVariants)].map(({ id }) => id));
+const waterIds = new Set([...creatureCatalog.flatMap(getWaterVariants), ...creatureCatalog.flatMap(getEarthVariants), ...creatureCatalog.flatMap(getAirVariants), ...creatureCatalog.flatMap(getDarkVariants)].map(({ id }) => id));
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
