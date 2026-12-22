@@ -1,4 +1,6 @@
-import * as resolver from "../src/encounterResolver.js";
+import { rerollNodeTrap } from "../src/encounterRerolls.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { resolveForestTrapNode } from "../src/forestEncounters.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateCombatND, getForestChallengeParts } from "../src/challenge.js";
@@ -108,11 +110,11 @@ test("resolves a reproducible ND 1 humanoid escort for an ND 3 trap", () => {
   const node = trapNode(3);
   for (let i = 0; i < 128; i++) {
     const options = { seed: String(i) };
-    const result = resolver.resolveForestTrapNode(node, profile, options);
+    const result = resolveForestTrapNode(node, profile, options);
     if (result.trap.challengeRating !== 3 || !result.items.length) continue;
     assert.equal(calculateCombatND(result.items), 1);
     assert.ok(result.items.every(item => item.type === "humanoid"));
-    assert.deepEqual(result, resolver.resolveForestTrapNode(node, profile, options));
+    assert.deepEqual(result, resolveForestTrapNode(node, profile, options));
     return;
   }
   assert.fail("faltou armadilha ND 3 escoltada");
@@ -121,16 +123,16 @@ test("resolves a reproducible ND 1 humanoid escort for an ND 3 trap", () => {
 test("without eligible escorts, mandatory traps are replaced and optional traps remain alone", () => {
   const restricted = { ...profile, creatureRules: { ...profile.creatureRules, allowedCreatureIds: ["missing"] } };
   for (const [seed, mode] of [["1", "requiresEscort"], ["6", "standalone"]]) {
-    const original = resolver.resolveForestTrapNode(trapNode(3), profile, { seed });
+    const original = resolveForestTrapNode(trapNode(3), profile, { seed });
     assert.equal(original.trap.mode, mode);
     assert.ok(original.items.length);
-    const fallback = resolver.resolveForestTrapNode(trapNode(3), restricted, { seed });
+    const fallback = resolveForestTrapNode(trapNode(3), restricted, { seed });
     assert.equal(fallback.items.length, 0);
     assert.equal(fallback.trap.id === original.trap.id, mode === "standalone");
   }
   for (const target of [0.25, 3]) {
     for (let i = 0; i < 32; i++) {
-      const result = resolver.resolveForestTrapNode(trapNode(target), restricted, { seed: String(i) });
+      const result = resolveForestTrapNode(trapNode(target), restricted, { seed: String(i) });
       assert.equal(result.trap.mode, "standalone");
       assert.ok(result.trap.challengeRating <= target);
       assert.equal(result.creatureTarget, 0);
@@ -143,17 +145,17 @@ test("reroll keeps solitary traps autonomous and rejects a replacement when its 
   const node = trapNode(0.25);
   node.trap = { ...traps.getTrapById("fosso-camuflado"), role: "primary" };
   node.resolvedEncounter = { seed: "reroll", items: [{ kind: "trap", role: "primary", trapId: node.trap.id }] };
-  const result = resolver.rerollNodeTrap(node, profile);
+  const result = rerollNodeTrap(node, profile);
   assert.ok(!result || result.trap.mode === "standalone");
   const cageOnly = { ...profile, trapRules: { sources: ["ameacasArton"] } };
   const solitary = trapNode(0.5);
   solitary.trap = { ...traps.getTrapById("fosso-profundo"), role: "primary" };
   solitary.resolvedEncounter = { seed: "solitary", items: [{ kind: "trap", role: "primary", trapId: solitary.trap.id }] };
-  assert.equal(resolver.rerollNodeTrap(solitary, cageOnly), null);
+  assert.equal(rerollNodeTrap(solitary, cageOnly), null);
   node.resolvedEncounter.items.push({ kind: "creature", creatureId: "goblin", quantity: 10 });
   const before = structuredClone(node);
   const tacticalLayout = { zones: [], enemyArea: { minX: 12, maxX: 12, minY: 4, maxY: 4 } };
-  assert.equal(resolver.rerollNodeTrap(node, profile, { tacticalLayout }), null);
+  assert.equal(rerollNodeTrap(node, profile, { tacticalLayout }), null);
   assert.deepEqual(node, before);
 });
 
@@ -164,7 +166,7 @@ test("keeps an existing escort when switching a cage to an autonomous trap", () 
     { kind: "creature", creatureId: "goblin", quantity: 1 },
     { kind: "trap", trapId: node.trap.id, role: "primary" }
   ] };
-  const result = resolver.rerollNodeTrap(node, profile);
+  const result = rerollNodeTrap(node, profile);
   assert.equal(result.trap.mode, "standalone");
   assert.deepEqual(result.encounter.items[0], node.resolvedEncounter.items[0]);
 });
@@ -179,7 +181,7 @@ test("preserves the encounter when both replacement traps occupy the crossing he
     { kind: "trap", trapId: node.trap.id, role: "primary", quantity: 1 }
   ] };
   const before = structuredClone(node);
-  assert.equal(resolver.rerollNodeTrap(node, profile), null);
+  assert.equal(rerollNodeTrap(node, profile), null);
   assert.deepEqual(node, before);
 });
 
@@ -188,7 +190,7 @@ test("resolves the stored procedural escort with the seed validated during gener
   const node = nodes.find(node => node.contentType === "trap" && node.forestComposition?.creatures.length);
   assert.ok(node);
   const restored = structuredClone(node);
-  const encounter = resolver.resolveNodeEncounter(restored, { profile, mapSeed: "other" });
+  const encounter = resolveNodeEncounter(restored, { profile, mapSeed: "other" });
   assert.equal(encounter.seed, node.forestComposition.seed);
   assert.ok(node.encounterSeed.startsWith("15:"));
   const creatures = encounter.items.filter(item => item.kind === "creature");
@@ -205,7 +207,7 @@ test("keeps the v5 incidental explanation after reroll and restoration", () => {
     { kind: "trap", role: "incidental", trapId: node.trap.id, quantity: 1 },
     { kind: "creature", creatureId: "goblin", quantity: 1 }
   ] };
-  const { trap, encounter } = resolver.rerollNodeTrap(node, profile);
+  const { trap, encounter } = rerollNodeTrap(node, profile);
   assert.equal(trap.roleDescription, original);
   node.resolvedEncounter = encounter;
   traps.syncRerolledTrapProfile(node);
@@ -218,7 +220,7 @@ const sealedArena = { zones: [{ x: 0, y: 0, width: 20, height: 14, tile: "wall" 
 test("generation rejects autonomous traps when no cell can hold the trap", () => {
   const node = trapNode(0.25);
   for (const tacticalLayout of [sealedArena, { ...sealedArena, landmark: { x: 2, y: 2, name: "Alavanca" } }]) {
-    assert.deepEqual(resolver.resolveForestTrapNode(node, profile, { seed: "a", tacticalLayout }),
+    assert.deepEqual(resolveForestTrapNode(node, profile, { seed: "a", tacticalLayout }),
       { trap: null, items: [], creatureTarget: 0 });
   }
 });
@@ -235,7 +237,7 @@ test("reroll requires space for both the trap and every member of its escort", (
     }
     node.resolvedEncounter = { seed: "a", items };
     const before = structuredClone(node);
-    assert.equal(resolver.rerollNodeTrap(node, profile, { tacticalLayout: { zones } }), null);
+    assert.equal(rerollNodeTrap(node, profile, { tacticalLayout: { zones } }), null);
     assert.deepEqual(node, before);
   }
 });
@@ -246,7 +248,7 @@ test("after a required escort fails, falls back to a standalone trap", () => {
     creatureRules: { ...profile.creatureRules, allowedCreatureIds: ["minotauro-da-manada"], allowedCreatureIdsByFloor: undefined }
   };
   for (const seed of ["22", "159", "182", "195"]) {
-    const result = resolver.resolveForestTrapNode(trapNode(5), restricted, { seed });
+    const result = resolveForestTrapNode(trapNode(5), restricted, { seed });
     assert.equal(result.trap.mode, "standalone", seed);
   }
 });

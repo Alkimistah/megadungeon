@@ -4,7 +4,9 @@ import test from "node:test";
 import { generateMapData } from "../src/generator.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 import { createRng } from "../src/random.js";
-import { rerollNodeTrap, canRerollNodeCreatures, rerollNodeCreatures, resolveForestAmbush, resolveNodeEncounter } from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { rerollNodeTrap, canRerollNodeCreatures, rerollNodeCreatures } from "../src/encounterRerolls.js";
+import { resolveForestAmbush } from "../src/forestEncounters.js";
 import { creatureCatalog, getCreatureById, getAutomaticCreatureCatalog, formatCreatureCatalogName } from "../src/creatureCatalog/index.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { calculateCombatND, getForestChallengeParts } from "../src/challenge.js";
@@ -1904,7 +1906,7 @@ test("audited core-book roles and the new Ameaças variants reach the catalog", 
 });
 
 test("the creature sheet shows published group rules and confirmed magical abilities", async () => {
-  const { createCreatureDetail } = await import("../src/nodeDialog.js");
+  const { createCreatureDetail } = await import("../src/creatureSheet.js");
   const previousDocument = globalThis.document;
   globalThis.document = {
     createElement() {

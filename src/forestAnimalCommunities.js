@@ -23,7 +23,7 @@ export function getCommunityAnimals(catalog, community, terrainTag) {
     && (creature.ecology?.forestTerrains ?? creature.ecology?.terrains ?? []).includes(terrainTag));
 }
 
-// Mesmo formato de getCreatureComposition em src/encounterResolver.js, replicado aqui
+// Mesmo formato de getCreatureComposition em src/encounterGroups.js, replicado aqui
 // para não importar o resolvedor (ciclo de importação).
 function getEntriesComposition(entries) {
   const counts = new Map();

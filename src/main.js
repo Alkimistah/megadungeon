@@ -22,7 +22,17 @@ import { createMissionDialogController } from "./missions/missionDialog.js";
 import { createMissionGenerationContext, generateMissionOffers } from "./missions/missionGenerator.js";
 import { materializeMissionsForCurrentContent } from "./missions/missionProfileAdapters.js";
 import { createMissionState } from "./missions/missionState.js";
-import { canRerollNodeCreatures, canRerollNodeEscort, canRerollNodeTrap, hasRecordedEncounterProgress, rerollNodeCreatures, rerollNodeEscort, rerollNodeTrap, resolveForestAmbush, resolveNodeEncounter } from "./encounterResolver.js";
+import { resolveNodeEncounter } from "./encounterResolver.js";
+import {
+  canRerollNodeCreatures,
+  canRerollNodeEscort,
+  canRerollNodeTrap,
+  hasRecordedEncounterProgress,
+  rerollNodeCreatures,
+  rerollNodeEscort,
+  rerollNodeTrap
+} from "./encounterRerolls.js";
+import { resolveForestAmbush } from "./forestEncounters.js";
 import { creatureCatalog } from "./creatureCatalog/index.js";
 import { withCreatureReinforcement } from "./creatureReinforcement.js";
 import { createNodeDialogController } from "./nodeDialog.js";

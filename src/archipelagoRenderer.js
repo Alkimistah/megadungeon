@@ -1,11 +1,11 @@
 import { canRerollDinosaurSector } from "./archipelagoPilot.js";
 import { withIslandTacticalLayout } from "./archipelagoTacticalMap.js";
-import { canRerollNodeCreatures } from "./encounterResolver.js";
+import { canRerollNodeCreatures } from "./encounterRerolls.js";
 import { canRerollBoatAmbush } from "./archipelagoBoatAmbush.js";
 import { assetUrl } from "./assetUrl.js";
 import { escapeHtml } from "./escapeHtml.js";
 import { FINAL_ISLAND_FLOOR } from "./floorProfiles/archipelago21to30.js";
-import { createEncounterCombatPage } from "./nodeDialog.js";
+import { createEncounterCombatPage } from "./encounterCombatPage.js";
 import { createNodeTacticalMap } from "./nodeTacticalMap.js";
 import { createRng, randomInt } from "./random.js";
 import { createRangeEndActions } from "./rangeEndActions.js";

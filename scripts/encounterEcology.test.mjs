@@ -5,7 +5,9 @@ import { calculateCombatND } from "../src/challenge.js";
 import { creatureCatalog, getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
 import { getCreatureEcologyWeight, getEncounterEcologyContext } from "../src/encounterEcology.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
-import { rerollNodeCreatures, resolveForestAmbush, resolveNodeEncounter } from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { rerollNodeCreatures } from "../src/encounterRerolls.js";
+import { resolveForestAmbush } from "../src/forestEncounters.js";
 
 const profile = {
   id: "forest-11-20",

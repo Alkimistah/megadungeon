@@ -2,7 +2,7 @@ import { createArchipelagoFinalBoss } from "./archipelagoFinalBoss.js";
 import { asIslandTreasureEvent, rollIslandSectorTreasure } from "./archipelagoSectorTreasure.js";
 import { getIslandCreatureRules } from "./archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "./archipelagoTacticalMap.js";
-import { canRerollNodeCreatures, rerollNodeCreatures } from "./encounterResolver.js";
+import { canRerollNodeCreatures, rerollNodeCreatures } from "./encounterRerolls.js";
 import { createRng, pick, shuffle } from "./random.js";
 import { getGuardianPenalty, updateSavedGuardianVulnerabilities } from "./archipelagoGuardianPenalties.js";
 import {

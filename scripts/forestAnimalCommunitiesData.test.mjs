@@ -3,9 +3,11 @@ import test from "node:test";
 import { calculateCombatND } from "../src/challenge.js";
 import { getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
 import * as vocabulary from "../src/creatureCatalog/ecologyVocabulary.js";
-import {
-  canComposeNodeAnimals, createEliteVariant, rerollNodeCreatures, resolveForestAmbush, resolveForestElite, resolveNodeEncounter
-} from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { createEliteVariant } from "../src/creatureEliteVariant.js";
+import { canComposeNodeAnimals } from "../src/encounterGroups.js";
+import { rerollNodeCreatures } from "../src/encounterRerolls.js";
+import { resolveForestAmbush, resolveForestElite } from "../src/forestEncounters.js";
 import { canComposeAnimalCommunity, getAnimalCommunities, getCommunityAnimals } from "../src/forestAnimalCommunities.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 

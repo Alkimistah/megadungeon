@@ -1,4 +1,6 @@
-import { canComposeNodeAnimals, getEncounterSeed, reassignUncomposableCreatureType, resolveForestElite, resolveForestTrapNode } from "./encounterResolver.js";
+import { getEncounterSeed } from "./encounterResolver.js";
+import { canComposeNodeAnimals, reassignUncomposableCreatureType } from "./encounterGroups.js";
+import { resolveForestElite, resolveForestTrapNode } from "./forestEncounters.js";
 import { assignChallengeRating, formatChallengeRating, updateForestChallengeTotal } from "./challenge.js";
 import { assignCreatureProfile } from "./creatures.js";
 import { assignForestNormalTrap, assignTrapProfile, getEligibleForestTraps, withTrapRole } from "./traps.js";

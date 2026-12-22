@@ -4,7 +4,8 @@ import test from "node:test";
 import { createExplorationState } from "../src/appState.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
-import { resolveForestElite, resolveNodeEncounter } from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { resolveForestElite } from "../src/forestEncounters.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 import { FOREST_SHORTCUT_ENCOUNTERS, forestShortcutLayouts, getForestShortcutLayout } from "../src/forestShortcutLayouts.js";
 import { prepareForestExpedition, restoreForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
@@ -268,13 +269,13 @@ export function resolveEliteForReserveTest(node, profile, options) {
 
 test("the shortcut attempts all reserve layers before reducing the elite target", async () => {
   const generatorUrl = new URL("../src/generator.js?reserve-test", import.meta.url).href;
-  const resolverUrl = new URL("../src/encounterResolver.js", import.meta.url).href;
+  const resolverUrl = new URL("../src/forestEncounters.js", import.meta.url).href;
   const stubSource = `export * from ${JSON.stringify(resolverUrl)};
     export { resolveEliteForReserveTest as resolveForestElite } from ${JSON.stringify(import.meta.url)};`;
   const stubUrl = `data:text/javascript,${encodeURIComponent(stubSource)}`;
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
-      if (context.parentURL === generatorUrl && specifier === "./encounterResolver.js") {
+      if (context.parentURL === generatorUrl && specifier === "./forestEncounters.js") {
         return nextResolve(stubUrl, context);
       }
       return nextResolve(specifier, context);

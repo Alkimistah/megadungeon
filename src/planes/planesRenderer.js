@@ -1,7 +1,7 @@
 import { assetUrl } from "../assetUrl.js";
 import { getCreatureById } from "../creatureCatalog/index.js";
 import { rollIslandSectorTreasure } from "../archipelagoSectorTreasure.js";
-import { createEncounterCombatPage } from "../nodeDialog.js";
+import { createEncounterCombatPage } from "../encounterCombatPage.js";
 import { createNodeTacticalMap } from "../nodeTacticalMap.js";
 import { createFireTacticalMap } from "./fireMaps.js";
 import { createWaterTacticalMap } from "./waterMaps.js";

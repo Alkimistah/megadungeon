@@ -1,5 +1,5 @@
 import { DISTRICTS, HOUSE_TYPES } from "./houseData.js";
-import { createId, parseResidentsInput, summarizeRoomEffect, DISTRICT_MAP, FURNITURE_MAP, PORTE_MAP, ROOM_MAP, TYPE_MAP } from "./houseLookup.js";
+import { createId, parseResidentsInput, summarizeRoomEffect, FURNITURE_MAP, PORTE_MAP, ROOM_MAP } from "./houseLookup.js";
 import {
   addRoom,
   buildCost,

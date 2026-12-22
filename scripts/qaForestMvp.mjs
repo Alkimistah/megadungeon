@@ -8,7 +8,8 @@ import { encodeSessionCode, decodeSessionCode } from "../src/sessionCode.js";
 import { formatElapsedTime } from "../src/format.js";
 import { calculateCombatND, getForestChallengeParts } from "../src/challenge.js";
 import { getCreatureUnits } from "../src/encounterCreatureHealth.js";
-import { canRerollNodeCreatures, canRerollNodeEscort, canRerollNodeTrap, resolveNodeEncounter } from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { canRerollNodeCreatures, canRerollNodeEscort, canRerollNodeTrap } from "../src/encounterRerolls.js";
 import { formatCreatureCatalogName, getCreatureById } from "../src/creatureCatalog/index.js";
 import { chooseSessionFile } from "./qaSessionFile.mjs";
 

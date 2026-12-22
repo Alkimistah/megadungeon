@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
-import {
-  canComposeNodeCreatures, canRerollNodeCreatures, reassignUncomposableCreatureType, canRerollNodeEscort, resolveForestAmbush,
-  resolveNodeEncounter, rerollNodeCreatures, rerollNodeEscort
-} from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { canComposeNodeCreatures, reassignUncomposableCreatureType } from "../src/encounterGroups.js";
+import { canRerollNodeCreatures, canRerollNodeEscort, rerollNodeCreatures, rerollNodeEscort } from "../src/encounterRerolls.js";
+import { resolveForestAmbush } from "../src/forestEncounters.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
 import { isForestPlacementEligible, PLACEMENT_TYPES } from "../src/forestCreaturePlacement.js";
 import { generateMapData } from "../src/generator.js";

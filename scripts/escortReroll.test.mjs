@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateCombatND } from "../src/challenge.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
 import {
-  canRerollNodeCreatures, canRerollNodeEscort, hasRecordedEncounterProgress, rerollNodeEscort, resolveNodeEncounter
-} from "../src/encounterResolver.js";
+  canRerollNodeCreatures,
+  canRerollNodeEscort,
+  hasRecordedEncounterProgress,
+  rerollNodeEscort
+} from "../src/encounterRerolls.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 import { generateMapData } from "../src/generator.js";
 import { createRng } from "../src/random.js";

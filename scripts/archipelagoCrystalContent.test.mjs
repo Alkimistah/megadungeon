@@ -4,7 +4,7 @@ import { createIslandGuardian, createIslandSector, createIslandSectorCombat, has
 import { getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
-import { rerollNodeCreatures } from "../src/encounterResolver.js";
+import { rerollNodeCreatures } from "../src/encounterRerolls.js";
 import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
 import { getArchipelagoMissionTheme } from "../src/missions/archipelagoMissionThemes.js";
 

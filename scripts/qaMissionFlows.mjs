@@ -118,37 +118,6 @@ async function click(client, selector) {
   await wait(150);
 }
 
-async function clickCenter(client, selector) {
-  await waitFor(client, `Boolean(document.querySelector(${JSON.stringify(selector)}))`, selector);
-  const box = await evaluate(client, `
-    (() => {
-      const element = document.querySelector(${JSON.stringify(selector)});
-      const target = element.closest?.('.node') || element;
-      const rect = target.getBoundingClientRect();
-      return {
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2
-      };
-    })()
-  `);
-
-  await client.send("Input.dispatchMouseEvent", {
-    button: "left",
-    clickCount: 1,
-    type: "mousePressed",
-    x: box.x,
-    y: box.y
-  });
-  await client.send("Input.dispatchMouseEvent", {
-    button: "left",
-    clickCount: 1,
-    type: "mouseReleased",
-    x: box.x,
-    y: box.y
-  });
-  await wait(150);
-}
-
 async function clickNodeByIndex(client, index) {
   const box = await evaluate(client, `
     (() => {
@@ -246,19 +215,6 @@ async function importSessionCode(client, sessionCode) {
   await client.send("DOM.setFileInputFiles", { nodeId, files: [file] });
 }
 
-async function setValue(client, selector, value) {
-  await waitFor(client, `Boolean(document.querySelector(${JSON.stringify(selector)}))`, selector);
-  await evaluate(client, `
-    (() => {
-      const element = document.querySelector(${JSON.stringify(selector)});
-      element.value = ${JSON.stringify(value)};
-      element.dispatchEvent(new Event("input", { bubbles: true }));
-      element.dispatchEvent(new Event("change", { bubbles: true }));
-      return true;
-    })()
-  `);
-}
-
 async function screenshot(client, name) {
   await mkdir(OUTPUT_DIR, { recursive: true });
   const result = await client.send("Page.captureScreenshot", {
@@ -310,24 +266,6 @@ async function confirmMissionSelection(client, count) {
       })()
     `);
   }
-  await click(client, ".mission-dialog-actions .generate-button");
-  await waitFor(client, "document.querySelector('#missionDialog')?.open === false", "mission selection closed");
-}
-
-async function confirmMissionSelectionMatching(client, matcherExpression, label) {
-  await waitFor(client, "document.querySelectorAll('.mission-card.is-selectable').length > 0", "mission offers");
-  const selected = await evaluate(client, `
-    (() => {
-      const cards = [...document.querySelectorAll('.mission-card.is-selectable')];
-      const card = cards.find((candidate) => ${matcherExpression});
-      if (!card) return false;
-      card.scrollIntoView({ block: "center" });
-      card.click();
-      return true;
-    })()
-  `);
-
-  if (!selected) throw new Error(`Não encontrou oferta compatível: ${label}`);
   await click(client, ".mission-dialog-actions .generate-button");
   await waitFor(client, "document.querySelector('#missionDialog')?.open === false", "mission selection closed");
 }

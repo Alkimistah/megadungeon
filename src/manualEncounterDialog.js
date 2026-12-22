@@ -4,7 +4,7 @@ import { describeCatalogHint, sortOptions, toOption } from "./creatureComboboxMo
 import { creatureCatalog, getAutomaticCreatureCatalog, getCreatureById } from "./creatureCatalog/index.js";
 import { CONDITIONS, PLACES, TERRAINS } from "./creatureCatalog/ecologyVocabulary.js";
 import { filterManualEncounterCreatures } from "./manualEncounterCatalog.js";
-import { createEncounterCombatPage, getDefaultEncounterItemKey } from "./nodeDialog.js";
+import { createEncounterCombatPage, getDefaultEncounterItemKey } from "./encounterCombatPage.js";
 import { CREATURE_TYPES } from "./creatures.js";
 import { resolveNodeEncounter } from "./encounterResolver.js";
 import { createRandomSeed, createRng, pickWeighted } from "./random.js";

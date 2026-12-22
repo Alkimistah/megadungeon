@@ -190,10 +190,6 @@ export function getThreatRole(role) {
   return THREAT_ROLES[normalizedRole] || null;
 }
 
-function getChallengeIndex(challengeRating) {
-  return THREAT_CHALLENGE_ORDER.indexOf(challengeRating);
-}
-
 export function getThreatTier(challengeRating) {
   return THREAT_TIERS.find((tier) => challengeRating >= tier.min && challengeRating <= tier.max) ||
     THREAT_TIERS[THREAT_TIERS.length - 1];
@@ -295,15 +291,6 @@ export function inferThreatRole(creature) {
     role: best.role,
     source: THREAT_ROLE_INFERENCE_RULES.source
   };
-}
-
-function getOffsetValue(role, baseIndex, offset = 0, selector) {
-  if (!offset) return null;
-
-  const targetIndex = Math.min(Math.max(baseIndex + offset, 0), THREAT_CHALLENGE_ORDER.length - 1);
-  const targetChallenge = THREAT_CHALLENGE_ORDER[targetIndex];
-
-  return selector(getThreatParameters(role, targetChallenge));
 }
 
 export function getAbilityCountRecommendation(role, challengeRating) {

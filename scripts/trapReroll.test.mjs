@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createExplorationState } from "../src/appState.js";
-import { canRerollNodeTrap, rerollNodeTrap, resolveNodeEncounter } from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { canRerollNodeTrap, rerollNodeTrap } from "../src/encounterRerolls.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
 import { getTrapById } from "../src/traps.js";
 

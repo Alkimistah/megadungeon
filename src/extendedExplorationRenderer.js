@@ -1,5 +1,5 @@
 import { formatChallengeRating } from "./challenge.js";
-import { createEncounterCombatPage, getDefaultEncounterItemKey } from "./nodeDialog.js";
+import { createEncounterCombatPage, getDefaultEncounterItemKey } from "./encounterCombatPage.js";
 import { hasEncounterAdjustments } from "./encounterCreatureHealth.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
 import { createTacticalMapPanel } from "./tacticalMapRenderer.js";

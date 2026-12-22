@@ -4,7 +4,7 @@ import { rollDice, dieRange } from "./dice.js";
 import { buildBatch, rollBatch, crystalLinesOf, listSpecificTables, isValidQuantity, MAX_QUANTITY, MODE_LABELS, COLUMN_LABELS } from "./treasureBatch.js";
 import { TYPE_ROLLS } from "./tables/basicBook.js";
 import { ALL_TABLES } from "./tables/index.js";
-import { describeStep, describeRowResult, formatRange, stepDepth, formatAmount, formatItemLine, formatComponents, formatBookDraw, stepReference, parseTypedValue, tableLabel, describeBookRowResult } from "./treasureFormat.js";
+import { describeStep, formatRange, stepDepth, formatAmount, formatItemLine, formatComponents, formatBookDraw, stepReference, parseTypedValue, tableLabel, describeBookRowResult } from "./treasureFormat.js";
 import { CRYSTAL_COLORS } from "../economy/crystalValues.js";
 import { summarizeGains, summarizeCrystals, splitAmongPlayers } from "./treasureSummary.js";
 import { createRng, createRandomSeed } from "../random.js";

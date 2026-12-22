@@ -6,7 +6,7 @@ import { createArchipelagoState } from "../src/archipelagoState.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getCreatureById } from "../src/creatureCatalog/index.js";
-import { rerollNodeCreatures } from "../src/encounterResolver.js";
+import { rerollNodeCreatures } from "../src/encounterRerolls.js";
 import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { createRng } from "../src/random.js";

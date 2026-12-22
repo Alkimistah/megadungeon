@@ -3,7 +3,7 @@ import { createIslandGuardian, createIslandPilot, createIslandSectorCombat, pick
 import { getIslandCreatureIds } from "../src/archipelagoCreatureRules.js";
 import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
 import { calculateCombatND } from "../src/challenge.js";
-import { rerollNodeCreatures } from "../src/encounterResolver.js";
+import { rerollNodeCreatures } from "../src/encounterRerolls.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
 
 const samples = 240;

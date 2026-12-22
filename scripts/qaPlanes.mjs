@@ -1875,7 +1875,6 @@ async function main() {
     await combat2.locator(".planes-event-hit").click();
     await combat2.locator(".planes-go").click();
     await combatDialog.waitFor();
-    const c2Before = await combatDialog.locator(".creature-health-unit").nth(0).innerText();
     await combatDialog.locator(".creature-health-unit").nth(0).click();
     await combatDialog.getByLabel("Quantidade de PV").fill("10");
     await combatDialog.getByRole("button", { name: "Aplicar dano" }).click();

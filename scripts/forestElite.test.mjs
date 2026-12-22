@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  canRerollNodeCreatures, resolveForestElite, resolveNodeEncounter, rerollNodeCreatures, rerollNodeTrap
-} from "../src/encounterResolver.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
+import { canRerollNodeCreatures, rerollNodeCreatures, rerollNodeTrap } from "../src/encounterRerolls.js";
+import { resolveForestElite } from "../src/forestEncounters.js";
 import { calculateCombatND } from "../src/challenge.js";
 import { getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
