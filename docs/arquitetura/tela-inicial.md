@@ -18,6 +18,7 @@ Design: `docs/superpowers/specs/2026-11-21-tela-inicial-e-modais-design.md`. Pla
   - `.floating-tools` agora é um rodapé fixo, com fundo e borda próprios, e a página reserva o espaço dele (`--toolbar-height`).
   - Os botões mostram o nome: Recarregar, Encontro, Missões e Tesouros. Abaixo de 640 px, só os ícones aparecem.
   - O tempo de exploração fica à direita. Na faixa 11–20, com o tempo total visível, os rótulos encurtam para “Desde descanso” e “Total”.
+- **Onde mexer.** Continuar, importar e substituir expedição: `savedExpedition.js`. Ferramentas rápidas: `quickTools.js`. Rótulos, travas e missões de cada faixa: o modo dela, em `src/modes/`.
 - **QA.** `npm run qa:home` testa a tela inicial e `npm run qa:layout` testa o rodapé e as modais. Os roteiros escolhem a faixa pelos cartões e carregam sessões pelo arquivo (`#sessionFile`).
 - **Fim de faixa.**
   - Ao fim de cada faixa, o bloco de conclusão oferece **Avançar para <próxima faixa>** (`getNextFloorRange`), que inicia a próxima faixa pela seleção de missões, sem confirmação de substituição, ou **Encerrar expedição**.

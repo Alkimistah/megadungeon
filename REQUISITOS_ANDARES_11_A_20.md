@@ -127,11 +127,11 @@ Alterações na ordem ou consumo do RNG, IDs, topologia ou vínculo de missões 
 
 | Área | Código responsável |
 |---|---|
-| Configuração, transições entre andares e autosave | [main.js](src/main.js), [perfil](src/floorProfiles/forest11to20.js), [forestExpedition.js](src/forestExpedition.js), [sessionAutosave.js](src/sessionAutosave.js) e [sessionCode.js](src/sessionCode.js) |
+| Configuração, transições entre andares e autosave | [nodeMapScreen.js](src/modes/nodeMapScreen.js), [nodeMapMode.js](src/modes/nodeMapMode.js), [perfil](src/floorProfiles/forest11to20.js), [forestExpedition.js](src/forestExpedition.js), [savedExpedition.js](src/savedExpedition.js), [sessionAutosave.js](src/sessionAutosave.js) e [sessionCode.js](src/sessionCode.js) |
 | Grafo, ambiente e progressão | [generator.js](src/generator.js), [forestEnvironment.js](src/forestEnvironment.js), [appState.js](src/appState.js) e [mapRenderer.js](src/mapRenderer.js) |
-| Orçamento, encontro, emboscada e armadilhas | [challenge.js](src/challenge.js), [encounterResolver.js](src/encounterResolver.js) e [forestTrapPresentation.js](src/forestTrapPresentation.js) |
+| Orçamento, encontro, emboscada e armadilhas | [challenge.js](src/challenge.js), [encounterResolver.js](src/encounterResolver.js), [encounterGroups.js](src/encounterGroups.js), [forestEncounters.js](src/forestEncounters.js), [encounterRerolls.js](src/encounterRerolls.js) e [forestTrapPresentation.js](src/forestTrapPresentation.js) |
 | Missões | [missionGenerator.js](src/missions/missionGenerator.js), [forestMissionIntegration.js](src/missions/forestMissionIntegration.js), [forestMissionScenes.js](src/missions/forestMissionScenes.js) e [missionState.js](src/missions/missionState.js) |
-| Fichas, controles e mapas táticos | [nodeDialog.js](src/nodeDialog.js), [encounterCreatureHealth.js](src/encounterCreatureHealth.js), [creatureReinforcement.js](src/creatureReinforcement.js), [nodeTacticalMap.js](src/nodeTacticalMap.js) e [tacticalMapRenderer.js](src/tacticalMapRenderer.js) |
+| Fichas, controles e mapas táticos | [nodeDialog.js](src/nodeDialog.js), [encounterCombatPage.js](src/encounterCombatPage.js), [creatureSheet.js](src/creatureSheet.js), [encounterCreatureHealth.js](src/encounterCreatureHealth.js), [creatureReinforcement.js](src/creatureReinforcement.js), [nodeTacticalMap.js](src/nodeTacticalMap.js) e [tacticalMapRenderer.js](src/tacticalMapRenderer.js) |
 | Chefe | [forestBossEncounter.js](src/forestBossEncounter.js), [chimeraCombat.js](src/chimeraCombat.js) e [chimeraCombatView.js](src/chimeraCombatView.js) |
 
 ### Verificação e limites do fechamento

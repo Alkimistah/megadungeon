@@ -26,23 +26,14 @@ Perfis atuais:
 | `extendedExploration`, `archipelago` | Regras próprias do modo |
 | `theme` | Variáveis CSS de cor, aplicadas por `applyTheme` (`floorRanges.js`) |
 
-Para adicionar um novo perfil:
-1. Criar `src/floorProfiles/meuPerfil.js` seguindo a estrutura acima.
-2. Exportá-lo em `src/floorProfiles/index.js`.
-3. Ele aparece automaticamente no seletor de faixa de andares.
+Para abrir uma faixa nova, siga o passo a passo de [Modos e faixas novas](modos.md#abrir-uma-faixa-nova). Regras de uma faixa que valem em módulos comuns ficam em `profileRules.js`, para não testar o id do perfil espalhado pelo código.
 
 ## Temas visuais
 
 O tema é aplicado injetando variáveis CSS no `:root` ao selecionar um perfil:
 
 ```javascript
-// floorRanges.js
-function applyTheme(profile) {
-  const root = document.documentElement;
-  for (const [key, value] of Object.entries(profile.theme)) {
-    root.style.setProperty(key, value);
-  }
-}
+applyTheme(profile.theme); // floorRanges.js
 ```
 
 Variáveis controladas: cor de fundo, painéis, header, ações, scrollbar, e 7 cores de colunas para diferenciar caminhos verticais no mapa.

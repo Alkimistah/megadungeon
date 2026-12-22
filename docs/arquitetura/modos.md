@@ -4,6 +4,15 @@
 
 Cada faixa de andares tem um jeito próprio de explorar: teste estendido, mapa em nodos, ilhas, planos. Esse jeito é um **modo**. O `mode` do perfil escolhe o modo, e tudo o que é só daquela faixa fica nele. `main.js`, `savedExpedition.js`, `sessionSnapshot.js` e `sessionValidation.js` não testam modo nem faixa pelo nome; `scripts/modes.test.mjs` confere.
 
+O que não se repete entre as faixas é a forma de explorar. Cada uma gira em torno de uma decisão que o grupo discute na mesa:
+
+| Modo | Andares | Decisão dominante |
+|---|---|---|
+| `extended-exploration` | 1–10 | Quem faz cada teste (um por jogador por andar) |
+| `node-map` | 11–20 | O que revelar e para onde ir |
+| `archipelago` | 21–30 | Quando parar e em que ordem visitar as ilhas |
+| `planes` | 31–50 | Quem vai aonde, com o grupo separado |
+
 Um modo tem duas partes, registradas em lugares diferentes para as regras rodarem em Node, sem tela:
 
 | Parte | Arquivo | Registro |
@@ -53,7 +62,7 @@ O cartão da tela inicial vem de `card` no perfil. Uma aparência própria entra
 
 ## Abrir uma faixa nova
 
-Decida primeiro se a faixa **reaproveita um modo** ou se **explora de outro jeito**.
+Decida primeiro se a faixa **reaproveita um modo** ou se **explora de outro jeito**, a partir da decisão dominante dela. Combate, fichas, mapas, tesouros e missões são comuns; o que muda é o caminho entre uma cena e outra.
 
 **Com um modo que já existe:** passos 1, 2, 6 e 7.
 

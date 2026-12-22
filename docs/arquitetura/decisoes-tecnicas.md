@@ -14,27 +14,17 @@ A prioridade imediata é modularizar incrementalmente a base atual, preservando 
 
 ### Atualizar e proteger os contratos entre módulos
 
-**Como proceder:** documentar com JSDoc as estruturas compartilhadas de perfil, nodo, encontro resolvido, cena, missão e estado de sessão. Ativar `checkJs` gradualmente, começando pelos módulos de estado e persistência, sem converter todo o projeto para TypeScript de uma vez.
+**Como proceder:** documentar com JSDoc as estruturas compartilhadas de perfil, nodo, encontro resolvido, cena, missão e estado de sessão. **Situação (22/12/2026):** o contrato dos modos está escrito e testado ([Modos](modos.md)); os outros objetos seguem sem JSDoc. Ativar `checkJs` gradualmente, começando pelos módulos de estado e persistência, sem converter todo o projeto para TypeScript de uma vez.
 
 **Motivo:** os objetos atravessam estados, renderizadores, adaptadores de missão e persistência. Contratos explícitos reduzem regressões durante as extrações seguintes e oferecem boa parte do benefício de tipagem sem exigir uma troca de stack.
 
 **Concluído quando:** os principais objetos compartilhados possuem tipos verificáveis e alterações incompatíveis são detectadas no desenvolvimento ou no build.
 
-### Dividir `extendedExplorationState.js` por responsabilidade
+### Dividir os arquivos grandes por responsabilidade
 
-**Como proceder:** extrair, em mudanças pequenas, a resolução de ações e efeitos, a geração de cenas d100, os encontros finais, a criação de mapas táticos e a serialização. `extendedExplorationState.js` deve permanecer como fachada do modo e manter sua API pública durante a transição.
+**Feito em 22/12/2026,** na revisão geral. `main.js` passou de 1.741 para cerca de 770 linhas, com um [modo por faixa](modos.md). `extendedExplorationState.js`, `encounterResolver.js`, `nodeDialog.js` e `planesRenderer.js` foram divididos em regras, textos, mapas, grupos, fichas e janelas, sem mudar sorteios nem salvamentos.
 
-**Motivo:** o arquivo concentra mais de 2.000 linhas e várias regras independentes. Separá-las diminui o impacto de cada alteração, melhora testes unitários e evita que detalhes de mapa, evento e progressão dependam acidentalmente uns dos outros.
-
-**Concluído quando:** o estado principal apenas coordena módulos menores, a API consumida pelo renderer permanece estável e os testes dos andares 1 a 10 continuam passando.
-
-### Transformar `main.js` em uma camada de aplicação menor
-
-**Como proceder:** criar controladores próprios para `extended-exploration`, `node-map` e `archipelago`. Cada controlador deve expor operações uniformes de inicialização, renderização, exportação e restauração. Missões e diálogos continuam como serviços transversais, recebendo o contexto do controlador ativo.
-
-**Motivo:** `main.js` tem cerca de 1.800 linhas e conhece detalhes dos quatro modos. Uma camada menor reduz condicionais por modo, torna o ciclo de vida mais previsível e prepara o carregamento sob demanda sem introduzir um framework.
-
-**Concluído quando:** `main.js` seleciona e conecta o modo ativo, mas não implementa regras de progressão nem detalhes de renderização de cada perfil.
+**Onde ficou como estava:** `downtime/downtimeDialog.js` (telas do tempo entre aventuras) e `planes/planesState.js` são longos, mas tratam de um assunto só e não travam as faixas novas. Divida quando uma mudança neles pedir. Arquivos de dados, como catálogos, tabelas e cenas, podem ser longos.
 
 ### Reduzir o carregamento inicial com imports sob demanda
 

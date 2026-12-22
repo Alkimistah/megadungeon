@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { PLANE_DOORS } from "../src/planes/planesContent.js";
+import { getPlayablePlane } from "../src/planes/planesRegistry.js";
 import { createPlanesState } from "../src/planes/planesState.js";
+import { PLANE_MAP_BUILDERS } from "../src/planes/planesTacticalMaps.js";
+import { isValidTacticalTheme } from "../src/tacticalThemes.js";
 
 function hallAt(floor, donePlanes = []) {
   const state = createPlanesState();
@@ -69,4 +73,21 @@ test("sessão salva antes da regra continua, e lista inválida é recusada", () 
   const inFire = hallAt(36);
   inFire.enterPlane("fogo");
   assert.throws(() => createPlanesState().initialize({}, { ...inFire.exportSessionState(), donePlanes: ["fogo"] }));
+});
+
+// Contrato descrito em docs/arquitetura/planos.md, "Contrato de um plano".
+test("todo plano jogável cumpre o contrato e tem mapas e tema próprios", () => {
+  const playable = PLANE_DOORS.filter(door => door.playable);
+  assert.ok(playable.length >= 3);
+  for (const { id } of playable) {
+    const plane = getPlayablePlane(id);
+    assert.ok(plane, `${id} sem registro em planesRegistry.js`);
+    for (const field of ["name", "landscape", "theme", "containSkills", "initiativeDamage", "crossing", "revelation", "phenomena",
+      "challenges", "suspicious", "terrainName", "places", "rosters", "bosses", "finalBoss"]) {
+      assert.ok(plane[field], `${id}.${field}`);
+    }
+    assert.equal(typeof plane.getRoster, "function", `${id}.getRoster`);
+    assert.equal(typeof PLANE_MAP_BUILDERS[id], "function", `${id} sem mapas em planesTacticalMaps.js`);
+    assert.ok(isValidTacticalTheme({ theme: id }), `${id} sem tema em tacticalThemes.js`);
+  }
 });

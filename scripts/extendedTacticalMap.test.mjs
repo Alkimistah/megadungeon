@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createTacticalMap } from "../src/extendedExplorationState.js";
+import { createTacticalMap } from "../src/extendedExplorationMaps.js";
 import { createExtendedTacticalMap } from "../src/extendedTacticalMap.js";
 import { createRng } from "../src/random.js";
 

@@ -31,7 +31,7 @@ test("CLAUDE.md e AGENTS.md trazem as mesmas regras", { skip }, () => {
 
 test("as instruções citam só arquivos e comandos que existem", { skip }, () => {
   const { scripts } = JSON.parse(read("package.json"));
-  const files = ["CLAUDE.md", "AGENTS.md", "docs/superpowers/processo-de-trabalho.md", "docs/superpowers/ferramentas-dos-agentes.md",
+  const files = ["CLAUDE.md", "AGENTS.md", "docs/superpowers/processo-de-trabalho.md", "docs/superpowers/ferramentas-dos-agentes.md", "docs/superpowers/receitas-de-etapa.md",
     ...readdirSync(join(ROOT, ".claude/agents")).map(name => `.claude/agents/${name}`)];
   const missing = [];
   for (const file of files) {

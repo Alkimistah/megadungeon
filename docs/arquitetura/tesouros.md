@@ -29,7 +29,7 @@ Módulos em `src/treasure/`:
 - `treasureBatch.js`: linhas do lote e rolagem em lote.
 - `treasureSummary.js`: agregação do rodapé.
 - `treasureFormat.js`: textos dos passos e dos resultados.
-- `treasureDialog.js`: a modal com as abas Gerar tesouros e Rolar na mesa. As duas abas usam um único `renderStep` privado para desenhar os passos da cascata. A modal é importada sob demanda na primeira abertura, e `prefetchTreasureModule` em `main.js` a carrega em tempo ocioso.
+- `treasureDialog.js`: a modal com as abas Gerar tesouros e Rolar na mesa. As duas abas usam um único `renderStep` privado para desenhar os passos da cascata. A modal é importada sob demanda na primeira abertura, e `prefetchTreasureModule` em `quickTools.js` a carrega em tempo ocioso.
 
 Testes: `npm run test:treasure` roda o motor, as tabelas e o lote. `npm run test:sw` testa os helpers do pré-cache de `build/swPrecache.js`. `npm run qa:treasure` roda o roteiro Playwright contra um servidor (`QA_APP_URL`). `npm run qa:treasure-offline` abre a modal offline contra o build de produção, com um cenário de primeira visita.
 

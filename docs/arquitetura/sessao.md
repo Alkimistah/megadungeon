@@ -50,7 +50,9 @@ Para os andares 1 a 10, o payload salva `extendedState`, incluindo andar atual, 
 
 `validateSession(session, profiles)` roda antes de continuar ou importar, e antes de qualquer mudança no estado. Confere versão, faixa, andar, seed e o formato do estado de cada modo. Um campo novo no salvamento precisa ser **opcional** aqui, porque as sessões antigas não o têm. O teste é `npm run test:session`, e o roteiro de tela é `npm run qa:session`.
 
-**Para acrescentar um campo ao salvamento:** grave em `buildSession` e leia em `restoreModeState` (`sessionSnapshot.js`), ou no `exportSessionState`/`importSessionState` do modo; aceite a falta dele em `sessionValidation.js` e acrescente um caso em `scripts/sessionValidation.test.mjs` e em `scripts/sessionSnapshot.test.mjs`.
+**Onde fica cada parte.** `sessionSnapshot.js` monta os campos comuns e `sessionValidation.js` confere os comuns. O que é de uma faixa fica no modo dela, em `src/modes/` (`saveSession`, `restoreSession` e `validateSession`; veja [Modos](modos.md)). `savedExpedition.js` cuida do Continuar, da importação e da gravação.
+
+**Para acrescentar um campo ao salvamento:** grave e leia no modo, ou no `exportSessionState`/`importSessionState` do estado dele; aceite a falta do campo em `validateSession`, com os ajudantes de `sessionChecks.js`; e acrescente um caso em `scripts/sessionValidation.test.mjs` e em `scripts/sessionSnapshot.test.mjs`.
 
 Textos vindos da sessão ou de um arquivo passam por `escapeHtml` (`escapeHtml.js`) antes de entrar em `innerHTML`.
 

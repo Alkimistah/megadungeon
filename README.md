@@ -60,7 +60,8 @@ Cada push em `main` roda `npm test` e, se tudo passar, publica o app no GitHub P
 
 ```
 src/
-├── main.js                  # Entrada; bindings de UI e orquestração
+├── main.js                  # Entrada; liga a tela inicial, os serviços comuns e o modo da faixa
+├── modes/                   # Modo de cada faixa: rótulos, salvamento e tela
 ├── floorRanges.js           # Faixas de andar e passagem entre elas
 ├── floorProfiles/           # Perfis 1–10, 11–20, 21–30 e 31–50
 ├── extendedExploration*.js  # Estado e UI dos andares 1 a 10
@@ -69,14 +70,14 @@ src/
 ├── archipelago*.js          # Estado, UI, ilhas e plantas dos andares 21 a 30
 ├── planes/                  # Planos Elementais (31 a 50): estado, telas, planos, mapas e chefes
 ├── tactical*.js             # Grade tática: terreno, peças, movimento, áreas, temas e mapa dos jogadores
-├── encounter*.js, challenge.js  # Composição de encontros e cálculo de ND
+├── encounter*.js, creatureSheet.js, challenge.js  # Composição, tela do encontro e cálculo de ND
 ├── creatureCatalog/         # Fichas do Livro Básico e de Ameaças de Arton, variantes por região e ecologia
 ├── missions/                # Geração e acompanhamento de missões
 ├── treasure/, economy/      # Rolagem de tesouros e valores de cristais
 ├── downtime/                # Tempo entre aventuras
 ├── houses/                  # Casas em Práxis: dados, regras, salvamento, desenho em corte e UI
 ├── praxis/                  # Cidade de Práxis
-├── sessionAutosave.js, sessionCode.js  # Salvamento automático e arquivo de sessão
+├── savedExpedition.js, session*.js  # Continuar, salvamento automático e arquivo de sessão
 └── random.js                # RNG com seed (cyrb128 + sfc32)
 ```
 
@@ -96,11 +97,7 @@ Outros documentos:
 - `archipelago-21-30`: dez ilhas com progressão por fragmentos e missões por tema.
 - `planes31to50`: Planos Elementais (`mode: "planes"`), ainda com `preview: true`.
 
-Para adicionar uma nova faixa de andares:
-
-1. Criar `src/floorProfiles/meuPerfil.js` seguindo a estrutura do perfil mais próximo.
-2. Exportar o novo perfil em `src/floorProfiles/index.js`.
-3. Definir o modo de exploração, tema, regras de ND e regras específicas do perfil.
+Para abrir uma faixa nova, siga [Modos e faixas novas](docs/arquitetura/modos.md#abrir-uma-faixa-nova).
 
 ## Testes e QA
 

@@ -4,9 +4,9 @@
 
 ## Expedição da floresta (andares 11–20)
 
-1. `main.js` seleciona o perfil, apresenta as ofertas e aciona `prepareForestExpedition`. [Perfil da floresta](../../src/floorProfiles/forest11to20.js) · [Preparação da expedição](../../src/forestExpedition.js).
+1. `main.js` seleciona o perfil e apresenta as ofertas; `src/modes/nodeMapScreen.js` aciona `prepareForestExpedition` e guarda a expedição aberta. [Perfil da floresta](../../src/floorProfiles/forest11to20.js) · [Preparação da expedição](../../src/forestExpedition.js).
 2. `forestExpedition.js` prepara do andar inicial ao 20. O gerador cria grafo, ambiente e orçamento antes de o integrador materializar missões em rotas viáveis. O chefe recebe suas cabeças na preparação do andar. A geração atual é a versão 4. [Gerador](../../src/generator.js) · [Ambiente](../../src/forestEnvironment.js) · [Integração de missões](../../src/missions/forestMissionIntegration.js).
-3. `appState.js` controla escolha, descoberta, conclusão, descanso e os relógios. O resolvedor prepara a composição ao abrir a rota e ao revelar uma emboscada. A interface apresenta as fichas e o mapa tático com os marcadores de missão. [Estado](../../src/appState.js) · [Resolvedor](../../src/encounterResolver.js) · [Modal](../../src/nodeDialog.js) · [Mapa tático](../../src/nodeTacticalMap.js).
+3. `appState.js` controla escolha, descoberta, conclusão, descanso e os relógios. O resolvedor prepara a composição ao abrir a rota e ao revelar uma emboscada: `encounterResolver.js` é a entrada, `forestEncounters.js` monta os elites e as escoltas, `encounterGroups.js` os grupos e `encounterRerolls.js` as trocas. A interface apresenta as fichas e o mapa tático com os marcadores de missão. [Estado](../../src/appState.js) · [Resolvedor](../../src/encounterResolver.js) · [Modal](../../src/nodeDialog.js) · [Mapa tático](../../src/nodeTacticalMap.js).
 4. `forestBossEncounter.js` define arena e composição fixa. `chimeraCombat.js` define cabeças, fraquezas, dano, atordoamento e recarga. [Arena](../../src/forestBossEncounter.js) · [Mecânica da Quimera](../../src/chimeraCombat.js).
    Desde 20/12/2026 a arena é a toca da Quimera: árvores, mato fechado, troncos, lagoa rasa e o rochedo das ossadas, onde ela começa. O mapa fixo traz a cena pronta, para o rochedo continuar sob a peça. Expedições já salvas mantêm a arena antiga.
 5. Ao avançar, o estado do andar fica arquivado na expedição. Autosave e TXT carregam o snapshot dos mapas e o estado da sessão. Consulte o [contrato de persistência da floresta](../../REQUISITOS_ANDARES_11_A_20.md#persistência-e-compatibilidade).
@@ -108,6 +108,8 @@ O SVG é responsivo: escala com a largura do viewport. Nós são grupos `<g>` co
 - `node--locked`, `node--hidden`: restrito ou oculto
 
 ## Modal de nó (`nodeDialog.js`)
+
+`nodeDialog.js` cuida da janela, do ambiente e das ações da rota. A página de combate, comum a todas as faixas, está em `encounterCombatPage.js`; a ficha da criatura, em `creatureSheet.js`; e o quadro da missão, em `encounterMissionPanel.js`.
 
 Controla o `<dialog>` HTML que aparece ao clicar em um nó ativo.
 
