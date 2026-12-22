@@ -1,5 +1,5 @@
 import { createSvgElement } from "./dom.js";
-import { createMeepleSvg } from "./planes/meeples.js";
+import { createMeepleSvg } from "./meeples.js";
 import { EMBLEM_PATHS, TYPE_PATHS, isEnemyArt } from "./tacticalEnemyArt.js";
 
 const OCTAGON_PATH = "M256 4L442 82L508 256L442 430L256 508L70 430L4 256L70 82Z";

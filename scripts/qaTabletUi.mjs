@@ -92,7 +92,8 @@ async function verifyMissions(browser) {
   let page = null;
   try {
     let top = null;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    // As missões são sorteadas: repete até sair uma lista alta o bastante para rolar.
+    for (let attempt = 0; attempt < 12; attempt += 1) {
       if (page) await page.close();
       page = await openPage(browser, { width: 1024, height: 480 });
       await page.locator(`[data-range="${profile.id}"]`).click();

@@ -1,53 +1,31 @@
-import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
-import { openRangeAdvanceDialog } from "./rangeAdvanceDialog.js";
-import { TIME_TRACKER_LABELS } from "./timeTrackerLabels.js";
 import "./styles.css";
+import { creatureCatalog } from "./creatureCatalog/index.js";
 import { assetUrl } from "./assetUrl.js";
-import { createExplorationState } from "./appState.js";
 import { getRangeCardMeta } from "./floorProfiles/rangeCardMeta.js";
 import { FLOOR_RANGES, applyTheme, getFloorRange, getNextFloorRange } from "./floorRanges.js";
 import { formatElapsedTime } from "./format.js";
-import { generateMapData } from "./generator.js";
-import { getNodeMapGuidance, isFloorFinished } from "./nodeProgressPresentation.js";
-import { prepareForestExpedition } from "./forestExpedition.js";
-import { createArchipelagoRenderer } from "./archipelagoRenderer.js";
-import { createArchipelagoState } from "./archipelagoState.js";
-import { canConfigureExtendedExplorationFloor } from "./extendedExplorationControls.js";
-import { createExtendedExplorationRenderer } from "./extendedExplorationRenderer.js";
-import { createExtendedExplorationState } from "./extendedExplorationState.js";
-import { createRandomSeed, createRng } from "./random.js";
-import { createMapRenderer } from "./mapRenderer.js";
+import { showLoadError } from "./loadError.js";
 import { createManualEncounterDialogController } from "./manualEncounterDialog.js";
 import { createMissionDialogController } from "./missions/missionDialog.js";
 import { createMissionGenerationContext, generateMissionOffers } from "./missions/missionGenerator.js";
 import { materializeMissionsForCurrentContent } from "./missions/missionProfileAdapters.js";
 import { createMissionState } from "./missions/missionState.js";
-import { resolveNodeEncounter } from "./encounterResolver.js";
-import {
-  canRerollNodeCreatures,
-  canRerollNodeEscort,
-  canRerollNodeTrap,
-  hasRecordedEncounterProgress,
-  rerollNodeCreatures,
-  rerollNodeEscort,
-  rerollNodeTrap
-} from "./encounterRerolls.js";
-import { resolveForestAmbush } from "./forestEncounters.js";
-import { creatureCatalog } from "./creatureCatalog/index.js";
-import { withCreatureReinforcement } from "./creatureReinforcement.js";
-import { createNodeDialogController } from "./nodeDialog.js";
-import { decodeSessionCode, encodeSessionCode } from "./sessionCode.js";
-import { createRangeEndActions } from "./rangeEndActions.js";
-import { AutosaveConflictError, clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js";
-import { buildSession, restoreModeState } from "./sessionSnapshot.js";
-import { validateSession } from "./sessionValidation.js";
-import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
-import { createPlanesState } from "./planes/planesState.js";
-import { createPlanesRenderer } from "./planes/planesRenderer.js";
+import { getMode, MODES } from "./modes/index.js";
+import { CARD_DECORATORS, SCREEN_FACTORIES } from "./modes/screens.js";
 import { readParty, TABLE_IDS } from "./party.js";
 import { createPartyPicker } from "./partyPicker.js";
-import { PLANE_DOORS } from "./planes/planesContent.js";
-import { createPlaneSymbolsRow } from "./planes/planeSymbols.js";
+import { registerServiceWorker, setupInstallButton } from "./pwa.js";
+import { bindQuickTools, prefetchTreasureModule } from "./quickTools.js";
+import { createRandomSeed } from "./random.js";
+import { openRangeAdvanceDialog } from "./rangeAdvanceDialog.js";
+import { createSavedExpedition, downloadSession } from "./savedExpedition.js";
+import { buildSession, restoreModeState } from "./sessionSnapshot.js";
+import { validateSession } from "./sessionValidation.js";
+import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
+import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
+import { TIME_TRACKER_LABELS } from "./timeTrackerLabels.js";
+
+// O que é comum a todas as faixas. O jeito de explorar de cada uma fica em src/modes/.
 
 let tacticalParty = readParty(4, TABLE_IDS);
 let partyPicker = null;
@@ -143,328 +121,84 @@ let disabledCreatureBooks = [];
 let activeFloorRange = FLOOR_RANGES[0];
 let currentMapSeed = createRandomSeed();
 let infoMessageTimeout = null;
-const state = createExplorationState();
-const extendedState = createExtendedExplorationState(activeFloorRange, createRng(currentMapSeed));
-const archipelagoState = createArchipelagoState(activeFloorRange, createRng(currentMapSeed));
 const missionState = createMissionState();
-let missionDialogController = null;
-let renderedNodeMapFloor = null;
-let renderedNodeMapSettings = null;
-let forestExpedition = null;
-let autosaveActive = false;
-let savedExpedition;
-// Conteúdo do salvamento automático que o app não conseguiu ler; só é substituído com confirmação.
-let unreadableAutosave = null;
-// Expedição de versão antiga que o app já avisou não poder continuar; substituí-la não pede confirmação.
-let obsoleteAutosave = null;
-// Verdadeiro na tela inicial: a próxima expedição iniciada ou continuada assume o salvamento para esta aba.
-let claimAutosave = true;
-
-function adjustMissionProgress(missionId, delta, eventKey = null) {
-  if (eventKey) missionState.recordEncounterProgress(missionId, eventKey, delta);
-  else missionState.adjustProgress(missionId, delta);
-  refreshExplorationDisplay();
-  nodeDialogController.rerenderCurrent();
-  updateInfo();
-}
-
-function isPendingForestEncounter(node) {
-  return activeFloorRange.id === "forest-11-20" && node.requiresCompletion &&
-    state.isNodeChosen(node) && !state.isNodeCompleted(node);
-}
-
-function canReinforceCreatures(node) {
-  return isPendingForestEncounter(node) && ((node.contentType || node.type) !== "boss" || Boolean(node.chimeraHeads));
-}
-
-function canRerollCreatures(node) {
-  if (!isPendingForestEncounter(node) || !canRerollNodeCreatures(node)) return false;
-  return !hasRecordedEncounterProgress(node, missionState.getSelected());
-}
-
-function openMissionById(missionId, node = null) {
-  missionDialogController?.openMission(missionId, node ? { kind: "node", node } : null);
-}
-
-function getMissionContext(mission) {
-  if (!isNodeMapMode()) return null;
-  const bindings = (mission.integration?.bindings || []).filter(b => b.kind === "node");
-  const currentBindings = bindings.filter(b => b.floor === renderedNodeMapFloor).sort((a, b) => {
-    const nodes = state.getLevels().flat();
-    return (nodes.find(n => n.id === b.nodeId)?.level || 0) - (nodes.find(n => n.id === a.nodeId)?.level || 0);
-  });
-  const currentNodes = currentBindings.map(b => state.getLevels().flat().find(n => n.id === b.nodeId)).filter(Boolean);
-  const nodeBinding = currentBindings.find(b => {
-    const candidate = currentNodes.find(n => n.id === b.nodeId);
-    return candidate && state.isNodeChosen(candidate);
-  }) || currentBindings[0];
-
-  if (!nodeBinding) {
-    const future = bindings.some(b => b.floor > renderedNodeMapFloor);
-    return {
-      kind: future || !bindings.length ? "pending-node" : "past-node",
-      message: future ? "Os objetivos desta missão estão em andares seguintes."
-        : bindings.length ? "Os objetivos desta missão ficaram em andares já percorridos. O mestre pode confirmar a entrega de algo já obtido."
-        : "Aguardando o andar e o nodo da missão."
-    };
-  }
-
-  const node = state.getLevels()
-    .flat()
-    .find((candidate) => candidate.id === nodeBinding.nodeId);
-
-  if (!node) {
-    return isNodeMapMode()
-      ? { kind: "pending-node" }
-      : null;
-  }
-
-  if (!state.isNodeChosen(node)) {
-    const reachable = new Set();
-    const pending = state.getLevels().flat().filter(n => state.getNodeViewState(n).active);
-    // Uma cena escolhida ainda não concluída também possui saídas futuras.
-    pending.push(...state.getLevels().flat().filter(n => state.isNodeChosen(n) && !state.isNodeCompleted(n)));
-    while (pending.length) {
-      const candidate = pending.pop();
-      if (reachable.has(candidate.id)) continue;
-      reachable.add(candidate.id);
-      pending.push(...candidate.links);
-    }
-    return currentNodes.some(n => reachable.has(n.id))
-      ? { kind: "pending-node", message: "Escolha e alcance um dos nodos vinculados para realizar esta missão." }
-      : { kind: "past-node", message: "A rota escolhida deixou este objetivo para trás." };
-  }
-
-  resolveNodeEncounter(node, { mapSeed: currentMapSeed, profile: activeFloorRange });
-
-  return {
-    kind: "node",
-    node
-  };
-}
-
-function getActiveFloorIndex() {
-  return activeFloorRange.floors.indexOf(Number(elements.floorInput.value));
-}
-
-function hasNextNodeMapFloor() {
-  const index = getActiveFloorIndex();
-
-  return index >= 0 && index < activeFloorRange.floors.length - 1;
-}
-
-function isTopLevelRouteChosen() {
-  if (renderedNodeMapFloor !== Number(elements.floorInput.value)) return false;
-  return isFloorFinished(state.getLevels(), state);
-}
-
-function syncNodeFloorAdvanceControl() {
-  if (!elements.advanceNodeFloorButton) return;
-
-  const canAdvance = isNodeMapMode() && hasNextNodeMapFloor() && isTopLevelRouteChosen();
-
-  elements.advanceNodeFloorButton.disabled = !canAdvance;
-  elements.advanceNodeFloorButton.textContent = hasNextNodeMapFloor()
-    ? "Avançar andar"
-    : isTopLevelRouteChosen() ? "Faixa concluída" : "Último andar";
-  elements.nodeMapGuidance.textContent = isNodeMapMode()
-    ? getNodeMapGuidance(state.getLevels(), state, hasNextNodeMapFloor(), renderedNodeMapFloor === Number(elements.floorInput.value)) : "";
-
-  const rangeEnd = isNodeMapMode() && !hasNextNodeMapFloor() && isTopLevelRouteChosen() ? getRangeEnd() : null;
-  elements.rangeEndActions.replaceChildren();
-  elements.rangeEndActions.hidden = !rangeEnd;
-  if (rangeEnd) elements.rangeEndActions.appendChild(createRangeEndActions(rangeEnd));
-}
-
-// Opções de fim de faixa: avançar para a próxima (se existir) ou encerrar a expedição.
-function getRangeEnd() {
-  const next = getNextFloorRange(activeFloorRange.id);
-
-  return {
-    nextName: next?.card.name || null,
-    onAdvance: next ? () => advanceToNextRange() : null,
-    onFinish: () => void finishExpedition()
-  };
-}
-
-// Mesmo fluxo de uma expedição nova, sem a confirmação de substituição (a faixa anterior já terminou).
-// Antes de começar, a janela de avanço mostra a chave "Caminhos desconhecidos" (decisão do PO, 30/11/2026).
-function advanceToNextRange() {
-  const next = getNextFloorRange(activeFloorRange.id);
-
-  if (!next) return;
-  if (next.mode === "extended-exploration") {
-    startNextRange(next);
-    return;
-  }
-  openRangeAdvanceDialog({
-    nextName: next.card.name,
-    hint: getUnknownPathsHint(next),
-    unknownPaths: elements.initialUnknownPathsInput.checked,
-    onStart: (unknownPaths) => {
-      elements.initialUnknownPathsInput.checked = unknownPaths;
-      startNextRange(next);
-    }
-  });
-}
-
-function startNextRange(next) {
-  autosaveActive = false;
-  savedExpedition = null;
-  elements.resumeSection.hidden = true;
-  closeOpenDialogs();
-  startNewExpedition(next.id);
-}
-
-function closeOpenDialogs() {
-  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
-}
-
-async function finishExpedition() {
-  autosaveActive = false;
-  claimAutosave = true;
-  try {
-    await clearAutosave();
-  } catch {
-    // Sem salvamento acessível, a tela inicial segue sem Continuar.
-  }
-  savedExpedition = null;
-  elements.resumeSection.hidden = true;
-  elements.sessionStatus.hidden = true;
-  selectRange(FLOOR_RANGES[0].id);
-  closeOpenDialogs();
-  elements.rangeDialog.showModal();
-  focusHomeTitle();
-}
-
-// Ao abrir a tela inicial, o foco vai para o título: leitores de tela anunciam a tela e nenhum botão
-// aparece com contorno de foco.
-function focusHomeTitle() {
-  document.getElementById("rangeDialogTitle")?.focus({ preventScroll: true });
-}
-
-function advanceNodeMapFloor() {
-  if (elements.advanceNodeFloorButton.disabled) return;
-
-  const nextFloor = activeFloorRange.floors[getActiveFloorIndex() + 1];
-
-  if (!nextFloor) return;
-
-  if (forestExpedition) {
-    const current = forestExpedition.floors.find(entry => entry.floor === renderedNodeMapFloor);
-    current.state = state.exportSessionState();
-  }
-
-  elements.floorInput.value = String(nextFloor);
-  syncRecommendationsWithFloor();
-  generateMap({ reuseSeed: Boolean(forestExpedition) });
-}
-
-const nodeDialogController = createNodeDialogController({
-  canReinforceCreatures,
-  canRerollCreatures,
-  canRerollEscort: node => isPendingForestEncounter(node) && canRerollNodeEscort(node) &&
-    !hasRecordedEncounterProgress(node, missionState.getSelected()),
-  canRerollTrap: node => isPendingForestEncounter(node) && canRerollNodeTrap(node),
-  contentElement: elements.nodeDialogContent,
-  dialogElement: elements.nodeDialog,
-  footerElement: elements.nodeDialogFooter,
-  getActiveMissions: () => missionState.getSelected(),
-  getProfileId: () => activeFloorRange.id,
-  metaElement: elements.nodeDialogMeta,
-  onAttempt: (node) => {
-    state.markAttempted(node);
-    refreshExplorationDisplay();
-    nodeDialogController.open(node);
-  },
-  onChooseRoute: (node) => {
-    const changed = state.chooseRoute(node);
-
-    if (changed) {
-      resolveNodeEncounter(node, { mapSeed: currentMapSeed, profile: activeFloorRange });
-    }
-
-    refreshExplorationDisplay();
-    nodeDialogController.open(node);
-  },
-  onComplete: (node) => {
-    state.completeNode(node);
-    refreshExplorationDisplay();
-    nodeDialogController.open(node);
-  },
-  onEncounterAdjusted: () => refreshExplorationDisplay(),
-  onAdjustMissionProgress: adjustMissionProgress,
-  onExplore: (node) => {
-    state.markExplored(node);
-    refreshExplorationDisplay();
-    nodeDialogController.open(node);
-  },
-  onRecordSceneOutcome: (node, outcome) => {
-    state.recordSceneOutcome(node, outcome);
-    refreshExplorationDisplay();
-    nodeDialogController.open(node);
-  },
-  onOpenMission: openMissionById,
-  onSetCreatureReinforcement: (node, item, stat, enabled) => {
-    if (!canReinforceCreatures(node)) return false;
-    const current = node.resolvedEncounter;
-    const updated = withCreatureReinforcement(current, item, stat, enabled);
-    if (updated === current) return false;
-    node.resolvedEncounter = updated;
-    refreshExplorationDisplay();
-    return true;
-  },
-  onRerollCreatures: (node) => {
-    if (!canRerollCreatures(node)) return false;
-    const encounter = rerollNodeCreatures(node, activeFloorRange);
-    if (!encounter) return false;
-    node.resolvedEncounter = encounter;
-    refreshExplorationDisplay();
-    return true;
-  },
-  onRerollEscort: (node, context) => {
-    if (!isPendingForestEncounter(node)) return false;
-    const encounter = rerollNodeEscort(node, activeFloorRange, context);
-    if (!encounter) return false;
-    node.resolvedEncounter = encounter;
-    refreshExplorationDisplay();
-    return true;
-  },
-  onRerollTrap: (node, context) => {
-    if (!isPendingForestEncounter(node)) return false;
-    const updated = rerollNodeTrap(node, activeFloorRange, context);
-    if (!updated) return false;
-    node.trap = updated.trap;
-    node.resolvedEncounter = updated.encounter;
-    refreshExplorationDisplay();
-    return true;
-  },
-  onRest: (node) => {
-    state.restAtNode(node);
-    refreshExplorationDisplay();
-    nodeDialogController.open(node);
-  },
-  onBeginHiddenRest: (node) => {
-    if (!isPendingForestEncounter(node)) return false;
-    if (node.scene?.kind === "falseRest") {
-      const ambush = resolveForestAmbush(node, activeFloorRange, { mapSeed: currentMapSeed });
-      if (!ambush) return false;
-      node.resolvedEncounter = ambush;
-    } else if (!state.restAtNode(node)) {
-      return false;
-    }
-    refreshExplorationDisplay();
-    return true;
-  },
-  state,
-  titleElement: elements.nodeDialogTitle,
-  typeElement: elements.nodeDialogType
+const savedExpedition = createSavedExpedition({
+  elements,
+  getSession: getCurrentSession,
+  restore: restoreSession,
+  selectRange
 });
 
-const mapRenderer = createMapRenderer({
-  svg: elements.svg,
-  hiddenNodeIcon: activeFloorRange.hiddenNodeIcon,
-  onNodeOpen: (node) => nodeDialogController.open(node)
+// Serviços que as telas dos modos usam; elas não conhecem umas às outras.
+const app = {
+  elements,
+  missions: missionState,
+  adjustMissionProgress,
+  commit,
+  createSeed: createRandomSeed,
+  finishExpedition,
+  generate: generateMap,
+  getParty: () => tacticalParty,
+  getProfile: () => activeFloorRange,
+  getRangeEnd,
+  getSeed: () => currentMapSeed,
+  getUnknownPaths: () => nodeMapState.isUnknownPathsEnabled(),
+  isCurrentMode: (id) => currentMode().id === id,
+  materializeMissions,
+  openMission: openMissionById,
+  refresh: refreshExplorationDisplay,
+  renewSeed: () => setSeed(createRandomSeed()),
+  save: savedExpedition.save,
+  setParty: setTacticalParty,
+  setSeed,
+  showStage,
+  syncControls,
+  syncRecommendations
+};
+
+const screens = Object.fromEntries(Object.values(MODES).map(({ id }) => [id, SCREEN_FACTORIES[id](app)]));
+const sessionStates = {
+  missions: missionState,
+  ...Object.fromEntries(Object.values(MODES).map(({ id, stateKey }) => [stateKey, screens[id].state]))
+};
+// A chave "Caminhos desconhecidos" mora no estado do mapa em nodos e vale também para o Arquipélago.
+const nodeMapState = sessionStates.nodeMap;
+
+function currentMode() {
+  return getMode(activeFloorRange);
+}
+
+function currentScreen() {
+  return screens[currentMode().id];
+}
+
+function setSeed(seed) {
+  currentMapSeed = seed;
+}
+
+const missionDialogController = createMissionDialogController({
+  closeButton: elements.missionClose,
+  contentElement: elements.missionDialogContent,
+  dialogElement: elements.missionDialog,
+  getMissionContext: (mission) => currentScreen().getMissionContext?.(mission) ?? null,
+  getOffers: () => missionState.getOffers(),
+  getUnknownPaths: app.getUnknownPaths,
+  getProfile: app.getProfile,
+  getSelected: () => missionState.getSelected(),
+  onConfirmSelection: (selectedMissionIds) => {
+    const chosen = missionState.getOffers().filter(({ id }) => selectedMissionIds.includes(id));
+    // Pode falhar por falta de rota; nesse caso a escolha continua aberta.
+    const prepared = currentScreen().prepareMissions?.(chosen);
+    missionState.confirmSelection(selectedMissionIds);
+    if (prepared) missionState.replaceSelected(prepared);
+    generateMap({ reuseSeed: true });
+  },
+  onAdjustProgress: adjustMissionProgress,
+  onMarkCompleted: (missionId) => {
+    missionState.markCompleted(missionId);
+    commit();
+  },
+  openButton: elements.missionButton
 });
 
 const manualEncounterDialogController = createManualEncounterDialogController({
@@ -495,279 +229,109 @@ const manualEncounterDialogController = createManualEncounterDialogController({
   getProfile: () => activeFloorRange,
   onAdjustMissionProgress: (missionId, delta) => {
     missionState.adjustProgress(missionId, delta);
-    refreshExplorationDisplay();
-    updateInfo();
+    commit();
   },
   openButton: elements.manualEncounterButton,
   resultElement: elements.manualEncounterResult,
   trapModeInput: elements.manualEncounterTrapModeInput
 });
 
-missionDialogController = createMissionDialogController({
-  closeButton: elements.missionClose,
-  contentElement: elements.missionDialogContent,
-  dialogElement: elements.missionDialog,
-  getMissionContext,
-  getOffers: () => missionState.getOffers(),
-  getUnknownPaths: () => state.isUnknownPathsEnabled(),
-  getProfile: () => activeFloorRange,
-  getSelected: () => missionState.getSelected(),
-  onConfirmSelection: (selectedMissionIds) => {
-    if (activeFloorRange.id === "forest-11-20") {
-      const selected = missionState.getOffers().filter(m => selectedMissionIds.includes(m.id));
-      const prepared = prepareForestExpedition({
-        seed: currentMapSeed, profile: activeFloorRange, missions: selected,
-        startFloor: Number(elements.floorInput.value),
-        depth: Number(elements.depthInput.value), baseDc: Number(elements.baseDcInput.value)
-      });
-      missionState.confirmSelection(selectedMissionIds);
-      missionState.replaceSelected(prepared.missions);
-      forestExpedition = prepared;
-      generateMap({ reuseSeed: true });
-      return;
+function adjustMissionProgress(missionId, delta, eventKey = null) {
+  if (eventKey) missionState.recordEncounterProgress(missionId, eventKey, delta);
+  else missionState.adjustProgress(missionId, delta);
+  refreshExplorationDisplay();
+  currentScreen().rerenderDialog?.();
+  updateInfo();
+}
+
+function openMissionById(missionId, node = null) {
+  missionDialogController.openMission(missionId, node ? { kind: "node", node } : null);
+}
+
+// Opções de fim de faixa: avançar para a próxima (se existir) ou encerrar a expedição.
+function getRangeEnd() {
+  const next = getNextFloorRange(activeFloorRange.id);
+
+  return {
+    nextName: next?.card.name || null,
+    onAdvance: next ? () => advanceToNextRange() : null,
+    onFinish: () => void finishExpedition()
+  };
+}
+
+// Mesmo fluxo de uma expedição nova, sem a confirmação de substituição (a faixa anterior já terminou).
+// Antes de começar, a janela de avanço mostra a chave "Caminhos desconhecidos" (decisão do PO, 30/11/2026).
+function advanceToNextRange() {
+  const next = getNextFloorRange(activeFloorRange.id);
+
+  if (!next) return;
+  const hint = getMode(next).unknownPathsHint;
+  if (!hint) {
+    startNextRange(next);
+    return;
+  }
+  openRangeAdvanceDialog({
+    nextName: next.card.name,
+    hint,
+    unknownPaths: elements.initialUnknownPathsInput.checked,
+    onStart: (unknownPaths) => {
+      elements.initialUnknownPathsInput.checked = unknownPaths;
+      startNextRange(next);
     }
-    missionState.confirmSelection(selectedMissionIds);
-    generateMap({ reuseSeed: true });
-  },
-  onAdjustProgress: adjustMissionProgress,
-  onMarkCompleted: (missionId) => {
-    missionState.markCompleted(missionId);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  openButton: elements.missionButton
-});
-
-const extendedExplorationRenderer = createExtendedExplorationRenderer({
-  container: elements.extendedExploration,
-  getActiveMissions: () => missionState.getSelected(),
-  getSnapshot: () => extendedState.getSnapshot(),
-  getRangeEnd,
-  getMissionsForFloor: (floor) => missionState.getMissionsForFloor(floor),
-  onEncounterAdjusted: () => {
-    if (autosaveActive) void saveCurrentExpedition();
-  },
-  onOpenMission: openMissionById,
-  onAdjustMissionProgress: adjustMissionProgress,
-  onAdvanceFloor: () => {
-    extendedState.advanceFloor();
-    elements.floorInput.value = String(extendedState.getSnapshot().floor);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onConfirmFloorReset: () => {
-    extendedState.confirmFloorReset();
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onConfirmPitDescent: () => {
-    extendedState.confirmPitDescent();
-    elements.floorInput.value = String(extendedState.getSnapshot().floor);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onDismissPitDescent: () => {
-    extendedState.dismissPitDescent();
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onOutcome: (outcome, approachId, manualRolls) => {
-    extendedState.applyOutcome(outcome, approachId, manualRolls);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onResolveBossEncounter: () => {
-    extendedState.resolveBossEncounter();
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onResolveFinalEncounter: () => {
-    extendedState.resolveFinalEncounter();
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onRerollFinalEncounter: () => {
-    extendedState.rerollFinalEncounter();
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onRerollTacticalMap: (target) => {
-    extendedState.rerollTacticalMap(target);
-    refreshExplorationDisplay();
-    updateInfo();
-  }
-});
-
-const archipelagoRenderer = createArchipelagoRenderer({
-  container: elements.extendedExploration,
-  getUnknownPaths: () => state.isUnknownPathsEnabled(),
-  onEncounterAdjusted: () => { if (autosaveActive) void saveCurrentExpedition(); },
-  getMissionsForFloor: (floor) => missionState.getMissionsForFloor(floor),
-  getSnapshot: () => archipelagoState.getSnapshot(),
-  getMapSeed: () => currentMapSeed,
-  getRangeEnd,
-  onCompleteIsland: (floor) => {
-    archipelagoState.completeIsland(floor);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onExploreIsland: (floor) => {
-    archipelagoState.exploreIsland(floor, { mapSeed: currentMapSeed });
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onOpenMission: openMissionById,
-  onOpenSector: (floor, objectiveId) => {
-    if (archipelagoState.openSector(floor, objectiveId) && autosaveActive) void saveCurrentExpedition();
-  },
-  onRerollSector: (floor, objectiveId) => {
-    const updated = archipelagoState.rerollSector(floor, objectiveId);
-    if (updated && autosaveActive) void saveCurrentExpedition();
-    return updated;
-  },
-  onStartGuardian: (floor) => {
-    archipelagoState.startGuardian(floor);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onLoseGuardian: (floor) => {
-    archipelagoState.loseGuardian(floor);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onResolveObjective: (floor, objectiveId, outcome) => {
-    archipelagoState.resolveObjective(floor, objectiveId, outcome);
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onRestAtBoat: () => {
-    archipelagoState.restAtBoat({ mapSeed: currentMapSeed });
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onFinishBoatAmbush: () => {
-    archipelagoState.finishBoatAmbush();
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onRerollBoatAmbush: () => {
-    const updated = archipelagoState.rerollBoatAmbush(currentMapSeed);
-    if (updated && autosaveActive) void saveCurrentExpedition();
-    return updated;
-  }
-});
-
-let planesStylesPromise = null;
-function ensurePlanesStyles() {
-  if (!planesStylesPromise) {
-    planesStylesPromise = import("./planes/planes.css");
-  }
-  return planesStylesPromise;
+  });
 }
 
-const planesState = createPlanesState();
-const planesRenderer = createPlanesRenderer({
-  container: elements.extendedExploration,
-  getSnapshot: () => planesState.getSnapshot(),
-  actions: planesState,
-  getRangeTitleElements: () => ({
-    titleElement: elements.floorRangeTitle,
-    headerProgress: elements.planesHeaderProgress,
-    dayCounters: elements.planesDayCounters,
-    floorDayTracker: elements.planesFloorDayTracker,
-    floorDayValue: elements.planesFloorDayValue,
-    expeditionDayValue: elements.planesExpeditionDayValue
-  }),
-  getParty: () => tacticalParty,
-  onChanged: () => {
-    refreshExplorationDisplay();
-    updateInfo();
-  },
-  onEncounterAdjusted: () => {
-    if (autosaveActive) void saveCurrentExpedition();
-  },
-  onThemeChange: (theme) => {
-    applyTheme(theme || activeFloorRange.theme);
-  },
-  onFinish: () => {
-    autosaveActive = false;
-    claimAutosave = true;
-    savedExpedition = null;
-    elements.resumeSection.hidden = true;
-    void clearAutosave().catch(() => {});
-    elements.rangeDialog.showModal();
-    focusHomeTitle();
-  }
-});
-
-function isExtendedExplorationMode() {
-  return activeFloorRange.mode === "extended-exploration";
+function startNextRange(next) {
+  savedExpedition.release();
+  closeOpenDialogs();
+  startNewExpedition(next.id);
 }
 
-function isArchipelagoMode() {
-  return activeFloorRange.mode === "archipelago";
+function closeOpenDialogs() {
+  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
 }
 
-function isPlanesMode() {
-  return activeFloorRange.mode === "planes";
+async function finishExpedition({ keepRange = false } = {}) {
+  await savedExpedition.finish();
+  if (!keepRange) selectRange(FLOOR_RANGES[0].id);
+  closeOpenDialogs();
+  elements.rangeDialog.showModal();
+  focusHomeTitle();
 }
 
-function isNodeMapMode() {
-  return activeFloorRange.mode === "node-map" || activeFloorRange.mode === undefined;
+// Ao abrir a tela inicial, o foco vai para o título: leitores de tela anunciam a tela e nenhum botão
+// aparece com contorno de foco.
+function focusHomeTitle() {
+  document.getElementById("rangeDialogTitle")?.focus({ preventScroll: true });
 }
 
-function canConfigureCurrentExtendedFloor() {
-  return canConfigureExtendedExplorationFloor(activeFloorRange, extendedState.getSnapshot());
-}
-
-function syncExtendedFloorControls() {
-  const locked = isExtendedExplorationMode() && !canConfigureCurrentExtendedFloor();
-
-  if (locked) {
-    elements.floorInput.value = String(extendedState.getSnapshot().floor);
-  }
-  const forestLocked = isNodeMapMode() && forestExpedition;
-  const hasForestProgress = forestLocked && (
-    forestExpedition.floors.some(entry => entry.state?.chosenByLevel?.length)
-    || state.getLevels().flat().some(n => state.isNodeChosen(n) || state.isNodeAttempted(n) || state.isNodeExplored(n))
-  );
-  elements.floorInput.disabled = Boolean(locked || forestLocked);
-  elements.generateButton.disabled = Boolean(locked || hasForestProgress);
-  elements.depthInput.disabled = Boolean(hasForestProgress);
-  elements.baseDcInput.disabled = Boolean(hasForestProgress);
+function syncControls() {
+  const locked = currentScreen().getLockedControls?.() ?? {};
+  elements.floorInput.disabled = Boolean(locked.floor);
+  elements.generateButton.disabled = Boolean(locked.generate);
+  elements.depthInput.disabled = Boolean(locked.settings);
+  elements.baseDcInput.disabled = Boolean(locked.settings);
 }
 
 function updateTimeTracker() {
-  const elapsedMinutes = isArchipelagoMode()
-    ? archipelagoState.getElapsedMinutes()
-    : isExtendedExplorationMode()
-    ? extendedState.getElapsedMinutes()
-    : state.getElapsedMinutes();
+  const { minutes, total } = currentScreen().getTimeTracker();
+  const label = total ? TIME_TRACKER_LABELS.sinceRestFull : TIME_TRACKER_LABELS.exploration;
 
-  elements.timeTrackerValue.textContent = formatElapsedTime(elapsedMinutes);
-  const fullLabel = forestExpedition ? TIME_TRACKER_LABELS.sinceRestFull : TIME_TRACKER_LABELS.exploration;
-  elements.timeTrackerLabel.textContent = forestExpedition ? TIME_TRACKER_LABELS.sinceRestShort : fullLabel;
-  elements.timeTrackerLabel.title = fullLabel;
-  elements.totalTimeTracker.hidden = !forestExpedition;
-  if (!forestExpedition) elements.timeTracker.removeAttribute("aria-label");
-  if (forestExpedition) {
-    const { totalElapsedMinutes, totalElapsedPartial } = state.getExplorationTime();
-    const fullTotal = totalElapsedPartial ? TIME_TRACKER_LABELS.totalPartialFull : TIME_TRACKER_LABELS.totalFull;
-    elements.totalTimeTrackerLabel.textContent = totalElapsedPartial ? TIME_TRACKER_LABELS.totalPartialShort : TIME_TRACKER_LABELS.totalShort;
-    elements.totalTimeTrackerLabel.title = fullTotal;
-    elements.totalTimeTracker.title = fullTotal;
-    elements.timeTracker.setAttribute("aria-label", `${fullLabel}: ${formatElapsedTime(elapsedMinutes)}. ${fullTotal}: ${formatElapsedTime(totalElapsedMinutes)}`);
-    elements.totalTimeTrackerValue.textContent = formatElapsedTime(totalElapsedMinutes);
+  elements.timeTrackerValue.textContent = formatElapsedTime(minutes);
+  elements.timeTrackerLabel.textContent = total ? TIME_TRACKER_LABELS.sinceRestShort : label;
+  elements.timeTrackerLabel.title = label;
+  elements.totalTimeTracker.hidden = !total;
+  if (!total) {
+    elements.timeTracker.removeAttribute("aria-label");
+    return;
   }
+  const totalLabel = total.partial ? TIME_TRACKER_LABELS.totalPartialFull : TIME_TRACKER_LABELS.totalFull;
+  elements.totalTimeTrackerLabel.textContent = total.partial ? TIME_TRACKER_LABELS.totalPartialShort : TIME_TRACKER_LABELS.totalShort;
+  elements.totalTimeTrackerLabel.title = totalLabel;
+  elements.totalTimeTracker.title = totalLabel;
+  elements.totalTimeTrackerValue.textContent = formatElapsedTime(total.minutes);
+  elements.timeTracker.setAttribute("aria-label", `${label}: ${formatElapsedTime(minutes)}. ${totalLabel}: ${formatElapsedTime(total.minutes)}`);
 }
-
-const sessionStates = {
-  missions: missionState,
-  nodeMap: state,
-  extended: extendedState,
-  archipelago: archipelagoState,
-  planes: planesState
-};
 
 function getCurrentSession() {
   return buildSession({
@@ -775,127 +339,13 @@ function getCurrentSession() {
     tacticalParty,
     mapSeed: currentMapSeed,
     disabledCreatureBooks,
-    nodeMapSettings: renderedNodeMapSettings,
-    forestExpedition,
-    states: sessionStates
+    states: sessionStates,
+    ...currentScreen().getSessionContext?.()
   });
 }
 
-async function saveCurrentExpedition() {
-  const claim = claimAutosave;
-  claimAutosave = false;
-  try {
-    await saveAutosave(getCurrentSession(), { claim });
-    unreadableAutosave = null;
-    elements.autosaveError.hidden = true;
-  } catch (error) {
-    if (claim) claimAutosave = true;
-    elements.autosaveError.textContent = error instanceof AutosaveConflictError
-      ? "Outra aba assumiu esta expedição, e esta aba parou de salvar. Exporte a sessão se quiser guardar o que fez aqui, ou recarregue a página para continuar a expedição salva."
-      : "O progresso recente não foi salvo no aplicativo. Exporte a sessão para guardar uma cópia.";
-    elements.autosaveError.hidden = false;
-  }
-}
-
-function showSessionStatus(message) {
-  elements.sessionStatus.textContent = message;
-  elements.sessionStatus.hidden = false;
-}
-
-function showUnreadableAutosave() {
-  savedExpedition = null;
-  elements.resumeSection.hidden = true;
-  showSessionStatus("Não foi possível ler o salvamento automático. Você pode importar o arquivo de sessão.");
-  if (!unreadableAutosave) return;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "home-status-action";
-  button.textContent = "Baixar cópia do salvamento";
-  button.addEventListener("click", () => downloadSession(unreadableAutosave, "mega-dungeon-salvamento-ilegivel.txt"));
-  elements.sessionStatus.append(" ", button);
-}
-
-// Lê o salvamento de novo: outra aba pode ter gravado desde que esta foi aberta.
-async function refreshSavedExpedition() {
-  let stored;
-  try {
-    stored = await loadAutosave();
-  } catch {
-    unreadableAutosave = null;
-    showUnreadableAutosave();
-    return;
-  }
-  if (stored && JSON.stringify(stored) === obsoleteAutosave) stored = null;
-  savedExpedition = stored ?? null;
-  unreadableAutosave = null;
-  if (!stored) return;
-  try {
-    validateSession(stored, FLOOR_RANGES);
-  } catch {
-    unreadableAutosave = stored;
-    showUnreadableAutosave();
-  }
-}
-
-// Verdadeiro quando não há expedição salva ou o usuário aceita substituí-la.
-async function confirmReplaceExpedition() {
-  await refreshSavedExpedition();
-  if (unreadableAutosave) {
-    return window.confirm("Há um salvamento que o app não conseguiu ler, e ele será substituído. Baixe a cópia antes, se quiser guardá-lo. Continuar?");
-  }
-  if (!savedExpedition) return true;
-  const profile = FLOOR_RANGES.find(({ id }) => id === savedExpedition.profile);
-  return window.confirm(`A expedição em andamento (${profile.card.name}, Andar ${savedExpedition.floor}) será substituída. Continuar?`);
-}
-
-async function offerSavedExpedition() {
-  elements.rangeConfirm.disabled = true;
-  elements.importSessionFile.disabled = true;
-  try {
-    await refreshSavedExpedition();
-    if (!savedExpedition) return;
-    const profile = FLOOR_RANGES.find(({ id }) => id === savedExpedition.profile);
-    const { floors, card } = profile;
-    elements.resumeDetail.textContent = `${card.name} · Andares ${floors[0]}–${floors[floors.length - 1]} · parado no Andar ${savedExpedition.floor}`;
-    elements.resumeSection.hidden = false;
-    selectRange(profile.id);
-  } finally {
-    elements.rangeConfirm.disabled = false;
-    elements.importSessionFile.disabled = false;
-  }
-}
-
-async function resumeSavedExpedition() {
-  await refreshSavedExpedition();
-  if (!savedExpedition) {
-    elements.resumeSection.hidden = true;
-    if (!unreadableAutosave) showSessionStatus("A expedição salva não está mais neste navegador.");
-    return;
-  }
-  try {
-    restoreSession(savedExpedition);
-    elements.rangeDialog.close();
-  } catch (error) {
-    if (error?.code === "PLANES_OLD_SESSION") {
-      obsoleteAutosave = JSON.stringify(savedExpedition);
-      savedExpedition = null;
-      elements.resumeSection.hidden = true;
-      showSessionStatus("Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.");
-    } else {
-      showSessionStatus("Não foi possível continuar a expedição salva. Você pode importar o arquivo de sessão.");
-    }
-  }
-}
-
 function updateInfo() {
-  const modeLabel = isPlanesMode()
-    ? "Planos"
-    : isArchipelagoMode()
-    ? "Arquipélago"
-    : isExtendedExplorationMode()
-    ? "Labirinto"
-    : "Mapa";
-  elements.info.textContent = `Exportar sessão (.txt) | ${modeLabel} | Seed: ${currentMapSeed}`;
+  elements.info.textContent = `Exportar sessão (.txt) | ${currentMode().label} | Seed: ${currentMapSeed}`;
 }
 
 function showInfoMessage(message) {
@@ -905,23 +355,8 @@ function showInfoMessage(message) {
 
   elements.info.textContent = message;
   infoMessageTimeout = setTimeout(() => {
-    updateInfo(state.getLevels());
+    updateInfo();
   }, 1800);
-}
-
-function downloadSession(session, fileName) {
-  const file = new Blob([encodeSessionCode(session)], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
 }
 
 function exportCurrentSession() {
@@ -930,76 +365,20 @@ function exportCurrentSession() {
   showInfoMessage("Download do arquivo de sessão solicitado.");
 }
 
-function rememberRenderedMap() {
-  renderedNodeMapFloor = Number(elements.floorInput.value);
-  renderedNodeMapSettings = {
-    floor: renderedNodeMapFloor,
-    depth: Number(elements.depthInput.value),
-    baseDc: Number(elements.baseDcInput.value)
-  };
-}
-
-function drawGeneratedLevels(levels, startSession, { resetTime = false, clearMarks = false } = {}) {
-  elements.svg.hidden = false;
-  elements.extendedExploration.hidden = true;
-  rememberRenderedMap();
-  state.setLevels(levels, { resetTime, clearMarks });
-  mapRenderer.drawMap(levels, activeFloorRange.theme.columnColors);
-  refreshExplorationDisplay({ startSession });
-  updateInfo(levels);
-}
-
-function resolveChosenRouteEncounters(levels, sessionState = {}) {
-  const chosenNodeIds = new Set((sessionState.chosenByLevel || []).map(([, nodeId]) => nodeId));
-
-  levels.flat().forEach((node) => {
-    if (chosenNodeIds.has(node.id)) {
-      resolveNodeEncounter(node, { mapSeed: currentMapSeed, profile: activeFloorRange });
-    }
-  });
-}
-
-function materializeActiveMissions({ floor = Number(elements.floorInput.value), levels = null } = {}) {
-  if (forestExpedition && isNodeMapMode()) return;
-  const selectedMissions = missionState.getSelected();
-
-  if (!selectedMissions.length) return;
-
-  missionState.replaceSelected(materializeMissionsForCurrentContent({
-    floor,
-    levels,
-    missions: selectedMissions
-  }));
-}
-
-function getMissionWorldDraft() {
-  if (!isArchipelagoMode()) return null;
-
-  const draftState = createArchipelagoState(activeFloorRange, createRng(currentMapSeed));
-  const snapshot = draftState.getSnapshot();
-
-  return {
-    islands: snapshot.islands.map((island) => ({
-      baseChallenge: island.baseChallenge,
-      difficulty: island.difficulty,
-      floor: island.floor,
-      name: island.name,
-      objectives: island.objectives,
-      themeId: island.themeId,
-      themeName: island.themeName
-    }))
-  };
+function materializeMissions({ floor, levels = null }) {
+  const missions = missionState.getSelected();
+  if (!missions.length) return;
+  missionState.replaceSelected(materializeMissionsForCurrentContent({ floor, levels, missions }));
 }
 
 function openMissionSelectionForNewExploration() {
   const context = createMissionGenerationContext({
     currentSeed: currentMapSeed,
     profile: activeFloorRange,
-    worldDraft: getMissionWorldDraft()
+    worldDraft: currentScreen().getMissionWorldDraft?.() ?? null
   });
-  const offers = generateMissionOffers(context);
 
-  missionState.startBoard(activeFloorRange.id, offers);
+  missionState.startBoard(activeFloorRange.id, generateMissionOffers(context));
   missionDialogController.openSelection();
 }
 
@@ -1020,92 +399,36 @@ function restoreSession(session) {
   currentMapSeed = session.mapSeed;
   missionState.importSessionState(session.missions);
 
-  if (isNodeMapMode()) {
-    elements.depthInput.value = session.depth;
-    elements.baseDcInput.value = session.baseDc;
-  } else {
-    renderedNodeMapFloor = null;
-  }
-  if (isExtendedExplorationMode()) syncRecommendationsWithFloor();
-  if (isNodeMapMode() || isArchipelagoMode()) setUnknownPathsMode(Boolean(session.unknownPaths));
-
+  const mode = currentMode();
+  const screen = currentScreen();
+  screen.beforeRestore?.(session);
+  if (mode.unknownPathsHint) setUnknownPathsMode(Boolean(session.unknownPaths));
   const restored = restoreModeState(session, { profile: activeFloorRange, tacticalParty, states: sessionStates });
+  if (screen.afterRestore) screen.afterRestore(session, restored);
+  else if (mode.hasMissions) materializeMissions({ floor: session.floor });
 
-  if (restored.levels) {
-    const { levels } = restored;
-    if (restored.forestExpedition) {
-      forestExpedition = restored.forestExpedition;
-    } else {
-      resolveChosenRouteEncounters(levels, session.state);
-      materializeActiveMissions({ floor: session.floor, levels });
-    }
-    mapRenderer.drawMap(levels, activeFloorRange.theme.columnColors);
-    rememberRenderedMap();
-  } else if (!isPlanesMode()) {
-    materializeActiveMissions({ floor: session.floor });
-  }
-
-  refreshExplorationDisplay({ startSession: true });
-  updateInfo();
+  commit({ startSession: true });
 }
 
-async function importSessionFile() {
-  const [file] = elements.sessionFile.files;
-  if (!file) return;
-
-  // A leitura começa já: o arquivo pode mudar ou sumir enquanto a confirmação está aberta.
-  const reading = file.text();
-  reading.catch(() => {});
-  elements.sessionFile.value = "";
-  if (!await confirmReplaceExpedition()) return;
-  elements.importSessionFile.disabled = true;
-  elements.sessionStatus.hidden = true;
-  try {
-    const code = await reading;
-    if (!elements.rangeDialog.open) return;
-    restoreSession(decodeSessionCode(code));
-    elements.rangeDialog.close();
-  } catch (error) {
-    if (elements.rangeDialog.open && error?.code === "PLANES_OLD_SESSION") {
-      showSessionStatus("Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.");
-    } else if (elements.rangeDialog.open) {
-      showSessionStatus("Não foi possível importar o arquivo. Selecione um .txt com o código MD1 completo.");
-    }
-  } finally {
-    elements.importSessionFile.disabled = false;
-  }
+function showStage() {
+  const { stageClass } = currentMode();
+  elements.svg.hidden = Boolean(stageClass);
+  elements.extendedExploration.hidden = !stageClass;
+  if (stageClass) elements.extendedExploration.className = stageClass;
 }
 
 function refreshExplorationDisplay({ startSession = false } = {}) {
-  syncExtendedFloorControls();
-
-  if (isPlanesMode()) {
-    elements.svg.hidden = true;
-    elements.extendedExploration.hidden = false;
-    elements.extendedExploration.className = "planes-exploration";
-    void ensurePlanesStyles().then(() => {
-      if (isPlanesMode()) planesRenderer.render();
-    });
-  } else if (isArchipelagoMode()) {
-    elements.svg.hidden = true;
-    elements.extendedExploration.hidden = false;
-    elements.extendedExploration.className = "extended-exploration";
-    archipelagoRenderer.render();
-  } else if (isExtendedExplorationMode()) {
-    elements.svg.hidden = true;
-    elements.extendedExploration.hidden = false;
-    elements.extendedExploration.className = "extended-exploration";
-    extendedExplorationRenderer.render();
-  } else {
-    elements.svg.hidden = false;
-    elements.extendedExploration.hidden = true;
-    mapRenderer.updateDisplay(state.getLevels(), state);
-  }
-
-  syncNodeFloorAdvanceControl();
+  syncControls();
+  showStage();
+  currentScreen().render();
   updateTimeTracker();
-  if (startSession) autosaveActive = true;
-  if (autosaveActive) void saveCurrentExpedition();
+  if (startSession) savedExpedition.start();
+  savedExpedition.save();
+}
+
+function commit(options) {
+  refreshExplorationDisplay(options);
+  updateInfo();
 }
 
 let selectedRangeId = FLOOR_RANGES[0].id;
@@ -1114,14 +437,21 @@ function getSelectedRangeId() {
   return selectedRangeId;
 }
 
+function createRangeIcon(card) {
+  const icon = document.createElement("span");
+  icon.className = "range-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.style.setProperty("--range-icon-mask", `url("${card.icon}")`);
+  icon.style.setProperty("--range-icon-color", card.iconColor);
+  return icon;
+}
+
 function renderRangeCards() {
   elements.rangeCards.innerHTML = "";
 
   FLOOR_RANGES.forEach((floorRange) => {
     const { card } = floorRange;
     const button = document.createElement("button");
-    const isPlanes = floorRange.mode === "planes";
-    const icon = isPlanes ? createPlaneSymbolsRow() : document.createElement("span");
     const name = document.createElement("b");
     const floors = document.createElement("span");
     const tagline = document.createElement("span");
@@ -1132,18 +462,7 @@ function renderRangeCards() {
     button.dataset.range = floorRange.id;
     button.style.setProperty("--c", floorRange.theme.action);
     button.setAttribute("aria-pressed", "false");
-    if (isPlanes) {
-      button.classList.add("range-card--planes");
-      PLANE_DOORS.forEach(({ id, color }) => {
-        button.style.setProperty(`--plane-${id}`, color);
-        elements.rangeDialog.style.setProperty(`--plane-${id}`, color);
-      });
-    } else {
-      icon.className = "range-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.style.setProperty("--range-icon-mask", `url("${card.icon}")`);
-      icon.style.setProperty("--range-icon-color", card.iconColor);
-    }
+    const icon = CARD_DECORATORS[getMode(floorRange).id]?.({ button, dialog: elements.rangeDialog }) ?? createRangeIcon(card);
     name.textContent = card.name;
     floors.className = "range-floors";
     floors.textContent = `Andares ${floorRange.floors[0]}–${floorRange.floors[floorRange.floors.length - 1]}`;
@@ -1165,7 +484,7 @@ function selectRange(rangeId) {
     button.setAttribute("aria-pressed", String(button.dataset.range === profile.id));
   });
   elements.rangeDialog.style.setProperty("--range-action", profile.theme.action);
-  elements.rangeDialog.classList.toggle("is-planes-selected", profile.mode === "planes");
+  elements.rangeDialog.dataset.mode = getMode(profile).id;
   elements.rangeConfirm.textContent = `Iniciar ${profile.card.name.toLowerCase()} ›`;
   syncInitialUnknownPathsVisibility();
 }
@@ -1182,14 +501,13 @@ function populateFloorSelect(floorRange) {
   });
 }
 
-function syncRecommendationsWithFloor() {
+function syncRecommendations() {
   const floor = Number(elements.floorInput.value);
   elements.depthInput.value = activeFloorRange.recommendations.encountersByFloor[floor];
   elements.baseDcInput.value = activeFloorRange.recommendations.baseDcByFloor[floor];
 }
 
 function applyFloorRange(floorRangeId) {
-  forestExpedition = null;
   activeFloorRange = { ...getFloorRange(floorRangeId) };
   elements.encounterBooks.hidden = !activeFloorRange.creatureRules?.ecology;
   if (!elements.encounterBooks.hidden) activeFloorRange.disabledCreatureBooks = disabledCreatureBooks;
@@ -1197,28 +515,18 @@ function applyFloorRange(floorRangeId) {
   elements.floorRangeTitle.textContent = activeFloorRange.label;
   populateFloorSelect(activeFloorRange);
   applyTheme(activeFloorRange.theme);
-  mapRenderer.setHiddenNodeIcon(activeFloorRange.hiddenNodeIcon);
-  syncRecommendationsWithFloor();
-  document.body.classList.toggle("extended-exploration-mode", isExtendedExplorationMode());
-  document.body.classList.toggle("archipelago-mode", isArchipelagoMode());
-  document.body.classList.toggle("planes-mode", isPlanesMode());
-  if (isPlanesMode()) {
-    void ensurePlanesStyles();
-  } else {
-    elements.planesHeaderProgress.hidden = true;
-    elements.planesDayCounters.hidden = true;
-    elements.extendedExploration.className = "extended-exploration";
+  syncRecommendations();
+
+  const mode = currentMode();
+  for (const { id, bodyClass } of Object.values(MODES)) {
+    if (bodyClass) document.body.classList.toggle(bodyClass, id === mode.id);
+    if (id !== mode.id) screens[id].leave?.();
   }
-  elements.legendToggle.hidden = isExtendedExplorationMode() || isArchipelagoMode() || isPlanesMode();
-  if (isExtendedExplorationMode() || isArchipelagoMode() || isPlanesMode()) {
-    setLegendOpen(false);
-  }
-  elements.generateButton.textContent = isArchipelagoMode()
-    ? "Gerar arquipélago"
-    : isExtendedExplorationMode()
-    ? "Iniciar andar"
-    : "Gerar mapa";
-  syncExtendedFloorControls();
+  currentScreen().enter?.();
+  elements.legendToggle.hidden = !mode.hasLegend;
+  if (!mode.hasLegend) setLegendOpen(false);
+  elements.generateButton.textContent = mode.generateLabel;
+  syncControls();
   manualEncounterDialogController.syncProfileOptions();
 }
 
@@ -1244,7 +552,7 @@ function bindEncounterBookOptions() {
       disabledCreatureBooks = [...options].map(option => option.value);
       activeFloorRange.disabledCreatureBooks = disabledCreatureBooks;
       syncEncounterBookOptions();
-      if (autosaveActive) void saveCurrentExpedition();
+      savedExpedition.save();
     });
   }
 }
@@ -1269,7 +577,7 @@ function setLegendOpen(isOpen) {
 }
 
 function setUnknownPathsMode(isEnabled) {
-  state.setUnknownPathsEnabled(isEnabled);
+  nodeMapState.setUnknownPathsEnabled(isEnabled);
   elements.unknownPathsInput.checked = isEnabled;
   elements.initialUnknownPathsInput.checked = isEnabled;
   document.body.classList.toggle("unknown-paths", isEnabled);
@@ -1277,187 +585,36 @@ function setUnknownPathsMode(isEnabled) {
 
 function generateMap({ reuseSeed = false, startSession = true } = {}) {
   tacticalEncounterSession.reset();
-  if (isPlanesMode()) {
-    if (!reuseSeed) currentMapSeed = createRandomSeed();
-    renderedNodeMapFloor = null;
-    planesState.initialize({
-      seed: currentMapSeed,
-      party: tacticalParty
-    });
-    refreshExplorationDisplay({ startSession });
-    updateInfo();
-    return;
-  }
-
-  if (isArchipelagoMode()) {
-    if (!reuseSeed) currentMapSeed = createRandomSeed();
-    renderedNodeMapFloor = null;
-    archipelagoState.initialize(activeFloorRange, createRng(currentMapSeed));
-    materializeActiveMissions({ floor: archipelagoState.getSnapshot().activeExploration?.floor || activeFloorRange.floors[0] });
-    refreshExplorationDisplay({ startSession });
-    updateInfo();
-    return;
-  }
-
-  if (isExtendedExplorationMode()) {
-    if (!canConfigureCurrentExtendedFloor()) {
-      syncExtendedFloorControls();
-      return;
-    }
-    if (!reuseSeed) currentMapSeed = createRandomSeed();
-    renderedNodeMapFloor = null;
-    extendedState.initialize(
-      activeFloorRange,
-      Number(elements.floorInput.value),
-      createRng(currentMapSeed)
-    );
-    materializeActiveMissions({ floor: Number(elements.floorInput.value) });
-    refreshExplorationDisplay({ startSession });
-    updateInfo();
-    return;
-  }
-
-  if (activeFloorRange.id === "forest-11-20") {
-    if (!reuseSeed) {
-      if (elements.generateButton.disabled) return;
-      const nextSeed = createRandomSeed();
-      const selected = missionState.getSelected().map(m => ({
-        ...m, integration: { ...m.integration, bindings: [] }
-      }));
-      const prepared = prepareForestExpedition({
-        seed: nextSeed, profile: activeFloorRange, missions: selected,
-        startFloor: Number(elements.floorInput.value),
-        depth: Math.max(3, Math.min(20, Number(elements.depthInput.value))),
-        baseDc: Math.max(5, Math.min(40, Number(elements.baseDcInput.value)))
-      });
-      forestExpedition = prepared;
-      currentMapSeed = nextSeed;
-      missionState.replaceSelected(prepared.missions);
-    }
-    if (forestExpedition) {
-      const entry = forestExpedition.floors.find(f => f.floor === Number(elements.floorInput.value));
-      if (!entry) throw new Error("Andar não encontrado nesta expedição.");
-      elements.depthInput.value = entry.depth;
-      elements.baseDcInput.value = entry.baseDc;
-      drawGeneratedLevels(entry.levels, startSession, { resetTime: entry.floor === forestExpedition.startFloor });
-      return;
-    }
-  }
-
-  let depth = Number(elements.depthInput.value);
-  let baseDC = Number(elements.baseDcInput.value);
-
-  if (depth < 3) depth = 3;
-  if (depth > 20) depth = 20;
-
-  if (baseDC < 5) baseDC = 5;
-  if (baseDC > 40) baseDC = 40;
-
-  elements.depthInput.value = depth;
-  elements.baseDcInput.value = baseDC;
-  if (!reuseSeed) currentMapSeed = createRandomSeed();
-
-  const levels = generateMapData(
-    depth,
-    baseDC,
-    activeFloorRange,
-    Number(elements.floorInput.value),
-    createRng(currentMapSeed)
-  );
-
-  materializeActiveMissions({ floor: Number(elements.floorInput.value), levels });
-  // Marcas das cenas de travessia só valem dentro da expedição da floresta.
-  drawGeneratedLevels(levels, startSession, { clearMarks: true });
+  currentScreen().generate({ reuseSeed, startSession });
 }
 
-function setupInstallButton() {
-  let deferredPrompt = null;
-
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    deferredPrompt = event;
-    elements.installButton.hidden = false;
+// Fecha a janela ao tocar fora dela.
+function closeOnBackdrop(dialog) {
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
   });
-
-  elements.installButton.addEventListener("click", async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === "accepted") {
-      elements.installButton.hidden = true;
-    }
-    deferredPrompt = null;
-  });
-
-  window.addEventListener("appinstalled", () => {
-    elements.installButton.hidden = true;
-    deferredPrompt = null;
-  });
-}
-
-function registerServiceWorker() {
-  if (!("serviceWorker" in navigator)) return;
-
-  window.addEventListener("load", () => {
-    if (import.meta.env.PROD) {
-      navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js");
-      return;
-    }
-
-    Promise.all([
-      navigator.serviceWorker.getRegistrations().then((registrations) =>
-        Promise.all(registrations.map((registration) => registration.unregister()))
-      ),
-      caches.keys().then((cacheNames) =>
-        Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)))
-      )
-    ]).then(() => {
-      if (navigator.serviceWorker.controller && sessionStorage.getItem("dev-sw-cleared") !== "1") {
-        sessionStorage.setItem("dev-sw-cleared", "1");
-        window.location.reload();
-      }
-    });
-  });
-}
-
-function showLoadError(id, message) {
-  document.getElementById(id)?.remove();
-  const notice = document.createElement("p");
-  notice.id = id;
-  notice.setAttribute("role", "alert");
-  notice.textContent = message;
-  notice.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1000;margin:0;padding:10px 14px;max-width:90vw;border-radius:8px;background:var(--surface-alt,#222);color:var(--text,#fff);border:1px solid currentColor;";
-  document.body.append(notice);
-  setTimeout(() => notice.remove(), 6000);
 }
 
 function bindEvents() {
   bindEncounterBookOptions();
 
   elements.floorInput.addEventListener("change", () => {
-    if (isExtendedExplorationMode() && !canConfigureCurrentExtendedFloor()) {
-      syncExtendedFloorControls();
+    if (currentScreen().getLockedControls?.().floor) {
+      syncControls();
       return;
     }
-    syncRecommendationsWithFloor();
-    syncNodeFloorAdvanceControl();
+    syncRecommendations();
+    currentScreen().onFloorSelected?.();
   });
 
   elements.generateButton.addEventListener("click", () => {
     try {
       generateMap();
     } catch (error) {
-      const current = forestExpedition?.floors.find(entry => entry.floor === renderedNodeMapFloor);
-      if (current) {
-        elements.floorInput.value = String(current.floor);
-        elements.depthInput.value = current.depth;
-        elements.baseDcInput.value = current.baseDc;
-      }
+      currentScreen().onGenerateFailed?.();
       showInfoMessage(error.message);
     }
   });
-
-  elements.advanceNodeFloorButton.addEventListener("click", advanceNodeMapFloor);
 
   elements.info.addEventListener("click", () => {
     try {
@@ -1474,15 +631,11 @@ function bindEvents() {
   partyPicker = createPartyPicker({
     container: elements.partyPicker,
     onChange(nextParty) {
-      if (isPlanesMode()) {
-        if (!planesState.setParty(nextParty)) return false;
-        setTacticalParty(nextParty);
-        refreshExplorationDisplay();
-        updateInfo();
-      } else {
-        setTacticalParty(nextParty);
-      }
-      if (autosaveActive) void saveCurrentExpedition();
+      const { acceptsParty } = currentScreen();
+      if (acceptsParty && !acceptsParty(nextParty)) return false;
+      setTacticalParty(nextParty);
+      if (acceptsParty) commit();
+      else savedExpedition.save();
       return true;
     }
   });
@@ -1492,48 +645,8 @@ function bindEvents() {
     setSettingsOpen(elements.settingsPanel.hidden);
   });
 
-  elements.nodeDialog.addEventListener("click", (event) => {
-    if (event.target === elements.nodeDialog) {
-      elements.nodeDialog.close();
-    }
-  });
-
-  elements.manualEncounterDialog.addEventListener("click", (event) => {
-    if (event.target === elements.manualEncounterDialog) {
-      elements.manualEncounterDialog.close();
-    }
-  });
-
-  elements.treasureDialog.addEventListener("click", (event) => {
-    if (event.target === elements.treasureDialog) {
-      elements.treasureDialog.close();
-    }
-  });
-
-  const showTreasureLoadError = () =>
-    showLoadError("treasureLoadError", "Não foi possível carregar os tesouros. Verifique a conexão e tente de novo.");
-  const showCityLoadError = () =>
-    showLoadError("cityLoadError", "Não foi possível carregar o guia da cidade. Verifique a conexão e tente de novo.");
-  const showDowntimeLoadError = () =>
-    showLoadError("downtimeLoadError", "Não foi possível carregar o tempo entre aventuras. Verifique a conexão e tente de novo.");
-  const showHousesLoadError = () =>
-    showLoadError("housesLoadError", "Não foi possível carregar as casas em Práxis. Verifique a conexão e tente de novo.");
-  const showImportMapLoadError = () =>
-    showLoadError("importMapLoadError", "Não foi possível carregar a importação do mapa. Verifique a conexão e tente de novo.");
-
-  elements.treasureButton.addEventListener("click", async () => {
-    try {
-      const { openTreasureDialog } = await import("./treasure/treasureDialog.js");
-      openTreasureDialog(elements.treasureDialog);
-    } catch (error) {
-      console.error("Falha ao carregar o módulo de tesouros", error);
-      showTreasureLoadError();
-    }
-  });
-
-  elements.nodeDialog.addEventListener("close", () => {
-    nodeDialogController.clearCurrent();
-  });
+  closeOnBackdrop(elements.manualEncounterDialog);
+  closeOnBackdrop(elements.treasureDialog);
 
   elements.legendToggle.addEventListener("click", () => {
     setLegendOpen(elements.legendPanel.hidden);
@@ -1546,7 +659,7 @@ function bindEvents() {
   elements.unknownPathsInput.addEventListener("change", () => {
     setUnknownPathsMode(elements.unknownPathsInput.checked);
     refreshExplorationDisplay();
-    nodeDialogController.rerenderCurrent();
+    currentScreen().rerenderDialog?.();
   });
 
   elements.initialUnknownPathsInput.addEventListener("change", () => {
@@ -1557,85 +670,10 @@ function bindEvents() {
   elements.aboutClose.addEventListener("click", () => elements.aboutDialog.close());
   elements.aboutDialog.addEventListener("close", () => elements.aboutButton.focus());
   elements.importSessionFile.addEventListener("click", () => elements.sessionFile.click());
-  elements.sessionFile.addEventListener("change", importSessionFile);
+  elements.sessionFile.addEventListener("change", () => void savedExpedition.importFile());
 
-  // Cada botão informa o próprio diálogo; só ele recebe a paleta da tela inicial.
-  const openQuickTool = (button, dialog, open) => {
-    return open().finally(() => {
-      if (!dialog?.open) return;
-      // Aberta da tela inicial, a ferramenta usa a paleta bronze dela e não o tema da faixa ativa.
-      dialog.classList.add("is-home-tool");
-      dialog.addEventListener("close", () => {
-        dialog.classList.remove("is-home-tool");
-        button.focus();
-      }, { once: true });
-    });
-  };
-
-  elements.quickTreasure.addEventListener("click", () => {
-    void openQuickTool(elements.quickTreasure, elements.treasureDialog, async () => {
-      try {
-        const { openTreasureDialog } = await import("./treasure/treasureDialog.js");
-        openTreasureDialog(elements.treasureDialog);
-      } catch (error) {
-        console.error("Falha ao carregar o módulo de tesouros", error);
-        showTreasureLoadError();
-      }
-    });
-  });
-
-  elements.quickCity.addEventListener("click", () => {
-    void openQuickTool(elements.quickCity, elements.praxisDialog, async () => {
-      try {
-        const { openPraxisDialog } = await import("./praxis/praxisDialog.js");
-        openPraxisDialog(elements.praxisDialog);
-      } catch (error) {
-        console.error("Falha ao carregar o guia da cidade de Práxis", error);
-        showCityLoadError();
-      }
-    });
-  });
-
-  elements.quickDowntime.addEventListener("click", () => {
-    void openQuickTool(elements.quickDowntime, elements.downtimeDialog, async () => {
-      try {
-        const { openDowntimeDialog } = await import("./downtime/downtimeDialog.js");
-        openDowntimeDialog(elements.downtimeDialog);
-      } catch (error) {
-        console.error("Falha ao carregar o tempo entre aventuras", error);
-        showDowntimeLoadError();
-      }
-    });
-  });
-
-  elements.quickHouses.addEventListener("click", () => {
-    void openQuickTool(elements.quickHouses, elements.housesDialog, async () => {
-      try {
-        const { openHousesDialog } = await import("./houses/housesDialog.js");
-        await openHousesDialog(elements.housesDialog);
-      } catch (error) {
-        console.error("Falha ao carregar as casas em Práxis", error);
-        showHousesLoadError();
-      }
-    });
-  });
-
-  elements.quickImportMap.addEventListener("click", () => {
-    void openQuickTool(elements.quickImportMap, null, async () => {
-      try {
-        const { openImportDialog } = await import("./tacticalShareDialog.js");
-        openImportDialog({ trigger: elements.quickImportMap });
-      } catch (error) {
-        console.error("Falha ao carregar a importação do mapa", error);
-        showImportMapLoadError();
-      }
-    });
-  });
-
-  elements.quickEncounter.addEventListener("click", () => {
-    void openQuickTool(elements.quickEncounter, elements.manualEncounterDialog, async () => {
-      manualEncounterDialogController.openStandalone(getFloorRange(getSelectedRangeId()));
-    });
+  bindQuickTools(elements, {
+    openManualEncounter: () => manualEncounterDialogController.openStandalone(getFloorRange(getSelectedRangeId()))
   });
 
   elements.rangeDialog.addEventListener("cancel", (event) => event.preventDefault());
@@ -1645,13 +683,13 @@ function bindEvents() {
     if (event.key === "Escape") event.preventDefault();
   });
 
-  elements.resumeExpedition.addEventListener("click", () => void resumeSavedExpedition());
+  elements.resumeExpedition.addEventListener("click", () => void savedExpedition.resume());
 
   elements.rangeConfirm.addEventListener("click", async (event) => {
     event.preventDefault();
     elements.rangeConfirm.disabled = true;
     try {
-      if (await confirmReplaceExpedition()) startNewExpedition(getSelectedRangeId());
+      if (await savedExpedition.confirmReplace()) startNewExpedition(getSelectedRangeId());
     } finally {
       elements.rangeConfirm.disabled = false;
     }
@@ -1672,42 +710,27 @@ function bindEvents() {
 
 function startNewExpedition(rangeId) {
   applyFloorRange(rangeId);
-  if (isPlanesMode()) {
-    setTacticalParty(TABLE_IDS);
-    currentMapSeed = createRandomSeed();
-    if (elements.rangeDialog.open) elements.rangeDialog.close();
+  currentScreen().prepareNew?.();
+  setSeed(createRandomSeed());
+  if (elements.rangeDialog.open) elements.rangeDialog.close();
+  if (!currentMode().hasMissions) {
     missionState.reset();
-    generateMap({ reuseSeed: true, startSession: true });
+    generateMap({ reuseSeed: true });
     return;
   }
-  // Descarta fase "completed" de uma expedição anterior; senão o andar fica travado e o mapa não gera.
-  if (activeFloorRange.mode === "extended-exploration") {
-    extendedState.initialize(activeFloorRange, activeFloorRange.floors[0], createRng(createRandomSeed()));
-    syncExtendedFloorControls();
-    elements.floorInput.value = String(activeFloorRange.floors[0]);
-  }
   setUnknownPathsMode(elements.initialUnknownPathsInput.checked);
-  currentMapSeed = createRandomSeed();
-  if (elements.rangeDialog.open) elements.rangeDialog.close();
   openMissionSelectionForNewExploration();
 }
 
 function syncInitialUnknownPathsVisibility() {
-  const selectedProfile = getFloorRange(getSelectedRangeId());
-  elements.initialUnknownPathsField.hidden =
-    selectedProfile.mode === "extended-exploration" || selectedProfile.mode === "planes";
-  document.getElementById("initialUnknownPathsHint").textContent = getUnknownPathsHint(selectedProfile);
-}
-
-function getUnknownPathsHint(profile) {
-  return profile.mode === "archipelago"
-    ? "O tema e os objetivos de cada ilha se revelam ao iniciar a exploração."
-    : "A rota de cada andar se revela conforme o grupo avança.";
+  const hint = getMode(getFloorRange(getSelectedRangeId())).unknownPathsHint;
+  elements.initialUnknownPathsField.hidden = !hint;
+  if (hint) document.getElementById("initialUnknownPathsHint").textContent = hint;
 }
 
 function boot() {
   bindEvents();
-  setupInstallButton();
+  setupInstallButton(elements.installButton);
   registerServiceWorker();
   renderRangeCards();
   selectRange(getSelectedRangeId());
@@ -1718,7 +741,7 @@ function boot() {
     elements.rangeDialog.showModal();
     focusHomeTitle();
     // Também com um link de mapa: o aparelho pode ser o do mestre e ter uma expedição salva.
-    void offerSavedExpedition();
+    void savedExpedition.offer();
     if (readPlayerCode(window.location.hash)) await openPlayerMapFromHash();
     // Um segundo link de mapa aberto na mesma aba só muda o hash: abre sem recarregar.
     window.addEventListener("hashchange", () => {
@@ -1738,14 +761,6 @@ async function openPlayerMapFromHash() {
     console.error("Falha ao abrir o mapa dos jogadores", error);
     showLoadError("playerMapLoadError", playerMapErrorMessage(error));
   }
-}
-
-function prefetchTreasureModule() {
-  const prefetch = () => import("./treasure/treasureDialog.js").catch((error) => {
-    console.warn("Pré-carga do módulo de tesouros falhou", error);
-  });
-  if ("requestIdleCallback" in window) window.requestIdleCallback(prefetch);
-  else setTimeout(prefetch, 2000);
 }
 
 boot();

@@ -1,4 +1,14 @@
-import { CHARACTER_IDS } from "./planes/planesContent.js";
+/** Personagens da mesa. Os nomes e desenhos estão em meeples.js. */
+export const CHARACTER_IDS = [
+  "azul",
+  "cinza",
+  "amarelo",
+  "preto",
+  "verde",
+  "vermelho",
+  "roxo",
+  "branco"
+];
 
 export const TABLE_IDS = CHARACTER_IDS.slice(0, 6);
 

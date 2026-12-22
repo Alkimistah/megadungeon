@@ -1,4 +1,4 @@
-import { MEEPLE_BODY_PATH } from "./planes/meeples.js";
+import { MEEPLE_BODY_PATH } from "./meeples.js";
 
 // Um boneco por tipo de criatura, em viewBox "-20 -20 552 552".
 export const TYPE_PATHS = {

@@ -4,9 +4,9 @@ import { getEncounterForSave } from "../encounterCreatureHealth.js";
 import { pickEncounterGroupComposition } from "../encounterGroupComposition.js";
 import { resolveNodeEncounter } from "../encounterResolver.js";
 import { createRng, pick, randomInt, shuffle } from "../random.js";
-import { readParty } from "../party.js";
+import { CHARACTER_IDS, readParty } from "../party.js";
 import { getPlane, getPlayablePlane } from "./planesRegistry.js";
-import { CHARACTER_IDS, FIRST_PLANES_FLOOR, getPlanesTier, PLANES_PROFILE_ID, PRESSURE_LEVELS } from "./planesContent.js";
+import { FIRST_PLANES_FLOOR, getPlanesTier, PLANES_PROFILE_ID, PRESSURE_LEVELS } from "./planesContent.js";
 
 const STATE_VERSION = 2;
 const FLOOR_EVENT_COUNTS = [4, 4, 5, 6, 1];

@@ -1,5 +1,4 @@
 import { createArchipelagoFinalBoss } from "./archipelagoFinalBoss.js";
-import { asIslandTreasureEvent, rollIslandSectorTreasure } from "./archipelagoSectorTreasure.js";
 import { getIslandCreatureRules } from "./archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "./archipelagoTacticalMap.js";
 import { canRerollNodeCreatures, rerollNodeCreatures } from "./encounterRerolls.js";
@@ -12,8 +11,19 @@ import {
 import { FINAL_ISLAND_FLOOR } from "./floorProfiles/archipelago21to30.js";
 import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { applyLiburnaLayout, createBoatAmbush, rerollBoatAmbush } from "./archipelagoBoatAmbush.js";
+import { rollSectorTreasure } from "./treasure/sectorTreasure.js";
 
 const INITIAL_LOG = "Arquipélago gerado. As ilhas iniciais estão acessíveis.";
+
+function asIslandTreasureEvent(objective, challenge) {
+  return {
+    ...objective,
+    type: "tesouro",
+    title: "Tesouro escondido",
+    description: "Uma marca antiga aponta para um esconderijo. O grupo pode recuperar o tesouro e seguir para o próximo setor.",
+    challenge
+  };
+}
 
 function getDifficulty(profile, floor) {
   return profile.archipelago.islandDifficultyByFloor[floor] || "initial";
@@ -310,7 +320,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       const awardsTreasure = sector.type === "tesouro" || island.treasureSectorId === objectiveId;
       if (outcome === "success" && awardsTreasure && !island.earnedRewards?.[objectiveId]) {
         const seed = `${activeExploration.mapSeed}:tesouro-de-setor:${objectiveId}`;
-        const reward = rollIslandSectorTreasure(island.baseChallenge, seed);
+        const reward = rollSectorTreasure(island.baseChallenge, seed);
         island.treasureRewards ??= {};
         island.treasureRewards[objectiveId] = reward;
       }

@@ -1,14 +1,3 @@
-export const CHARACTER_IDS = [
-  "azul",
-  "cinza",
-  "amarelo",
-  "preto",
-  "verde",
-  "vermelho",
-  "roxo",
-  "branco"
-];
-
 export const PLANE_DOORS = [
   {
     id: "fogo",

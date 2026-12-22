@@ -1,4 +1,4 @@
-import { CHARACTER_IDS } from "./planes/planesContent.js";
+import { CHARACTER_IDS } from "./party.js";
 import { isEnemyArt } from "./tacticalEnemyArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_HIDDEN_FEATURES, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";

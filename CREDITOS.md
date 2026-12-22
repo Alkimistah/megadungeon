@@ -111,5 +111,5 @@ A atribuição segue os conjuntos de ícones como são distribuídos pelo Iconif
 
 ### Meeples (Game Icons)
 
-- Corpo do meeple (`meeple` de [game-icons.net](https://game-icons.net)), adaptado em `src/planes/meeples.js`
+- Corpo do meeple (`meeple` de [game-icons.net](https://game-icons.net)), adaptado em `src/meeples.js`
 - Licença: [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)

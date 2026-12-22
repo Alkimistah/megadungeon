@@ -1,6 +1,6 @@
 import { getCreatureById } from "./creatureCatalog/index.js";
 import { readParty } from "./party.js";
-import { MEEPLE_SPECS } from "./planes/meeples.js";
+import { MEEPLE_SPECS } from "./meeples.js";
 import { getEnemyArt } from "./tacticalEnemyArt.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";

@@ -4326,7 +4326,7 @@ details.mission-run-guidance p {
   font-weight: 700;
 }
 
-#rangeDialog.is-planes-selected .range-start {
+#rangeDialog[data-mode="planes"] .range-start {
   border-color: #ffffff40;
   background: linear-gradient(90deg in oklab,
     color-mix(in srgb, var(--plane-fogo) 52%, #0b0908),

@@ -1,5 +1,5 @@
 import { TABLE_IDS } from "./party.js";
-import { MEEPLE_SPECS, createMeepleSvg } from "./planes/meeples.js";
+import { MEEPLE_SPECS, createMeepleSvg } from "./meeples.js";
 
 function legendText(count) {
   return `Quem está na mesa: ${count} ${count === 1 ? "jogador" : "jogadores"}`;

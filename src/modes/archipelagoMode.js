@@ -1,0 +1,55 @@
+import { createRng } from "../random.js";
+import { fail, isCount, isRecord, isRecordList, isTextList, optional, requireRecord } from "../sessionChecks.js";
+
+/** Arquipélago (21 a 30): ilhas com setores, guardião e fragmentos. */
+export const archipelagoMode = {
+  id: "archipelago",
+  stateKey: "archipelago",
+  label: "Arquipélago",
+  bodyClass: "archipelago-mode",
+  stageClass: "extended-exploration",
+  generateLabel: "Gerar arquipélago",
+  hasMissions: true,
+  hasLegend: false,
+  unknownPathsHint: "O tema e os objetivos de cada ilha se revelam ao iniciar a exploração.",
+
+  saveSession({ disabledCreatureBooks, mapSeed, missions, profile, state, unknownPaths }) {
+    return {
+      floor: state.getSnapshot().activeExploration?.floor || profile.floors[0],
+      mapSeed,
+      unknownPaths,
+      disabledCreatureBooks,
+      missions,
+      archipelagoState: state.exportSessionState()
+    };
+  },
+
+  restoreSession(session, { profile, state }) {
+    state.initialize(profile, createRng(session.mapSeed), session.archipelagoState);
+    return {};
+  },
+
+  validateSession({ archipelagoState: state }, { floors }) {
+    if (!state) return;
+    const isFloor = (floor) => floors.includes(Number(floor));
+    const isFloorList = (value) => Array.isArray(value) && value.every(isFloor);
+
+    requireRecord(state, "archipelagoState");
+    optional(state, ["visitedFloors", "completedFloors"], isFloorList, "archipelagoState");
+    optional(state, ["elapsedMinutes", "nightsAtBoat"], isCount, "archipelagoState");
+    optional(state, ["log"], isTextList, "archipelagoState");
+    optional(state, ["boatAmbush"], isRecord, "archipelagoState");
+    optional(state, ["activeExploration"], (value) => isRecord(value) && isFloor(value.floor), "archipelagoState");
+    if (state.islands === undefined || state.islands === null) return;
+
+    requireRecord(state.islands, "archipelagoState.islands");
+    if (Object.keys(state.islands).length !== floors.length) fail("archipelagoState.islands");
+    for (const floor of floors) {
+      const island = state.islands[floor];
+      if (!isRecord(island) || island.floor !== floor || typeof island.themeId !== "string"
+        || typeof island.name !== "string" || !isRecordList(island.objectives) || !island.objectives.length) {
+        fail(`archipelagoState.islands.${floor}`);
+      }
+    }
+  }
+};

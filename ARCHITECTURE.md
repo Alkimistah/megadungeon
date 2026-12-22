@@ -13,17 +13,21 @@
 | Fenômenos, desafios, elenco ou chefe de um plano (31–50) | [Planos](docs/arquitetura/planos.md) | `src/planes/firePlane.js`, `src/planes/waterPlane.js` ou `src/planes/earthPlane.js` |
 | Poder do chefe do andar 50 por pressão | [Planos](docs/arquitetura/planos.md) | `src/planes/fireBoss.js`, `src/planes/waterBoss.js` ou `src/planes/earthBoss.js`; comum em `src/planes/planeBoss.js`; testes em `scripts/planesState.test.mjs`, `scripts/planesGolden.test.mjs` e `scripts/qaPlanes.mjs` |
 | Abrir um plano novo | [Planos](docs/arquitetura/planos.md), "Contrato de um plano" | `src/planes/planesContent.js`, `src/planes/planesRegistry.js` e um arquivo de dados, chefe, mapas e fichas do plano |
-| Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | `src/sessionSnapshot.js`, o estado do modo e `src/sessionValidation.js`; testes em `npm run test:session` |
+| Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | O arquivo do modo em `src/modes/` (`saveSession`, `restoreSession`, `validateSession`) e o estado do modo; testes em `npm run test:session` |
 | Ficha de criatura, etiqueta de ecologia ou livro | [Criaturas](docs/arquitetura/criaturas.md) | `src/creatureCatalog/` |
 | Armadilha | [Criaturas](docs/arquitetura/criaturas.md) | `src/traps.js` e `trapRules` no perfil |
 | ND, clima ou terreno | [ND e ambiente](docs/arquitetura/nd-e-ambiente.md) | `src/challenge.js`, `src/environment.js` e os pesos no perfil |
 | Missões | [Missões](docs/arquitetura/missoes.md) | `src/missions/` |
 | Grade tática, peças, áreas ou mapa dos jogadores | [Grade tática](docs/arquitetura/grade-tatica.md) | `src/tacticalMapRenderer.js` e os módulos `tactical` |
 | Tesouros e cristais | [Tesouros](docs/arquitetura/tesouros.md) | `src/treasure/`, `src/economy/crystalValues.js` |
-| Tela inicial, modais, rodapé ou fim de faixa | [Tela inicial](docs/arquitetura/tela-inicial.md) | `index.html`, `src/main.js`, `src/styles.css` |
+| Tela inicial, modais, rodapé ou fim de faixa | [Tela inicial](docs/arquitetura/tela-inicial.md) | `index.html`, `src/main.js`, `src/savedExpedition.js`, `src/quickTools.js`, `src/styles.css` |
 | Tempo entre aventuras | [Tempo entre aventuras](docs/arquitetura/tempo-entre-aventuras.md) | `src/downtime/` |
 | Casas | [Casas](docs/arquitetura/casas.md) | `src/houses/` |
-| Nova faixa de andares ou tema de cores | [Perfis e temas](docs/arquitetura/perfis-e-temas.md) | Novo arquivo em `src/floorProfiles/`, exportado em `src/floorProfiles/index.js` |
+| Abrir uma faixa nova de andares | [Modos](docs/arquitetura/modos.md), "Abrir uma faixa nova" | Perfil em `src/floorProfiles/`, modo e tela em `src/modes/`, estado e telas em arquivos próprios da faixa |
+| Tema de cores de uma faixa | [Perfis e temas](docs/arquitetura/perfis-e-temas.md) | `theme` no perfil em `src/floorProfiles/` |
+| O que acontece ao gerar, trocar de faixa, salvar ou restaurar | [Modos](docs/arquitetura/modos.md) | `src/modes/`; a parte comum fica em `src/main.js` e `src/savedExpedition.js` |
+| Tela do encontro (fichas, PV, rerrolagem) | [Criaturas](docs/arquitetura/criaturas.md) e [Floresta](docs/arquitetura/floresta.md) | `src/encounterCombatPage.js`, `src/creatureSheet.js`, `src/encounterRerolls.js` |
+| Composição dos grupos de criaturas | [Criaturas](docs/arquitetura/criaturas.md) | `src/encounterGroups.js`; Floresta em `src/forestEncounters.js` |
 | Novo tipo de sala | [Floresta](docs/arquitetura/floresta.md) | `src/tables.js`, `src/generator.js` e ícone em `public/assets/icons/` |
 | Cache e uso offline | [PWA](docs/arquitetura/pwa.md) | `public/sw.js`, `build/swPrecache.js` |
 | Framework, refatorações e limites | [Decisões técnicas](docs/arquitetura/decisoes-tecnicas.md) | — |
@@ -36,39 +40,40 @@ JavaScript puro com ES Modules, Vite 6, CSS com variáveis, mapas em SVG gerado 
 
 ## Fluxo
 
-`src/main.js` liga a tela, os serviços comuns (missões, salvamento, mapa tático) e o modo da faixa escolhida:
+`src/main.js` liga a tela inicial, os serviços comuns (missões, salvamento, mapa tático) e o modo da faixa escolhida. Cada modo tem em `src/modes/` um arquivo de regras de salvamento e rótulos e outro que liga o estado à tela ([contrato](docs/arquitetura/modos.md)):
 
-| Andares | `mode` do perfil | Estado | Tela |
-|---|---|---|---|
-| 1–10 | `extended-exploration` | `src/extendedExplorationState.js` | `src/extendedExplorationRenderer.js` |
-| 11–20 | sem `mode` (mapa em nodos) | `src/generator.js`, `src/appState.js`, `src/forestExpedition.js` | `src/mapRenderer.js`, `src/nodeDialog.js` |
-| 21–30 | `archipelago` | `src/archipelagoState.js` | `src/archipelagoRenderer.js` |
-| 31–50 (oculta, `?planos=1`) | `planes` | `src/planes/planesState.js` | `src/planes/planesRenderer.js` |
+| Andares | `mode` do perfil | Modo | Estado | Tela |
+|---|---|---|---|---|
+| 1–10 | `extended-exploration` | `dungeonMode.js`, `dungeonScreen.js` | `src/extendedExplorationState.js` | `src/extendedExplorationRenderer.js` |
+| 11–20 | sem `mode` (mapa em nodos) | `nodeMapMode.js`, `nodeMapScreen.js` | `src/generator.js`, `src/appState.js`, `src/forestExpedition.js` | `src/mapRenderer.js`, `src/nodeDialog.js` |
+| 21–30 | `archipelago` | `archipelagoMode.js`, `archipelagoScreen.js` | `src/archipelagoState.js` | `src/archipelagoRenderer.js` |
+| 31–50 (oculta, `?planos=1`) | `planes` | `planesMode.js`, `planesScreen.js` | `src/planes/planesState.js` | `src/planes/planesRenderer.js` |
 
-Regras e estado ficam em módulos sem DOM; as telas recebem o estado e desenham.
+Regras e estado ficam em módulos sem DOM; as telas recebem o estado e desenham. Uma faixa não importa módulos de outra: o que duas usam vai para um módulo comum.
 
 ## Mapa de módulos
 
-Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs` confere. O `*` vale por parte do nome, e a pasta vale por tudo dentro dela.
+Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs` confere. O `*` vale por parte do nome, e a pasta vale por tudo dentro dela. A coluna **Usa** lista as áreas que os módulos importam: antes de mudar a interface de uma área, procure quem a usa. O mesmo teste confere a coluna, os ciclos e a separação entre as faixas.
 
-| Área | Módulos |
-|---|---|
-| Entrada e tela inicial | `src/main.js`, `src/floorRanges.js`, `src/rangeAdvanceDialog.js`, `src/rangeEndActions.js`, `src/previewAccess.js`, `src/timeTrackerLabels.js`, `src/styles.css`, `src/party.js`, `src/partyPicker.js` |
-| Perfis | `src/floorProfiles/` |
-| Salvamento | `src/sessionAutosave.js`, `src/sessionCode.js`, `src/sessionSnapshot.js`, `src/sessionValidation.js` |
-| Utilitários | `src/random.js`, `src/format.js`, `src/dom.js`, `src/assetUrl.js`, `src/escapeHtml.js` |
-| Masmorra | `src/extendedExploration*.js`, `src/extendedTacticalMap.js`, `src/dungeonTacticalLayouts.js` |
-| Floresta | `src/generator.js`, `src/appState.js`, `src/mapRenderer.js`, `src/tables.js`, `src/forest*.js`, `src/chimeraCombat*.js` |
-| Janela do nodo | `src/nodeDialog.js`, `src/nodeProgressPresentation.js`, `src/nodeTacticalMap.js` |
-| Tela do encontro (todos os modos) | `src/encounterCombatPage.js`, `src/creatureSheet.js`, `src/encounterMissionPanel.js`, `src/encounterTabs.js`, `src/encounterCreatureHealth*.js` |
-| Arquipélago | `src/archipelago*.js` |
-| Planos | `src/planes/` |
-| Encontros e ND | `src/encounterResolver.js`, `src/encounterGroups.js`, `src/encounterRerolls.js`, `src/creatureEliteVariant.js`, `src/encounterEcology.js`, `src/encounterGroupComposition.js`, `src/legacyEncounterPreferences.js`, `src/challenge.js`, `src/environment.js`, `src/threatCreationRules.js` |
-| Criaturas e armadilhas | `src/creatureCatalog/`, `src/creatures.js`, `src/creatureDefenses.js`, `src/creatureReinforcement.js`, `src/damageTypes.js`, `src/generalCreatureAbilities.js`, `src/equipment/`, `src/traps.js` |
-| Encontro avulso | `src/manualEncounterDialog.js`, `src/manualEncounterCatalog.js`, `src/creatureCombobox*.js` |
-| Grade tática | `src/tactical*.js`, `src/tactical*.css`, `src/vendor/` |
-| Missões | `src/missions/` |
-| Ferramentas rápidas | `src/treasure/`, `src/economy/`, `src/downtime/`, `src/houses/`, `src/praxis/` |
+| Área | Módulos | Usa |
+|---|---|---|
+| Entrada e tela inicial | `src/main.js`, `src/floorRanges.js`, `src/quickTools.js`, `src/loadError.js`, `src/pwa.js`, `src/rangeAdvanceDialog.js`, `src/timeTrackerLabels.js`, `src/partyPicker.js`, `src/styles.css` | Perfis, Modos de exploração, Salvamento, Base comum, Criaturas e armadilhas, Encontro avulso, Grade tática, Missões, Ferramentas rápidas |
+| Perfis | `src/floorProfiles/`, `src/previewAccess.js` | Base comum, Encontros e ND |
+| Modos de exploração | `src/modes/` | Entrada e tela inicial, Perfis, Salvamento, Base comum, Masmorra, Floresta, Janela do nodo, Arquipélago, Planos, Encontros e ND, Criaturas e armadilhas |
+| Salvamento | `src/savedExpedition.js`, `src/sessionChecks.js`, `src/sessionAutosave.js`, `src/sessionCode.js`, `src/sessionSnapshot.js`, `src/sessionValidation.js` | Entrada e tela inicial, Perfis, Modos de exploração, Base comum |
+| Base comum | `src/random.js`, `src/format.js`, `src/dom.js`, `src/assetUrl.js`, `src/escapeHtml.js`, `src/party.js`, `src/meeples.js`, `src/rangeEndActions.js` | — |
+| Masmorra | `src/extendedExploration*.js`, `src/extendedTacticalMap.js`, `src/dungeonTacticalLayouts.js` | Base comum, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática |
+| Floresta | `src/generator.js`, `src/appState.js`, `src/mapRenderer.js`, `src/tables.js`, `src/forest*.js`, `src/chimeraCombat*.js`, `src/nodeMapLimits.js` | Perfis, Base comum, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Missões |
+| Janela do nodo | `src/nodeDialog.js`, `src/nodeProgressPresentation.js`, `src/nodeTacticalMap.js` | Perfis, Base comum, Floresta, Tela do encontro, Encontros e ND, Grade tática |
+| Tela do encontro | `src/encounterCombatPage.js`, `src/creatureSheet.js`, `src/encounterMissionPanel.js`, `src/encounterTabs.js`, `src/encounterCreatureHealth*.js` | Floresta, Encontros e ND, Criaturas e armadilhas, Grade tática, Missões |
+| Arquipélago | `src/archipelago*.js` | Perfis, Base comum, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
+| Planos | `src/planes/` | Base comum, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
+| Encontros e ND | `src/encounterResolver.js`, `src/encounterGroups.js`, `src/encounterRerolls.js`, `src/creatureEliteVariant.js`, `src/encounterEcology.js`, `src/encounterGroupComposition.js`, `src/legacyEncounterPreferences.js`, `src/challenge.js`, `src/environment.js`, `src/threatCreationRules.js` | Perfis, Base comum, Floresta, Janela do nodo, Tela do encontro, Criaturas e armadilhas |
+| Criaturas e armadilhas | `src/creatureCatalog/`, `src/creatures.js`, `src/creatureDefenses.js`, `src/creatureReinforcement.js`, `src/damageTypes.js`, `src/generalCreatureAbilities.js`, `src/equipment/`, `src/traps.js` | Base comum, Encontros e ND |
+| Encontro avulso | `src/manualEncounterDialog.js`, `src/manualEncounterCatalog.js`, `src/creatureCombobox*.js` | Base comum, Tela do encontro, Encontros e ND, Criaturas e armadilhas |
+| Grade tática | `src/tactical*.js`, `src/tactical*.css`, `src/vendor/` | Base comum, Criaturas e armadilhas |
+| Missões | `src/missions/` | Perfis, Base comum, Tela do encontro, Arquipélago, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
+| Ferramentas rápidas | `src/treasure/`, `src/economy/`, `src/downtime/`, `src/houses/`, `src/praxis/` | Base comum |
 
 ## Outros documentos
 

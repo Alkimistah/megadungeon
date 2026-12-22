@@ -11,7 +11,7 @@ import { withCreatureAdded, withCreatureHealthChange } from "../src/encounterCre
 import { createNodeTacticalMap } from "../src/nodeTacticalMap.js";
 import { createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
 import { createFireTacticalMap } from "../src/planes/fireMaps.js";
-import { rollIslandSectorTreasure } from "../src/archipelagoSectorTreasure.js";
+import { rollSectorTreasure } from "../src/treasure/sectorTreasure.js";
 
 function getEvent(state, id) {
   return state.getSnapshot().events.find((event) => event.id === id);
@@ -1254,9 +1254,9 @@ test("tesouro: mesma seed, mesmo conteúdo", () => {
     startWith(state, id);
     assert.equal(state.resolveCombat(id, true), true);
     const { seed, challenge } = getEvent(state, id).treasure;
-    const result = rollIslandSectorTreasure(challenge, seed);
+    const result = rollSectorTreasure(challenge, seed);
     assert.ok(result.gains.length > 0, seed);
-    assert.deepEqual(result, rollIslandSectorTreasure(challenge, seed));
+    assert.deepEqual(result, rollSectorTreasure(challenge, seed));
   }
 });
 

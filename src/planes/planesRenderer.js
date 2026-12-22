@@ -1,6 +1,6 @@
 import { assetUrl } from "../assetUrl.js";
 import { getCreatureById } from "../creatureCatalog/index.js";
-import { rollIslandSectorTreasure } from "../archipelagoSectorTreasure.js";
+import { rollSectorTreasure } from "../treasure/sectorTreasure.js";
 import { createEncounterCombatPage } from "../encounterCombatPage.js";
 import { createNodeTacticalMap } from "../nodeTacticalMap.js";
 import { createFireTacticalMap } from "./fireMaps.js";
@@ -9,7 +9,7 @@ import { createEarthTacticalMap } from "./earthMaps.js";
 import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
 import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { getPlane } from "./planesRegistry.js";
-import { createMeeple, MEEPLE_SPECS } from "./meeples.js";
+import { createMeeple, MEEPLE_SPECS } from "../meeples.js";
 import { getPlanesTier, LAST_PLANES_FLOOR, PLANE_DOORS, PLANES_TIERS, PRESSURE_LEVELS } from "./planesContent.js";
 
 const MAP_BUILDERS = { fogo: createFireTacticalMap, agua: createWaterTacticalMap, terra: createEarthTacticalMap };
@@ -111,7 +111,7 @@ function buildTreasureSummary({ challenge, seed }) {
     summary.replaceChildren(message);
     try {
       const { renderSummary } = await import("../treasure/treasureDialog.js");
-      renderSummary(summary, rollIslandSectorTreasure(challenge, seed).gains);
+      renderSummary(summary, rollSectorTreasure(challenge, seed).gains);
     } catch {
       message.textContent = "Não foi possível abrir o tesouro. Tente de novo.";
       const retry = document.createElement("button");
