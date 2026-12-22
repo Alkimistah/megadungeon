@@ -1277,11 +1277,6 @@ svg {
   background: var(--tactical-objective, #3fa7b8);
 }
 
-.tactical-cell.has-objective {
-  position: relative;
-  box-shadow: inset 0 0 0 2px var(--tactical-objective, #3fa7b8);
-}
-
 .tactical-objective-marker {
   position: absolute;
   top: 0;

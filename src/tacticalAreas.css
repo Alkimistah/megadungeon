@@ -193,6 +193,12 @@
   .tactical-environment-panel > .tactical-add-piece.has-area-card {
     margin-top: 0;
   }
+
+  /* Cartão mais compacto: Fixar e Cancelar cabem no painel sem rolar nem encolher o mapa. */
+  .tactical-area-card {
+    gap: 6px;
+    padding: 7px 10px;
+  }
 }
 
 .tactical-piece.is-in-area .tactical-piece-disc.is-art {

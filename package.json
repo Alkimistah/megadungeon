@@ -61,6 +61,9 @@
     "qa:downtime": "node scripts/qaDowntime.mjs",
     "qa:treasure": "node scripts/qaTreasure.mjs",
     "qa:treasure-offline": "node scripts/qaTreasureOffline.mjs",
+    "qa:missions": "node scripts/qaMissionFlows.mjs",
+    "qa:tactical-scene": "node scripts/qaTacticalScene.mjs",
+    "qa:tactical-scene-flows": "node scripts/qaTacticalSceneFlows.mjs",
     "qa:planes": "node scripts/qaPlanes.mjs",
     "qa:session": "node scripts/qaSessionSafety.mjs",
     "preview": "vite preview --host 0.0.0.0"

@@ -19,6 +19,9 @@ async function startRange(page) {
   await page.locator("#missionDialog").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Continuar sem missões" }).click();
   await page.locator("#missionDialog").waitFor({ state: "hidden" });
+  // O último clique deixa o ponteiro sobre o rodapé, e o realce do botão contaria como fundo.
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => !document.querySelector(".floating-tools :hover") && !document.getAnimations().length);
 }
 
 function assert(condition, message) {

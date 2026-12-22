@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { chromium } from "@playwright/test";
+
 import { createRng } from "../src/random.js";
 import { generateMapData } from "../src/generator.js";
 import { generateMissionOffers, createMissionGenerationContext } from "../src/missions/missionGenerator.js";
@@ -17,6 +19,7 @@ const CDP_ORIGIN = `http://127.0.0.1:${CDP_PORT}`;
 // Unica pergunta do navegador esperada nos fluxos: a confirmacao de substituir a expedicao salva (main.js).
 const EXPECTED_NATIVE_DIALOGS = [/^A expedição em andamento \(.+, Andar \d+\) será substituída\. Continuar\?$/];
 const nativeDialogMessages = [];
+const sessionDir = await mkdtemp(join(tmpdir(), "md-session-"));
 
 class CdpClient {
   constructor(webSocketUrl) {
@@ -235,16 +238,12 @@ async function chooseRouteNode(client, nodeIndex) {
 
 // Importa o codigo pelo campo de arquivo, como o usuario faz com o .txt exportado.
 async function importSessionCode(client, sessionCode) {
-  const dir = await mkdtemp(join(tmpdir(), "md-session-"));
-  const file = join(dir, "sessao.txt");
+  // O app lê o arquivo depois da escolha: ele só pode ser apagado no fim do roteiro.
+  const file = join(sessionDir, "sessao.txt");
   await writeFile(file, sessionCode);
-  try {
-    const { root } = await client.send("DOM.getDocument", { depth: 0 });
-    const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#sessionFile" });
-    await client.send("DOM.setFileInputFiles", { nodeId, files: [file] });
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  const { root } = await client.send("DOM.getDocument", { depth: 0 });
+  const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#sessionFile" });
+  await client.send("DOM.setFileInputFiles", { nodeId, files: [file] });
 }
 
 async function setValue(client, selector, value) {
@@ -592,12 +591,23 @@ async function runMobileSelectionSmoke(results) {
 
 const results = [];
 
-await runZeroMissionFlow(results);
-await runSelectedMissionFlow(results, 1);
-await runSelectedMissionFlow(results, 3);
-await runNodeMissionAndAdvanceFlow(results);
-await runSaveLoadFlow(results);
-await runMobileSelectionSmoke(results);
+// Sem QA_CDP_PORT, o roteiro abre o próprio Chrome; com ela, usa um que já esteja aberto.
+const browser = process.env.QA_CDP_PORT ? null : await chromium.launch({
+  executablePath: process.env.QA_CHROME || "/usr/bin/google-chrome",
+  args: ["--no-sandbox", `--remote-debugging-port=${CDP_PORT}`]
+});
+
+try {
+  await runZeroMissionFlow(results);
+  await runSelectedMissionFlow(results, 1);
+  await runSelectedMissionFlow(results, 3);
+  await runNodeMissionAndAdvanceFlow(results);
+  await runSaveLoadFlow(results);
+  await runMobileSelectionSmoke(results);
+} finally {
+  await browser?.close();
+  await rm(sessionDir, { recursive: true, force: true });
+}
 
 const unexpectedDialogs = nativeDialogMessages.filter((text) => !EXPECTED_NATIVE_DIALOGS.some((pattern) => pattern.test(text)));
 if (unexpectedDialogs.length) throw new Error(`Perguntas do navegador inesperadas: ${JSON.stringify(unexpectedDialogs)}`);
