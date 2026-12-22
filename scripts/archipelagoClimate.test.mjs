@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDailyClimate, getIslandClimate, withMapClimate } from "../src/archipelagoClimate.js";
+import { createDailyClimate, getClimateRule, getIslandClimate, withMapClimate } from "../src/archipelagoClimate.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { withIslandTacticalLayout } from "../src/archipelagoTacticalMap.js";
 import { archipelago21to30Profile as profile } from "../src/floorProfiles/archipelago21to30.js";
@@ -13,6 +13,8 @@ const newState = (seed = "clima") => createArchipelagoState(profile, createRng(s
 const save = state => JSON.parse(JSON.stringify(state.exportSessionState()));
 const climates = state => state.getSnapshot().islands.map(({ climate }) => climate.name);
 const noAmbush = { rng: () => 0.99, mapSeed: "clima" };
+
+const themes = Object.values(profile.archipelago.themePools).flat().map(({ id }) => id);
 
 function climatesOf(themeId, days = 1500) {
   const count = {};
@@ -31,20 +33,33 @@ test("cada ilha tem um clima com regra e narração, igual para a mesma seed", (
   assert.ok(new Set(["a", "b", "c", "d"].map(seed => climates(newState(seed)).join())).size > 1);
 });
 
-test("todo clima dos pesos tem regra e narração, e cada tema respeita os seus", () => {
-  const names = new Set([rules.base, ...Object.values(rules.byTheme)].flatMap(Object.keys));
-  for (const name of names) {
-    const climate = getIslandClimate({ byFloor: { 21: name }, knownFloors: [] }, 21);
-    assert.ok(climate.effect && climate.narrative, name);
+test("toda ilha tem 45% de clima normal e uma lista própria, com regra e narração", () => {
+  assert.equal(rules.normalChance, 45);
+  assert.deepEqual(Object.keys(rules.byTheme).sort(), [...themes].sort());
+  for (const [themeId, { normal, climates }] of Object.entries(rules.byTheme)) {
+    assert.ok(normal, themeId);
+    assert.equal(climates.reduce((sum, { chance }) => sum + chance, rules.normalChance), 100, themeId);
+    assert.equal(new Set(climates.map(({ name }) => name)).size, climates.length, themeId);
+    for (const { name, rule, narrative } of climates) {
+      assert.ok(getClimateRule(rule)?.effect && narrative, `${themeId}: ${name}`);
+      const shown = getIslandClimate(rules, { byFloor: { 21: name }, knownFloors: [] }, { floor: 21, themeId });
+      assert.equal(shown.effect.startsWith(`Regra de ${rule}: `), name !== rule, `${themeId}: ${name}`);
+    }
   }
-  const themes = new Set(Object.values(profile.archipelago.themePools).flat().map(({ id }) => id));
-  for (const id of Object.keys(rules.byTheme)) assert.ok(themes.has(id), id);
+  const drawn = climatesOf("sacred");
+  assert.ok(drawn["Clima normal"] > 580 && drawn["Clima normal"] < 770, `normal em ${drawn["Clima normal"]} de 1500 dias`);
+  assert.deepEqual(Object.keys(drawn).sort(), ["Clima normal", ...rules.byTheme.sacred.climates.map(({ name }) => name)].sort());
+});
 
-  const common = climatesOf("sacred");
-  assert.ok(common["Clima normal"] > 550 && common["Clima normal"] < 800, `normal em ${common["Clima normal"]} de 1500 dias`);
-  assert.ok(!common.Calor && !common.Neve && !common.Frio);
-  assert.ok(!climatesOf("iceberg").Chuva && climatesOf("iceberg").Neve);
-  assert.ok(climatesOf("volcanic").Calor && !climatesOf("volcanic").Neve);
+test("nenhum clima contraria o conceito da ilha", () => {
+  const climatesWith = (...wanted) => Object.entries(rules.byTheme)
+    .filter(([, { climates }]) => climates.some(({ rule }) => wanted.includes(rule))).map(([id]) => id).sort();
+  // Frio de verdade só onde há gelo ou bruma fria; a "Neve" do vulcão é de cinzas.
+  assert.deepEqual(climatesWith("Frio"), ["elemental", "iceberg", "mist"]);
+  assert.deepEqual(climatesWith("Neve"), ["elemental", "iceberg", "volcanic"]);
+  assert.equal(rules.byTheme.volcanic.climates.find(({ rule }) => rule === "Neve").name, "Chuva de cinzas");
+  for (const cold of ["iceberg", "mist"]) assert.ok(!climatesWith("Calor").includes(cold), cold);
+  assert.deepEqual(climatesWith("Calor extremo", "Frio extremo", "Tornado"), []);
 });
 
 test("o clima vale o dia inteiro, muda no descanso e volta igual do salvamento", () => {
@@ -93,7 +108,7 @@ test("o clima não muda o encontro, o ND nem as peças do mapa", () => {
   const island = state.getSnapshot().islands.find(({ floor, objectives }) =>
     floor < 25 && objectives.some(({ type }) => type === "combate"));
   const { id } = island.objectives.find(({ type }) => type === "combate");
-  const scenes = ["Clima normal", "Tempestade"].map(name => {
+  const scenes = ["Clima normal", rules.byTheme[island.themeId].climates[0].name].map(name => {
     const session = save(state);
     session.dailyClimate.byFloor[island.floor] = name;
     const other = newState();
@@ -137,6 +152,30 @@ test("a sessão recusa clima estragado e troca só o clima que não conhece", ()
   const state = newState();
   state.initialize(profile, createRng("clima"), session);
   assert.deepEqual(climates(state), climates(newState()));
+});
+
+test("falhar ou desistir dos setores antes do guardião não encerra nada", () => {
+  const state = newState();
+  const floor = 21;
+  const island = () => state.getSnapshot().islands[0];
+  assert.ok(state.exploreIsland(floor, { mapSeed: "clima" }));
+  for (const { id } of island().objectives) {
+    assert.ok(state.resolveObjective(floor, id, "failure"));
+    assert.equal(state.getSnapshot().partyDead, false);
+  }
+  assert.ok(state.restAtBoat(noAmbush));
+
+  const restored = newState();
+  restored.initialize(profile, createRng("clima"), save(state));
+  assert.equal(restored.getSnapshot().partyDead, false);
+  assert.ok(restored.exploreIsland(22, { mapSeed: "clima" }));
+  assert.ok(restored.restAtBoat(noAmbush));
+
+  assert.ok(state.exploreIsland(floor, { mapSeed: "clima", rng: () => 0.99 }));
+  assert.equal(island().guardian.effects.length, 0);
+  assert.ok(state.startGuardian(floor));
+  assert.ok(state.completeIsland(floor));
+  assert.equal(state.getSnapshot().fragments, 1);
 });
 
 test("perder para o guardião mata o grupo e encerra a expedição na faixa", () => {

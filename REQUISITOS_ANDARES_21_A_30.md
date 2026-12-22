@@ -42,17 +42,34 @@ Regras do Arquipélago como estão no app. A faixa está completa desde 29/11/20
 
 Cada ilha tem um clima por dia. Ele vale para os setores, o Centro e as missões daquela visita. No descanso, todas as ilhas sorteiam outro.
 
-| Clima | Chance em 100 |
-|---|---|
-| Clima normal | 45 |
-| Vento forte | 17 |
-| Chuva | 17 |
-| Neblina | 11 |
-| Vendaval | 5 |
-| Tempestade | 4 |
-| Furacão | 1 |
+Toda ilha tem 45% de chance de clima normal. Os outros climas combinam com o conceito dela. Quando o nome é próprio da ilha, a regra usada aparece entre parênteses, e o número é a chance em 100.
 
-- Alguns temas mudam esses pesos. O Iceberg troca a chuva por frio e neve. Tropical, Vulcânica, Sal e Ossos, Elemental e Dinossauros podem ter calor, e a Elemental também frio. A Névoa tem mais neblina, e a de Tempestade tem mais vendaval, tempestade e furacão. Os valores estão em `dailyClimate`, no perfil da faixa.
+| Ilha | Climas além do normal |
+|---|---|
+| Ilha Tropical | Chuva de verão (Chuva) 22, Calor abafado (Calor) 12, Vento de monção (Vento forte) 10, Névoa da mata (Neblina) 6, Tempestade tropical (Tempestade) 5 |
+| Ilha Manguezal | Garoa morna (Chuva) 20, Névoa do lodo (Neblina) 20, Calor úmido (Calor) 10, Tempestade tropical (Tempestade) 5 |
+| Atol Circular | Vento do mar aberto (Vento forte) 20, Pancada de chuva (Chuva) 15, Sol a pino (Calor) 10, Ventania (Vendaval) 6, Tempestade no mar (Tempestade) 4 |
+| Costa do Coral | Vento marinho (Vento forte) 20, Pancada de chuva (Chuva) 17, Maresia densa (Neblina) 10, Sol a pino (Calor) 4, Tempestade no mar (Tempestade) 4 |
+| Ilha dos Náufragos | Vento contra a costa (Vento forte) 18, Chuva fria (Chuva) 15, Neblina costeira (Neblina) 12, Ventania (Vendaval) 6, Tempestade no mar (Tempestade) 4 |
+| Ilha de Algas Gigantes | Neblina salgada (Neblina) 18, Chuva miúda (Chuva) 17, Vento marinho (Vento forte) 14, Ventania (Vendaval) 4, Tempestade no mar (Tempestade) 2 |
+| Ilha de Névoa | Bruma cerrada (Neblina) 45, Bruma gelada (Frio) 10 |
+| Ilha-Cemitério de Navios | Neblina entre os cascos (Neblina) 20, Vento nos mastros (Vento forte) 15, Chuva salgada (Chuva) 14, Ventania (Vendaval) 4, Tempestade no mar (Tempestade) 2 |
+| Ilha Vulcânica | Bafo da caldeira (Calor) 18, Chuva de cinzas (Neve) 15, Fumaça da cratera (Neblina) 12, Tempestade de cinzas (Tempestade) 6, Chuva de pedra-pomes (Granizo) 4 |
+| Navio Abandonado | Vento contrário (Vento forte) 22, Neblina sem lua (Neblina) 18, Chuva da última viagem (Chuva) 10, Temporal da travessia (Tempestade) 5 |
+| Ilha das Ruínas Ciclópicas | Chuva nas pedras (Chuva) 17, Vento entre as pedras (Vento forte) 17, Maresia densa (Neblina) 14, Ventania (Vendaval) 5, Tempestade no mar (Tempestade) 2 |
+| Ilha-Labirinto de Cavernas Marinhas | Sopro das cavernas (Vento forte) 22, Névoa de maresia (Neblina) 20, Chuva infiltrada (Chuva) 13 |
+| Ilha Tomada por Piratas | Vento do mar (Vento forte) 17, Pancada de chuva (Chuva) 17, Neblina do ancoradouro (Neblina) 11, Ventania (Vendaval) 6, Tempestade no mar (Tempestade) 4 |
+| Ilha Sagrada | Chuva mansa (Chuva) 20, Névoa dos espíritos (Neblina) 18, Vento dos pilares (Vento forte) 17 |
+| Ilha de Maré Impossível | Chuva que sobe (Chuva) 18, Vento em círculos (Vento forte) 17, Vapor das inversões (Neblina) 11, Ventania às avessas (Vendaval) 6, Tromba-d'água (Furacão) 3 |
+| Ilha de Cristal | Vento cantante (Vento forte) 17, Névoa prismática (Neblina) 15, Luz escaldante (Calor) 15, Chuva de farpas (Granizo) 8 |
+| Iceberg | Frio polar (Frio) 18, Nevasca (Neve) 14, Vento glacial (Vento forte) 10, Ventania de gelo (Vendaval) 5, Névoa gelada (Neblina) 4, Granizo 4 |
+| Ilha Flutuante | Vento de altitude (Vento forte) 23, Rajadas do vazio (Vendaval) 15, Nuvem baixa (Neblina) 12, Chuva de altitude (Chuva) 5 |
+| Ilha de Tempestades Eternas | Tempestade de raios (Tempestade) 22, Chuva grossa (Chuva) 15, Vendaval 14, Furacão 4 |
+| Ilha Viva | Respiração da ilha (Vento forte) 20, Hálito úmido (Neblina) 18, Febre da ilha (Calor) 10, Suor da couraça (Chuva) 7 |
+| Ilha de Sal e Ossos | Vento de sal (Vento forte) 20, Sol no sal (Calor) 15, Nuvem de sal (Neblina) 12, Tempestade de sal (Vendaval) 8 |
+| Ilha Elemental | Vento do planalto (Vento forte) 13, Onda de brasas (Calor) 12, Sopro da geleira (Frio) 12, Nevasca errante (Neve) 8, Vapor do encontro (Neblina) 6, Choque dos elementos (Tempestade) 4 |
+| Ilha dos Dinossauros | Chuva torrencial (Chuva) 18, Calor da selva (Calor) 14, Névoa do vale (Neblina) 12, Vento no vale (Vento forte) 6, Tempestade tropical (Tempestade) 5 |
+
 - Antes de desembarcar, o grupo pode avaliar o clima com Percepção ou Sobrevivência, na CD base da ilha. Com **Caminhos desconhecidos**, o clima fica oculto até o desembarque ou até o mestre tocar em **Revelar clima**.
 - O clima aparece na janela da ilha, nas fichas dos setores e do Centro e nos mapas táticos. O mestre aplica o efeito e decide se ele alcança lugares fechados ou submersos.
 - O clima não muda o ND, o elenco nem a recompensa.
@@ -87,6 +104,7 @@ Antes de registrar dano ou ajustar o combate, o mestre pode rerrolar as criatura
 - O mestre registra sucesso ou falha, e os dois contam para abrir o Centro. O sucesso concede uma vez a indicação de XP e tesouro e aplica a penalidade ou remove o bônus ligado ao setor.
 - O Centro abre com todos os resultados. O app sorteia uma das composições da ilha e a mantém na expedição. O mestre confere as fichas já ajustadas antes de confirmar o combate.
 - A vitória conclui a ilha e concede o fragmento. Na derrota, o grupo morre e a expedição na faixa acaba, em qualquer ilha. Não há nova tentativa. O app pede confirmação antes de registrar e depois só oferece encerrar.
+- Só a derrota na luta contra o guardião encerra a faixa. Falhar ou desistir de um setor, deixar um tesouro para trás ou voltar ao barco antes do guardião não encerra nada: a falha conta como resultado do setor, o guardião fica sem aquele enfraquecimento, e a exploração segue.
 - O progresso dos setores persiste depois do descanso. No retorno, cada setor resolvido soma 10% de chance de que um setor sorteado reabra com outro objetivo. O Centro fica bloqueado até o novo resultado, que substitui o enfraquecimento anterior. As recompensas já recebidas continuam registradas.
 - O mestre pode rerrolar os combates de setor antes de registrar dano ou ajustes, no mesmo ND e com o mesmo elenco.
 

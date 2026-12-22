@@ -12,6 +12,7 @@ const seed = "a";
 const state = createArchipelagoState(profile, createRng(seed));
 const island = state.getSnapshot().islands.find(({ available, objectives }) => available && objectives.some(({ type }) => type === "combate"));
 const sector = island.objectives.find(({ type }) => type === "combate");
+const storm = profile.archipelago.dailyClimate.byTheme[island.themeId].climates.find(({ rule }) => rule === "Tempestade").name;
 const errors = [];
 let page;
 let islandDialog;
@@ -21,7 +22,7 @@ const screenshot = name => process.env.QA_SHOTS && page.screenshot({ path: `${pr
 
 async function load(unknownPaths) {
   const archipelagoState = JSON.parse(JSON.stringify(state.exportSessionState()));
-  archipelagoState.dailyClimate.byFloor[island.floor] = "Tempestade";
+  archipelagoState.dailyClimate.byFloor[island.floor] = storm;
   const session = encodeSessionCode({
     v: 1, mode: profile.mode, profile: profile.id, floor: island.floor, mapSeed: seed, unknownPaths, tacticalPartySize: 4,
     missions: { profileId: profile.id, selected: [], selectionLocked: true, history: [] }, archipelagoState
@@ -44,20 +45,20 @@ try {
   await load(true);
   const climate = islandDialog.locator(".archipelago-climate");
   await climate.getByText("Clima do dia: desconhecido").waitFor();
-  assert.equal(await islandDialog.getByText("Tempestade").count(), 0);
+  assert.equal(await islandDialog.getByText(storm).count(), 0);
   await climate.getByText(`CD ${profile.recommendations.baseDcByFloor[island.floor]}`).waitFor();
   await screenshot("clima-oculto");
   await climate.getByRole("button", { name: "Revelar clima" }).click();
-  await climate.getByText("Clima do dia: Tempestade").waitFor();
+  await climate.getByText(`Clima do dia: ${storm}`).waitFor();
   assert.equal(await climate.getByRole("button").count(), 0);
 
   await islandDialog.getByRole("button", { name: "Explorar ilha (8h)" }).click();
   await screenshot("clima-ilha");
   await islandDialog.locator(`[data-direction="${sector.direction}"]`).click();
-  await encounter.getByText("Clima do dia: Tempestade").waitFor();
+  await encounter.getByText(`Clima do dia: ${storm}`).waitFor();
   await screenshot("clima-setor");
   await encounter.getByRole("button", { name: "Abrir mapa tático" }).click();
-  await board.locator(".tactical-environment-list").getByText("Tempestade", { exact: true }).waitFor();
+  await board.locator(".tactical-environment-list").getByText(storm, { exact: true }).waitFor();
   await screenshot("clima-mapa");
   await board.getByRole("button", { name: "Fechar", exact: true }).click();
 
@@ -65,7 +66,7 @@ try {
   for (const { id } of island.objectives) assert.ok(state.resolveObjective(island.floor, id, "success"));
   assert.ok(state.startGuardian(island.floor));
   await load(false);
-  await encounter.getByText("Clima do dia: Tempestade").waitFor();
+  await encounter.getByText(`Clima do dia: ${storm}`).waitFor();
   page.once("dialog", dialog => dialog.dismiss());
   await encounter.getByRole("button", { name: "Registrar derrota" }).click();
   assert.ok(await encounter.isVisible(), "cancelar mantém o combate");

@@ -513,7 +513,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       islands: activeProfile.floors.map((floor) => ({
         ...islands[floor],
         available: isIslandAvailable(floor),
-        climate: { ...getIslandClimate(dailyClimate, floor), assessDc: activeProfile.recommendations.baseDcByFloor[floor] },
+        climate: { ...getIslandClimate(activeProfile.archipelago.dailyClimate, dailyClimate, islands[floor]), assessDc: activeProfile.recommendations.baseDcByFloor[floor] },
         visited: visitedFloors.has(floor),
         completed: completedFloors.has(floor),
         ...(completedFloors.has(floor) ? { victoryNarrative: getIslandVictoryNarrative(islands[floor]) } : {}),

@@ -654,7 +654,7 @@ export function createArchipelagoRenderer({
       detail.appendChild(createIslandEncounter(guardian.scene, onEncounterAdjusted));
       for (const [label, action, tone] of [["Registrar derrota", onLoseGuardian, "is-danger"], ["Registrar vitória", onCompleteIsland, "is-primary"]]) {
         addResultAction(actions, label, () => {
-          if (action === onLoseGuardian && !window.confirm("Com a derrota, o grupo morre e a expedição nesta faixa acaba. Não há nova tentativa. Registrar a derrota?")) return;
+          if (action === onLoseGuardian && !window.confirm("O grupo morreu na luta contra o guardião? Isso encerra a expedição nesta faixa, sem nova tentativa.")) return;
           closeSectorDialog();
           action(island.floor);
           const { partyDead } = getSnapshot();

@@ -42,9 +42,10 @@ test("requisitos 21–30: setores e ND dos guardiões seguem o código", () => {
   const [sectors] = readTable(file, "| | Iniciais");
   assert.deepEqual(sectors.slice(1).map(Number), byDifficulty.map(island => island.objectives.length));
 
-  const climates = readTable(file, "| Clima | Chance em 100");
-  assert.deepEqual(Object.fromEntries(climates.map(([name, weight]) => [name, Number(weight)])), archipelago21to30Profile.archipelago.dailyClimate.base);
-  assert.equal(climates.reduce((sum, [, weight]) => sum + Number(weight), 0), 100);
+  const { dailyClimate, themePools } = archipelago21to30Profile.archipelago;
+  assert.deepEqual(readTable(file, "| Ilha | Climas além do normal"), Object.values(themePools).flat().map(({ id, name }) =>
+    [name, dailyClimate.byTheme[id].climates.map(climate =>
+      `${climate.name}${climate.name === climate.rule ? "" : ` (${climate.rule})`} ${climate.chance}`).join(", ")]));
 
   const challenges = readTable(file, "| Faixa | Combates de setor");
   assert.deepEqual(challenges.map(([, , guardian]) => parseInt(guardian, 10)),
