@@ -11,16 +11,16 @@ import { packPlayerScene, toPlayerScene, unpackPlayerScene } from "../src/tactic
 
 // nome → [desenho normal, desenho espelhado, com lados trocados e Vendaval]
 const APPROVED = [
-  ["Ilhas em corrente", "1862281752d94111", "dc13856a60875480"],
-  ["Ponte dos ventos", "bee6ac58aca514a1", "e77e22b21aafced5"],
-  ["Ilha dos ninhos", "978909fdf6bc8d47", "bd2980e06c842d62"],
-  ["Templo sem teto", "4d7bab600433545f", "6328b6c8078ef9b7"],
-  ["Escadaria das nuvens", "60b366c35b8c5314", "42fa710d35f42e64"],
-  ["Jardim suspenso", "9b6f45b11a1fec9e", "c53a54d59acea69a"],
-  [35, "f96ce93dddacfaff", "f96ce93dddacfaff"],
-  [40, "f948385150e9103a", "f948385150e9103a"],
-  [45, "4a0ab037065899d6", "4a0ab037065899d6"],
-  [50, "e2c1567c8c0c2af6", "e2c1567c8c0c2af6"]
+  ["Ilhas em corrente", "94a0013c225e236c", "820c2e6f7428e8fc"],
+  ["Ponte dos ventos", "75ef77af2f5c1768", "c91073c12ca126b7"],
+  ["Ilha dos ninhos", "9f92f4e33a9cc146", "349d81f3a8e20513"],
+  ["Templo sem teto", "eaca223bae058d3e", "f1196d3290ba4d9e"],
+  ["Escadaria das nuvens", "564c55a309c4d027", "39451ab81cd8e00f"],
+  ["Jardim suspenso", "41cf23a6c5edf07e", "658a1c315d368985"],
+  [35, "0ac2ffdc1ba4efe2", "0ac2ffdc1ba4efe2"],
+  [40, "f082244917015985", "f082244917015985"],
+  [45, "263c4403a7dcc1a2", "263c4403a7dcc1a2"],
+  [50, "aa3ed5e7ef6e6cdd", "aa3ed5e7ef6e6cdd"]
 ];
 
 const BOSS_ITEMS = {
@@ -162,7 +162,7 @@ test("todo mapa do ar explica o vazio, e a nuvem só cobre a escadaria", () => {
   for (const [key] of APPROVED) {
     const { terrain, features, smoke } = getAirLayout(key);
     assert.ok(terrain.includes("abyss"), String(key));
-    assert.match(features.find(({ name }) => name === "Vazio").effect, /começo do próximo turno.*borda mais próxima, caído e com 4d6/);
+    assert.match(features.find(({ name }) => name === "Vazio").effect, /perde o voo ou a capacidade de agir.*começo do próximo turno.*borda mais próxima, caído e com 4d6/);
     assert.equal(smoke.length > 0, key === "Escadaria das nuvens", String(key));
   }
 });

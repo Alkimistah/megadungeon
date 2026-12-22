@@ -12,7 +12,7 @@ function fromRows(rows) {
   return b;
 }
 
-const VOID = ["Vazio", "Abismo. Quem cai volta no começo do próximo turno, jogado na borda mais próxima, caído e com 4d6 de dano de impacto. Quem voa passa por cima."];
+const VOID = ["Vazio", "Abismo. Quem voa passa por cima, mesmo se for empurrado. Só cai quem perde o voo ou a capacidade de agir, como quem fica inconsciente ou paralisado. Quem cai volta no começo do próximo turno, jogado na borda mais próxima, caído e com 4d6 de dano de impacto."];
 const HIGH = "Quem está em cima recebe +2 nos ataques contra quem está embaixo.";
 const SLOPE = "Inclinação: subir custa o dobro do deslocamento, sem teste. Quem voa não paga.";
 
@@ -41,7 +41,7 @@ const PLACES = {
       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     ]);
     return { ...b, party: cols(2, 3, [7, 8, 10, 11]), area: [20, 3, 10, 14], name: "Ilhas em corrente", effect: "Cinco ilhas presas umas às outras por correntes grossas como árvores. Há três caminhos para o outro lado, e o vazio entre eles.", features: [
-      VOID, ["Correntes", "Um quadrado de largura. Quem é empurrado para fora delas cai no vazio."], ["Pedras e argolas", "Obstáculo. Dão cobertura."], ["Cascalho solto", "Terreno difícil."]] };
+      VOID, ["Correntes", "Um quadrado de largura. Dá para atravessar andando, com o deslocamento inteiro."], ["Pedras e argolas", "Obstáculo. Dão cobertura."], ["Cascalho solto", "Terreno difícil."]] };
   },
   "Ponte dos ventos": () => {
     const b = fromRows([
@@ -65,7 +65,7 @@ const PLACES = {
       ".....AAAAAAAAAAAAAAAA....."
     ]);
     return { ...b, party: cols(2, 3, [6, 7, 9, 10]), area: [19, 1, 7, 16], ground: "ponte", name: "Ponte dos ventos", effect: "Uma ponte larga e sem parapeito liga dois penhascos. Quem voa pode pousar nas duas pedras soltas ao lado dela.", features: [
-      VOID, ["Ponte", "Quatro quadrados de largura, sem parapeito. Quem é empurrado para fora dela cai no vazio."], ["Pedras soltas no ar", "Só se chega nelas voando."], ["Estátuas e pilares", "Obstáculo. Dão cobertura."], ["Entulho", "Terreno difícil."]] };
+      VOID, ["Ponte", "Quatro quadrados de largura, sem parapeito. Dá para atravessar andando, com o deslocamento inteiro."], ["Pedras soltas no ar", "Só se chega nelas voando."], ["Estátuas e pilares", "Obstáculo. Dão cobertura."], ["Entulho", "Terreno difícil."]] };
   },
   "Ilha dos ninhos": () => {
     const b = fromRows([
@@ -158,7 +158,7 @@ const PLACES = {
       "AAAA...f...AAAA....AAAAA"
     ]);
     return { ...b, party: cols(1, 2, [6, 7, 8, 9]), area: [16, 1, 7, 14], ground: "jardim", name: "Jardim suspenso", effect: "Dois canteiros enormes flutuam lado a lado, ligados por pontes de raiz. As flores se viram para quem passa.", features: [
-      VOID, ["Pontes de raiz", "Dois quadrados de largura. Quem é empurrado para fora delas cai no vazio."], ["Árvores", "Dão cobertura. Dá para subir nelas."], ["Moitas floridas", "Terreno difícil. Dão camuflagem leve."], ["Fontes secas", "Obstáculo. Dão cobertura."]] };
+      VOID, ["Pontes de raiz", "Dois quadrados de largura. Dá para atravessar andando, com o deslocamento inteiro."], ["Árvores", "Dão cobertura. Dá para subir nelas."], ["Moitas floridas", "Terreno difícil. Dão camuflagem leve."], ["Fontes secas", "Obstáculo. Dão cobertura."]] };
   }
 };
 
@@ -195,7 +195,7 @@ const BOSSES = {
       "AAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     ]);
     return { ...b, party: cols(1, 2, [7, 8, 9, 10]), boss: [15, 6], ground: "ninhos", name: "Ninho da roca", effect: "Uma ilha inteira virou ninho, feito de troncos, carroças e cascos de barco. A roca desce sobre ele.", features: [
-      ["Vantagem da roca", "O céu é todo dela: de cima do ninho ela alcança a ilha inteira, e quem é agarrado pode ser largado no vazio."],
+      ["Vantagem da roca", "O céu é todo dela: ela voa 36m, muito mais que o grupo, e mergulha do alto do ninho sobre qualquer ponto da ilha."],
       VOID, ["Ninho", HIGH], ["Borda de troncos", "Terreno difícil. É por onde se sobe no ninho andando."], ["Carroças e cascos de barco", "Obstáculo. Dão cobertura."], ["Ilhotas", "Longe do ninho, uma de cada lado da entrada."]] };
   },
   40: () => {
