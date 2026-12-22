@@ -16,6 +16,8 @@ const SKIPPED_WEAPON_TERMS = [
   "titânic"
 ];
 
+const ATTACK_COUNTS = { dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8 };
+
 const ACTION_PATTERN = /^(?<prefix>\[Bando\]\s*)?(?<attackLabel>.+?)\s+(?<attackBonus>(?:x\d+\s*)?[+-]\d+(?:\s*x\d+)?)\s*\((?<damageText>[^)]*)\)(?<tail>.*)$/i;
 
 function slugify(value) {
@@ -95,14 +97,23 @@ function getCompatibleWeapons(originalWeapon, mode) {
   });
 }
 
-function splitDamageModifiers(damageText) {
-  const firstPart = damageText.split(",")[0].trim();
-  const match = firstPart.match(/^\d+d\d+(?<modifier>[+-]\d+)?(?<suffix>.*)$/i);
+// Dados e bônus são da ficha. O tipo corte, impacto ou perfuração é da arma antiga e sai.
+function splitDamage(damageText) {
+  const match = damageText.split(",")[0].trim().match(/^(?<dice>\d+d\d+(?:[+-]\d+)?)(?<suffix>.*)$/i);
+  if (!match) return null;
 
-  return {
-    modifier: match?.groups?.modifier ?? "",
-    suffix: match?.groups?.suffix ?? ""
-  };
+  return { dice: match.groups.dice, suffix: match.groups.suffix.replace(/^\s+(?:corte|impacto|perfuração)\b/i, "") };
+}
+
+// "Quatro cimitarras" ou "Dois ataques de bordão": quantos ataques o nome no plural esconde.
+function getAttackCount(attackLabel) {
+  return ATTACK_COUNTS[normalize(attackLabel).split(" ")[0]] ?? 1;
+}
+
+function multiplyAttacks(attackBonus, count) {
+  if (count === 1) return attackBonus;
+  const repeated = attackBonus.match(/x(\d+)/i);
+  return `x${count * Number(repeated?.[1] ?? 1)} ${attackBonus.replace(/\s*x\d+\s*/i, "").trim()}`;
 }
 
 // Dano extra escrito depois do crítico, como em "(1d8+18, 18, mais 2d10 trevas)". É da criatura, não da arma.
@@ -118,7 +129,9 @@ function formatCritical(weapon) {
   return `, ${weapon.critical}`;
 }
 
-function formatDamageTypes(weapon) {
+function formatDamageTypes(weapon, suffix) {
+  // Um tipo que não é de arma, como em "8d8 luz", continua valendo.
+  if (suffix && !/^\s+mais\s/i.test(suffix)) return "";
   return weapon.damageTypes.length === 1 ? ` ${weapon.damageTypes[0]}` : "";
 }
 
@@ -137,13 +150,17 @@ function replaceWeaponAction(action, rng) {
   if (candidates.length === 0) return null;
 
   const weapon = pick(rng, candidates);
-  const { modifier, suffix } = splitDamageModifiers(match.groups.damageText);
-  const damageTypes = formatDamageTypes(weapon);
+  // A arma da ficha fica quando não há dados de dano (uma rede que enreda) ou quando ela se repete
+  // em várias formas (os lobisomens): trocar só a primeira apagaria o começo do texto.
+  const damage = splitDamage(match.groups.damageText);
+  if (!damage || match.groups.attackLabel.includes("•")) return null;
+  const damageTypes = formatDamageTypes(weapon, damage.suffix);
+  const attackBonus = multiplyAttacks(match.groups.attackBonus, getAttackCount(match.groups.attackLabel));
   const critical = formatCritical(weapon);
   const extraDamage = getExtraDamage(match.groups.damageText);
   const prefix = match.groups.prefix ?? "";
   const tail = match.groups.tail ?? "";
-  const replacementText = `${prefix}${weapon.name} ${match.groups.attackBonus} (${weapon.damage}${modifier}${suffix}${damageTypes}${critical}${extraDamage})${tail}`;
+  const replacementText = `${prefix}${weapon.name} ${attackBonus} (${damage.dice}${damageTypes}${damage.suffix}${critical}${extraDamage})${tail}`;
 
   return {
     action: {

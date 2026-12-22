@@ -24,16 +24,50 @@ test("a arma sorteada mantém o dano extra que vem depois do crítico", () => {
   }
 });
 
-test("nenhuma ficha do catálogo perde nem repete dano extra na troca", () => {
+test("nenhuma ficha do catálogo muda os dados, perde nem repete dano extra na troca", () => {
   let swapped = 0;
   for (const creature of creatureCatalog) {
     for (const { text, originalText } of varied(creature, creature.id).actions ?? []) {
       if (!originalText) continue;
       swapped += 1;
-      assert.deepEqual(extraDice(text), extraDice(originalText), `${creature.id}: ${originalText} => ${text}`);
+      const label = `${creature.id}: ${originalText} => ${text}`;
+      assert.deepEqual(extraDice(text), extraDice(originalText), label);
+      const dice = (value) => damageOf(value).match(/^\d+d\d+(?:[+-]\d+)?/)?.[0];
+      assert.ok(dice(originalText), label);
+      assert.equal(dice(text), dice(originalText), label);
     }
   }
   assert.ok(swapped > 100);
+});
+
+test("a troca mantém a quantidade de armas", () => {
+  for (const [id, before, attacks] of [
+    ["nagah-retalhador", "Quatro cimitarras +36 (1d8+12", "x4 +36 (1d8+12"],
+    ["muhir", "Duas pistolas +39 (2d6+20", "x2 +39 (2d6+20"],
+    ["daitengu", "Duas katanas +26 (2d10+24", "x2 +26 (2d10+24"],
+    ["coruja-druida", "Dois ataques de bordão +25 (1d8+16", "x2 +25 (1d8+16"],
+    ["orc-rei", "Lança +18 x2 (2d8+12", " +18 x2 (2d8+12"]
+  ]) {
+    const actions = varied(getCreatureById(id), id).actions;
+    const action = actions.find(({ originalText }) => originalText?.startsWith(before));
+    assert.ok(action?.text.includes(attacks), `${id}: ${action?.text}`);
+  }
+  const twice = { type: "humanoid", size: "Médio", equipment: "Adagas.", actions: [{ name: "Corpo a Corpo", text: "Duas adagas x2 +9 (1d4+2, 19)." }] };
+  assert.match(varied(twice, "dobro").actions[0].text, / x4 \+9 \(1d4\+2/);
+});
+
+test("o tipo de dano é o da arma nova e vem antes do dano extra", () => {
+  for (const creature of creatureCatalog) {
+    for (const { text, originalText } of varied(creature, creature.id).actions ?? []) {
+      if (originalText) assert.doesNotMatch(damageOf(text), /mais [^,]*\b(?:corte|impacto|perfuração)|(?:corte|impacto|perfuração) (?:corte|impacto|perfuração)/, `${creature.id}: ${text}`);
+    }
+  }
+});
+
+test("ataque sem dados de dano ou com várias formas não troca de arma", () => {
+  const net = { type: "humanoid", size: "Médio", equipment: "Rede.", actions: [{ name: "À Distância", text: "Azagaia +9 (enredar)." }] };
+  assert.equal(varied(net, "rede"), net);
+  for (const id of ["lobisomem-barbaro", "lobisomem-fidalgo", "lobisomem-barbaro-nd-8"]) assert.equal(varied(getCreatureById(id), id), getCreatureById(id), id);
 });
 
 test("sem dano extra, a troca fica como era", () => {
