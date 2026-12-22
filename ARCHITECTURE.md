@@ -61,7 +61,7 @@ Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs
 
 | Área | Módulos | Usa |
 |---|---|---|
-| Entrada e tela inicial | `src/main.js`, `src/floorRanges.js`, `src/quickTools.js`, `src/loadError.js`, `src/pwa.js`, `src/rangeAdvanceDialog.js`, `src/timeTrackerLabels.js`, `src/partyPicker.js`, `src/styles.css` | Perfis, Modos de exploração, Salvamento, Base comum, Criaturas e armadilhas, Encontro avulso, Grade tática, Missões, Ferramentas rápidas |
+| Entrada e tela inicial | `src/main.js`, `src/floorRanges.js`, `src/quickTools.js`, `src/loadError.js`, `src/pwa.js`, `src/rangeAdvanceDialog.js`, `src/entryFloorPicker.js`, `src/timeTrackerLabels.js`, `src/partyPicker.js`, `src/styles.css` | Perfis, Modos de exploração, Salvamento, Base comum, Criaturas e armadilhas, Encontro avulso, Grade tática, Missões, Ferramentas rápidas |
 | Perfis | `src/floorProfiles/`, `src/previewAccess.js` | Base comum, Encontros e ND |
 | Modos de exploração | `src/modes/` | Entrada e tela inicial, Perfis, Salvamento, Base comum, Masmorra, Floresta, Janela do nodo, Arquipélago, Planos, Encontros e ND, Criaturas e armadilhas |
 | Salvamento | `src/savedExpedition.js`, `src/sessionChecks.js`, `src/sessionAutosave.js`, `src/sessionCode.js`, `src/sessionSnapshot.js`, `src/sessionValidation.js` | Entrada e tela inicial, Perfis, Modos de exploração, Base comum, Missões |

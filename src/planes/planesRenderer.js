@@ -2,7 +2,7 @@ import { assetUrl } from "../assetUrl.js";
 import { getCreatureById } from "../creatureCatalog/index.js";
 import { getPlane } from "./planesRegistry.js";
 import { createMeeple, MEEPLE_SPECS } from "../meeples.js";
-import { getPlanesTier, LAST_PLANES_FLOOR, PLANE_DOORS, PLANES_TIERS, PRESSURE_LEVELS } from "./planesContent.js";
+import { getPlanesTier, LAST_PLANES_FLOOR, PLANE_DOORS, PRESSURE_LEVELS } from "./planesContent.js";
 import { createPlanesDialogs, revelationText } from "./planesDialogs.js";
 import { missionPayText, missionTestText } from "./planesMissionDialogs.js";
 
@@ -305,7 +305,9 @@ export function createPlanesRenderer({
       const ruleEl = document.createElement("div");
       ruleEl.className = "planes-hall-rule";
       if (finished) {
-        const doneMsg = document.createTextNode("Os andares 31 a 50 foram vencidos.");
+        // Cada plano vencido ocupa cinco andares: o primeiro deles é a entrada da expedição.
+        const entryFloor = snapshot.floor - 5 * doneSet.size;
+        const doneMsg = document.createTextNode(`Os andares ${entryFloor} a ${LAST_PLANES_FLOOR} foram vencidos.`);
         ruleEl.appendChild(doneMsg);
       } else {
         const rangeTitle = document.createElement("b");
@@ -322,7 +324,7 @@ export function createPlanesRenderer({
       }
       floorPanel.appendChild(ruleEl);
 
-      if (snapshot.floor > PLANES_TIERS[0].floors[1]) {
+      if (doneSet.size > 0) {
         const act = document.createElement("div");
         act.className = "planes-hall-act";
         const endBtn = document.createElement("button");

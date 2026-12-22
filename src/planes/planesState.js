@@ -7,7 +7,7 @@ import { createRng, pick, randomInt, shuffle } from "../random.js";
 import { CHARACTER_IDS, readParty } from "../party.js";
 import { getPlane, getPlayablePlane } from "./planesRegistry.js";
 import { describePlaneMission, getMissionLimit, getMissionOffers, MAX_MISSIONS, MISSION_STEPS } from "./planesMissions.js";
-import { FIRST_PLANES_FLOOR, getPlanesTier, LAST_PLANES_FLOOR, PLANES_PROFILE_ID, PRESSURE_LEVELS } from "./planesContent.js";
+import { FIRST_PLANES_FLOOR, getPlanesTier, LAST_PLANES_FLOOR, PLANES_PROFILE_ID, PLANES_TIERS, PRESSURE_LEVELS } from "./planesContent.js";
 
 const STATE_VERSION = 2;
 const FLOOR_EVENT_COUNTS = [4, 4, 5, 6, 1];
@@ -414,7 +414,7 @@ export function createPlanesState() {
     char.target = null;
   }
 
-  function initialize({ seed, party, partySize = 6 } = {}, saved = null) {
+  function initialize({ seed, party, partySize = 6, floor = FIRST_PLANES_FLOOR } = {}, saved = null) {
     if (saved !== null && saved !== undefined) {
       if (saved.version === 1) {
         const error = new Error("A sessão dos Planos Elementais é de uma versão antiga.");
@@ -430,13 +430,16 @@ export function createPlanesState() {
       return;
     }
 
+    if (!PLANES_TIERS.some(({ floors }) => floors[0] === floor)) {
+      throw new Error(`A expedição dos Planos Elementais não começa no andar ${floor}.`);
+    }
     const initialParty = readParty(party ?? partySize);
     state = {
       version: STATE_VERSION,
       seed: String(seed || "PLANOS"),
       location: "hall",
       planeId: null,
-      floor: 31,
+      floor,
       step: null,
       pressure: 0,
       dayOnFloor: 1,

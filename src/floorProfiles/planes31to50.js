@@ -9,6 +9,13 @@ export const planes31to50Profile = {
     tagline: "Escolha uma porta e atravesse um plano"
   },
   partyLevels: { entry: 10, maximum: 14 },
+  // Andares em que a expedição pode começar, um por plano.
+  entries: [
+    { floor: 31, level: 10, detail: "4 planos" },
+    { floor: 36, level: 11, detail: "3 planos" },
+    { floor: 41, level: 12, detail: "2 planos" },
+    { floor: 46, level: 13, detail: "1 plano" }
+  ],
   mode: "planes",
   preview: true,
   floors: [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50],

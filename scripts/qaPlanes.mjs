@@ -18,6 +18,7 @@ import { checkAirFloors } from "./qaPlanesAir.mjs";
 import { checkDarkFloors } from "./qaPlanesDark.mjs";
 import { checkEarthFloors } from "./qaPlanesEarth.mjs";
 import { checkLightFloors } from "./qaPlanesLight.mjs";
+import { checkEntries } from "./qaPlanesEntries.mjs";
 import { checkMissions } from "./qaPlanesMissions.mjs";
 import { chooseSessionFile } from "./qaSessionFile.mjs";
 
@@ -45,6 +46,8 @@ const CAPTURE_ETAPA_LUZ = process.argv.includes("--capturas-luz");
 const ETAPA_LUZ_PREVIEWS = "tmp/previas/planos-luz";
 const CAPTURE_MISSOES = process.argv.includes("--capturas-missoes");
 const MISSOES_PREVIEWS = "tmp/previas/planos-missoes";
+const CAPTURE_ENTRADAS = process.argv.includes("--capturas-entradas");
+const ENTRADAS_PREVIEWS = "tmp/previas/planos-entradas";
 
 const failures = [];
 const pageErrors = [];
@@ -888,6 +891,13 @@ async function captureMissoes(page, name) {
   await page.screenshot({ path: join(MISSOES_PREVIEWS, `${name}.png`) });
 }
 
+async function captureEntradas(page, name) {
+  if (!CAPTURE_ENTRADAS) return;
+  await mkdir(ENTRADAS_PREVIEWS, { recursive: true });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(ENTRADAS_PREVIEWS, `${name}.png`) });
+}
+
 async function captureEtapa3d(page, name) {
   if (!CAPTURE_ETAPA_3D) return;
   await mkdir(ETAPA_3D_PREVIEWS, { recursive: true });
@@ -1423,7 +1433,8 @@ async function checkPlanes41to50(browser) {
     await capture2d(page, "vitoria-50");
     await leaveCombat("Voltar ao salão");
     const hallFloor = page.locator(".planes-hall-floor");
-    check((await hallFloor.innerText()).includes("Os andares 31 a 50 foram vencidos."), "Salão do 51 avisa que os andares foram vencidos");
+    // Esta sessão só tem um plano vencido, como a de quem começou no 46.
+    check((await hallFloor.innerText()).includes("Os andares 46 a 50 foram vencidos."), "Salão do 51 avisa que os andares foram vencidos");
     check(JSON.stringify(await hallFloor.getByRole("button").allTextContents()) === JSON.stringify(["Encerrar expedição"]), "Salão do 51 só tem Encerrar expedição");
     await capture2d(page, "salao-51");
     for (const { id } of PLANE_DOORS) {
@@ -2229,6 +2240,9 @@ async function main() {
     });
     await checkMissions(browser, {
       check, openFreshContext, previewUrl: PREVIEW_URL, importSession: importSessionViaFile, loadDay: loadFireDay, capture: captureMissoes
+    });
+    await checkEntries(browser, {
+      check, openFreshContext, previewUrl: PREVIEW_URL, loadHall, capture: captureEntradas
     });
     await checkDoneDoors(browser, {
       check, openFreshContext, loadHall, capture: captureEtapa3d

@@ -75,7 +75,7 @@ export function createPlanesScreen(app) {
 
     generate({ reuseSeed, startSession }) {
       if (!reuseSeed) app.renewSeed();
-      state.initialize({ seed: app.getSeed(), party: app.getParty() });
+      state.initialize({ seed: app.getSeed(), party: app.getParty(), floor: Number(elements.floorInput.value) });
       app.commit({ startSession });
     }
   };

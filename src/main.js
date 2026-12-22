@@ -1,6 +1,7 @@
 import "./styles.css";
 import { creatureCatalog } from "./creatureCatalog/index.js";
 import { assetUrl } from "./assetUrl.js";
+import { createEntryFloorPicker } from "./entryFloorPicker.js";
 import { getRangeCardMeta } from "./floorProfiles/rangeCardMeta.js";
 import { FLOOR_RANGES, applyTheme, getFloorRange, getNextFloorRange } from "./floorRanges.js";
 import { formatElapsedTime } from "./format.js";
@@ -88,6 +89,7 @@ const elements = {
   legendPanel: document.getElementById("legendPanel"),
   legendClose: document.getElementById("legendClose"),
   rangeDialog: document.getElementById("rangeDialog"),
+  entryFloorField: document.getElementById("entryFloorField"),
   aboutButton: document.getElementById("aboutButton"),
   aboutDialog: document.getElementById("aboutDialog"),
   aboutClose: document.getElementById("aboutClose"),
@@ -436,6 +438,7 @@ function commit(options) {
 }
 
 let selectedRangeId = FLOOR_RANGES[0].id;
+const entryFloorPicker = createEntryFloorPicker(elements.entryFloorField);
 
 function getSelectedRangeId() {
   return selectedRangeId;
@@ -491,6 +494,7 @@ function selectRange(rangeId) {
   elements.rangeDialog.dataset.mode = getMode(profile).id;
   elements.rangeConfirm.textContent = `Iniciar ${profile.card.name.toLowerCase()} ›`;
   syncInitialUnknownPathsVisibility();
+  entryFloorPicker.setProfile(profile);
 }
 
 function populateFloorSelect(floorRange) {
@@ -693,7 +697,7 @@ function bindEvents() {
     event.preventDefault();
     elements.rangeConfirm.disabled = true;
     try {
-      if (await savedExpedition.confirmReplace()) startNewExpedition(getSelectedRangeId());
+      if (await savedExpedition.confirmReplace()) startNewExpedition(getSelectedRangeId(), entryFloorPicker.getFloor());
     } finally {
       elements.rangeConfirm.disabled = false;
     }
@@ -712,8 +716,13 @@ function bindEvents() {
   });
 }
 
-function startNewExpedition(rangeId) {
+/** Sem `entryFloor`, a expedição começa no primeiro andar da faixa. */
+function startNewExpedition(rangeId, entryFloor = null) {
   applyFloorRange(rangeId);
+  if (entryFloor) {
+    elements.floorInput.value = String(entryFloor);
+    syncRecommendations();
+  }
   currentScreen().prepareNew?.();
   setSeed(createRandomSeed());
   if (elements.rangeDialog.open) elements.rangeDialog.close();
