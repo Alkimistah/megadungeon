@@ -4,6 +4,11 @@ const CACHE_NAME = `mega-dungeon-${BUILD_ID}`;
 const BASE_URL = new URL(self.registration.scope).pathname;
 const ASSETS = [BASE_URL, BASE_URL + "index.html", BASE_URL + "manifest.webmanifest"];
 
+// O hosting/preview envia Vary: Origin; o pré-cache guarda sem Origin, então a busca precisa ignorar o Vary.
+function matchCache(request) {
+  return caches.match(request, { ignoreVary: true });
+}
+
 self.addEventListener("install", (event) => {
   self.skipWaiting();
 
@@ -27,22 +32,26 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") {
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) {
     return;
   }
 
+  // Rede primeiro. Só uma resposta válida entra no cache: um erro do servidor não pode tomar o lugar da cópia boa.
   event.respondWith(
     fetch(event.request)
-      .then((networkResponse) => {
-        const responseToCache = networkResponse.clone();
+      .then(async (networkResponse) => {
+        if (networkResponse.ok) {
+          const responseToCache = networkResponse.clone();
 
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache)).catch(() => {})
+          );
+          return networkResponse;
+        }
 
-        return networkResponse;
+        const isServerError = networkResponse.status >= 500;
+        return (isServerError && await matchCache(event.request)) || networkResponse;
       })
-      // O hosting/preview envia Vary: Origin; o pré-cache guarda sem Origin, então o match precisa ignorar o Vary.
-      .catch(() => caches.match(event.request, { ignoreVary: true }))
+      .catch(() => matchCache(event.request))
   );
 });

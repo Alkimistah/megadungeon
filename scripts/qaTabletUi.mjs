@@ -416,7 +416,7 @@ async function verifyFooterAndHeader(browser, sessionCode) {
 
       check(!footerState.dialogOverflowX, `[rodape ${tag}] #nodeDialog com rolagem horizontal (${footerState.dialogScrollWidth} > ${footerState.dialogClientWidth})`);
       check(!footerState.footerOverflowX, `[rodape ${tag}] #nodeDialogFooter com rolagem horizontal (${footerState.footerScrollWidth} > ${footerState.footerClientWidth})`);
-      const expectedLabels = ["Clima e terreno", "Criaturas", "Mapa tático"];
+      const expectedLabels = ["Clima e terreno", "Mapa tático", "Criaturas"];
       const actualLabels = footerState.buttons.map((b) => b.text);
       check(
         JSON.stringify(actualLabels) === JSON.stringify(expectedLabels),
@@ -434,7 +434,7 @@ async function verifyFooterAndHeader(browser, sessionCode) {
 
       if (vp.width === 1024 && footerState.buttons.length === 3) {
         const envBtn = page.locator("#nodeDialogFooter button").nth(0);
-        const combatBtn = page.locator("#nodeDialogFooter button").nth(1);
+        const combatBtn = page.locator("#nodeDialogFooter button").nth(2);
         check((await envBtn.getAttribute("aria-pressed")) === "true", `[rodape ${tag}] "Clima e terreno" nao comeca com aria-pressed="true"`);
         check((await combatBtn.getAttribute("aria-pressed")) === "false", `[rodape ${tag}] "Criaturas" nao comeca com aria-pressed="false"`);
 

@@ -54,7 +54,7 @@ npm run build     # versão de produção em dist/
 npm run preview   # serve o build localmente
 ```
 
-Cada push em `main` publica o app no GitHub Pages pelo workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
+Cada push em `main` roda `npm test` e, se tudo passar, publica o app no GitHub Pages pelo workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
 
 ## Estrutura resumida
 
@@ -107,6 +107,7 @@ Para adicionar uma nova faixa de andares:
 Testes de regras e dados (Node):
 
 ```bash
+npm test                  # todos os testes; o GitHub também roda antes de publicar
 npm run test:floors-1-10
 npm run test:floors-11-20
 npm run test:missions
