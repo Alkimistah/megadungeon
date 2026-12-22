@@ -305,6 +305,19 @@ async function runViewportChecks(viewportName, viewport) {
   const color1 = await chips.nth(1).locator("i").evaluate((el) => el.style.background);
   assert.notEqual(color0, color1, "Áreas fixadas devem ter cores diferentes");
 
+  // Cor: antes de fixar e depois, no cartão
+  await areaBtn3.click();
+  await card3.getByRole("button", { name: "Vermelho" }).click();
+  assert.equal(await d3.locator(".tactical-area-cell.is-active").first().evaluate((el) => el.style.getPropertyValue("--area-color")), "#ff5a4f");
+  await card3.getByRole("button", { name: "Fixar" }).click();
+  await chips.nth(2).click();
+  assert.equal(await card3.getByRole("button", { name: "Vermelho" }).getAttribute("aria-pressed"), "true");
+  await card3.getByRole("button", { name: "Branco" }).click();
+  assert.equal(await card3.getByRole("button", { name: "Vermelho" }).getAttribute("aria-pressed"), "false");
+  assert.equal(await chips.nth(2).locator("i").evaluate((el) => el.style.background), "rgb(255, 255, 255)");
+  await page.screenshot({ path: path.join(outDir, `${viewportName}-cores.png`) });
+  await card3.getByRole("button", { name: "Remover área" }).click();
+
   // Abrir pela lista e renomear para "Névoa"
   await chips.nth(0).click();
   const nameInput = card3.getByRole("textbox", { name: "Nome da área" });

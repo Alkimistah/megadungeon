@@ -12,7 +12,7 @@ const NOTE_TIME = 5000;
  * Estado do mapa na tela do jogador. O movimento aparece na hora e fica à espera do mestre: ele confirma com
  * uma cena nova, ou a peça volta ao lugar.
  */
-export function createLivePlayerState({ scene, unseenCells }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
+export function createLivePlayerState({ scene, unseenCells, areas }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
   const board = {
     width: scene.width, height: scene.height, terrain: scene.terrain, terrainBase: scene.terrainBase,
     features: scene.features, markers: scene.markers, pieces: scene.pieces, climate: scene.climate
@@ -21,6 +21,7 @@ export function createLivePlayerState({ scene, unseenCells }, { send, onReturn, 
   const pending = new Map();
   let confirmed = scene.pieces;
   let hiddenCells = unseenCells;
+  let sharedAreas = areas;
   let sight = scene.sight;
   let terrainKey = "";
   let requestCount = 0;
@@ -53,6 +54,8 @@ export function createLivePlayerState({ scene, unseenCells }, { send, onReturn, 
     fixedPieces: { value: true },
     unseenCells: { get: () => hiddenCells },
     sight: { get: () => sight },
+    /** Áreas fixadas pelo mestre. As do próprio jogador continuam em `areas`, só neste aparelho. */
+    sharedAreas: { get: () => sharedAreas },
     movePiece: {
       value(id, x, y) {
         const before = base.pieces.find((piece) => piece.id === id);
@@ -72,7 +75,7 @@ export function createLivePlayerState({ scene, unseenCells }, { send, onReturn, 
     },
     /** Cena nova do mesmo mapa. O tabuleiro é o mesmo objeto, então as ferramentas abertas continuam valendo. */
     receive: {
-      value({ scene: next, unseenCells: nextUnseen }, done) {
+      value({ scene: next, unseenCells: nextUnseen, areas: nextAreas }, done) {
         for (const [pieceId, { requestId }] of pending) if (done.includes(requestId)) settle(pieceId);
         const key = terrainKeyOf(next);
         if (key !== terrainKey) {
@@ -80,6 +83,7 @@ export function createLivePlayerState({ scene, unseenCells }, { send, onReturn, 
           Object.assign(board, { terrain: next.terrain, terrainBase: next.terrainBase, features: next.features, markers: next.markers });
         }
         hiddenCells = nextUnseen;
+        sharedAreas = nextAreas;
         sight = next.sight;
         confirmed = next.pieces;
         for (const pieceId of pending.keys()) if (!confirmed.some(({ id }) => id === pieceId)) settle(pieceId);

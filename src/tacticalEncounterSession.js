@@ -329,6 +329,12 @@ function createState(initialScene, initialParty) {
       notify();
     },
 
+    recolorArea(id, color) {
+      if (!areas.some(area => area.id === id)) return;
+      areas = areas.map(area => area.id === id ? { ...area, color } : area);
+      notify();
+    },
+
     removeArea(id) {
       const next = areas.filter(area => area.id !== id);
       if (next.length === areas.length) return;

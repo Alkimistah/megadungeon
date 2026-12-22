@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { sanitizeScene } from "../api/src/protocol.js";
 import { DARK_PLACE_NAMES, createDarkTacticalMap } from "../src/planes/darkMaps.js";
+import { createArea } from "../src/tacticalAreas.js";
 import { createStandaloneTacticalState } from "../src/tacticalEncounterSession.js";
 import { buildLiveLink, readLiveCode } from "../src/tacticalLiveClient.js";
 import { createLivePlayerState } from "../src/tacticalLivePlayer.js";
@@ -55,6 +56,34 @@ test("o objetivo preso a uma peça acompanha o nome público dela", () => {
   assert.deepEqual(scene.markers.map(({ pieceId }) => pieceId), ["enemy-2"]);
 });
 
+const areaOf = (shape, pieces, changes) => ({ ...createArea(shape, { pieces }), id: "area:1", ...changes });
+
+test("a área fixada sai com a cor e o nome automático, cortada no que o grupo vê", () => {
+  const map = mapOf([]);
+  const pieces = [piece("azul", "ally", 1, 1), piece("Vampiro longe", "enemy", 8, 1)];
+  const areas = [
+    areaOf("square", pieces, { x: 4, y: 1, color: 4, name: "Armadilha do vampiro" }),
+    areaOf("square", pieces, { x: 8, y: 1, size: 1.5 })
+  ];
+  const whole = live(map, pieces, { areas }).areas;
+  assert.deepEqual(whole.map(({ label, color, indices }) => [label, color, indices.length]), [["Quadrado de 6 m", 4, 12], ["Quadrado de 1,5 m", 0, 1]]);
+
+  const dark = live(map, pieces, { areas, sight: 2 });
+  const seen = getSeenCells(pieces, map.scene, 2);
+  assert.equal(dark.areas.length, 1, "a área toda no escuro não sai");
+  assert.ok(dark.areas[0].indices.length > 0 && dark.areas[0].indices.length < 12);
+  assert.ok(dark.areas[0].indices.every((index) => seen.has(index)));
+  assert.ok(!/vampiro|ownerId|anchor/i.test(JSON.stringify([whole, dark])));
+  assert.deepEqual(travel(dark).areas, dark.areas);
+});
+
+test("a emanação de quem os jogadores não veem não sai", () => {
+  const map = mapOf([], { markers: [{ type: "hidden", pieceId: "tocaia" }] });
+  const pieces = [piece("azul", "ally", 1, 1), piece("orc", "enemy", 5, 1), piece("tocaia", "enemy", 3, 3)];
+  const count = (ownerId, sight) => live(map, pieces, { sight, areas: [areaOf("emanation", pieces, { ownerId, size: 6 })] }).areas.length;
+  assert.deepEqual([count("azul", 2), count("orc", 2), count("orc", 0), count("tocaia", 0)], [1, 0, 1, 0]);
+});
+
 test("todo mapa das Trevas atravessa a API e abre na tela do jogador", () => {
   for (const title of DARK_PLACE_NAMES) {
     const event = { kind: "combat", title, id: "floor-31-combat-1", node: { resolvedEncounter: { items: [{ kind: "creature", creatureId: "mastim-das-sombras", quantity: 2 }] } } };
@@ -76,6 +105,10 @@ test("a tela do jogador recusa cena que o app não conhece", () => {
   assert.equal(readLiveScene({ ...scene, v: 2 }), null);
   assert.equal(readLiveScene({ ...scene, terrain: scene.terrain.with(0, "novidade") }), null);
   assert.equal(readLiveScene(null), null);
+  assert.deepEqual(readLiveScene({ ...scene, areas: undefined }).areas, [], "a API anterior às áreas as descarta");
+  for (const areas of ["x", [null], [{ label: "x", color: 0, indices: [40] }], [{ label: "x", color: -1, indices: [0] }]]) {
+    assert.equal(readLiveScene({ ...scene, areas }), null, JSON.stringify(areas));
+  }
 });
 
 function createPlayer({ online = true, confirmLimit = 20 } = {}) {
@@ -104,6 +137,17 @@ test("o jogador move a peça na hora, e a cena do mestre confirma", () => {
   assert.equal(state.movementSquares, 2, "o trecho conta uma vez só");
   state.movePiece("enemy-1", 5, 1);
   assert.deepEqual([at("enemy-1"), sent.length], [[8, 1], 1], "inimigo não se move");
+});
+
+test("as áreas do mestre acompanham a cena, e as do jogador ficam no aparelho dele", () => {
+  const { state, sceneAt, sent } = createPlayer();
+  assert.deepEqual(state.sharedAreas, []);
+  state.saveArea(createArea("circle", { pieces: state.pieces }));
+  const shared = [{ label: "Cone de 9 m", color: 1, indices: [3, 4] }];
+  state.receive({ ...sceneAt(), areas: shared }, []);
+  assert.deepEqual([state.sharedAreas, state.areas.length, sent.length], [shared, 1, 0]);
+  state.receive(sceneAt(), []);
+  assert.deepEqual([state.sharedAreas, state.areas.length], [[], 1]);
 });
 
 test("em conflito, vale a posição do mestre", () => {

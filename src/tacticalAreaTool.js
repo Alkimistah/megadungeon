@@ -14,7 +14,15 @@ import {
   slideAreaOrigin
 } from "./tacticalAreas.js";
 
-const AREA_COLORS = ["#ffb02e", "#4fd1ff", "#c58bff", "#7ee07a"];
+// A ordem não muda: o mapa ao vivo envia a posição na lista, e o rodízio usa as quatro primeiras.
+const AREA_COLORS = [
+  { name: "Laranja", value: "#ffb02e" },
+  { name: "Azul", value: "#4fd1ff" },
+  { name: "Roxo", value: "#c58bff" },
+  { name: "Verde", value: "#7ee07a" },
+  { name: "Vermelho", value: "#ff5a4f" },
+  { name: "Branco", value: "#ffffff" }
+];
 const SHAPE_ORDER = ["cone", "circle", "line", "square", "emanation"];
 
 const HINTS = {
@@ -51,6 +59,34 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function getColor(area) {
+  return AREA_COLORS[area.color % AREA_COLORS.length].value;
+}
+
+function createSwatch(area) {
+  const swatch = createEl("i");
+  swatch.style.background = getColor(area);
+  return swatch;
+}
+
+function createColorPicker(area, onPick) {
+  const row = createEl("div", "tactical-area-colors");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "Cor da área");
+  AREA_COLORS.forEach(({ name, value }, index) => {
+    const btn = createBtn("", () => {
+      for (const other of row.children) other.setAttribute("aria-pressed", String(other === btn));
+      onPick(index);
+    }, "tactical-area-color");
+    btn.style.setProperty("--area-color", value);
+    btn.title = name;
+    btn.setAttribute("aria-label", name);
+    btn.setAttribute("aria-pressed", String(index === area.color % AREA_COLORS.length));
+    row.appendChild(btn);
+  });
+  return row;
+}
+
 function isDirected(area) {
   return area?.shape === "cone" || area?.shape === "line";
 }
@@ -59,9 +95,16 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
   const areaLayer = createEl("div", "tactical-area-layer");
   grid.insertBefore(areaLayer, pieceLayer);
 
+  // Áreas do mestre no mapa ao vivo: o jogador só as vê.
+  const getSharedAreas = () => state.sharedAreas ?? [];
+  function drawSharedAreas() {
+    for (const area of getSharedAreas()) drawCells(areaLayer, area.indices, getColor(area), scene);
+  }
+
   if (!interactive) {
     function drawReadonly() {
       areaLayer.replaceChildren();
+      drawSharedAreas();
       for (const area of state.areas) {
         drawAreaCells(areaLayer, area, false, scene, state.pieces, null);
       }
@@ -97,7 +140,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
       pieces: state.pieces,
       selectedId: state.selectedId,
       board: { width: scene.width, height: scene.height },
-      color: nextAreaColor(state.areas)
+      color: nextAreaColor([...getSharedAreas(), ...state.areas])
     });
     update();
   });
@@ -128,6 +171,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
 
   function drawLayer() {
     areaLayer.replaceChildren();
+    drawSharedAreas();
     for (const area of state.areas) {
       if (active && area.id === active.id) continue;
       drawAreaCells(areaLayer, area, area.id === selectedAreaId, scene, state.pieces, (clickedId) => {
@@ -258,6 +302,11 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
       const hintText = HINTS[active.shape] + (isDirected(active) && base && base.width > 1 ? " Arraste o ponto branco para mudar de onde sai." : "");
       const hint = createEl("small", "tactical-area-hint", hintText);
 
+      const colors = createColorPicker(active, (color) => {
+        active = { ...active, color };
+        drawLayer();
+      });
+
       hitsBox = buildHitsBox(active);
 
       const actions = createEl("div", "tactical-area-actions");
@@ -280,13 +329,11 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
         trigger.focus();
       }));
 
-      card.append(shapesRow, row, hint, hitsBox, actions);
+      card.append(shapesRow, row, colors, hint, hitsBox, actions);
       return;
     }
 
     const title = createEl("div", "tactical-area-title");
-    const swatch = createEl("i");
-    swatch.style.background = AREA_COLORS[shown.color % AREA_COLORS.length];
     const nameInput = createEl("input");
     nameInput.type = "text";
     nameInput.maxLength = 40;
@@ -296,7 +343,8 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
     nameInput.addEventListener("input", () => {
       state.renameArea(shown.id, nameInput.value);
     });
-    title.append(swatch, nameInput);
+    title.append(nameInput);
+    const colors = createColorPicker(shown, (color) => state.recolorArea(shown.id, color));
 
     hitsBox = buildHitsBox(shown);
 
@@ -318,12 +366,17 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
       close();
     }));
 
-    card.append(title, hitsBox, actions);
+    card.append(title, colors, hitsBox, actions);
   }
 
   function drawList() {
     list.replaceChildren();
-    list.hidden = state.areas.length === 0;
+    list.hidden = state.areas.length + getSharedAreas().length === 0;
+    for (const area of getSharedAreas()) {
+      const item = createEl("span", "tactical-area-shared");
+      item.append(createSwatch(area), document.createTextNode(area.label));
+      list.appendChild(item);
+    }
     for (const area of state.areas) {
       const hits = getPiecesInArea(area, state.pieces, scene);
       const isSelected = area.id === selectedAreaId;
@@ -332,9 +385,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
         state.selectPiece(null);
         update();
       }, `tactical-area-chip${isSelected ? " is-active" : ""}`);
-      const swatch = createEl("i");
-      swatch.style.background = AREA_COLORS[area.color % AREA_COLORS.length];
-      btn.append(swatch, document.createTextNode(`${getAreaLabel(area)} · ${hits.length}`));
+      btn.append(createSwatch(area), document.createTextNode(`${getAreaLabel(area)} · ${hits.length}`));
       list.appendChild(btn);
     }
   }
@@ -458,10 +509,12 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
 }
 
 function drawAreaCells(container, area, isActive, scene, pieces, onSelect) {
-  const cells = getAreaCells(area, pieces, scene);
-  if (!cells.length) return;
+  const select = onSelect && area.id ? () => onSelect(area.id) : null;
+  drawCells(container, getAreaCells(area, pieces, scene), getColor(area), scene, isActive, select);
+}
+
+function drawCells(container, cells, color, scene, isActive = false, onSelect = null) {
   const set = new Set(cells);
-  const color = AREA_COLORS[area.color % AREA_COLORS.length];
   const widthPct = 100 / scene.width;
   const heightPct = 100 / scene.height;
 
@@ -480,10 +533,10 @@ function drawAreaCells(container, area, isActive, scene, pieces, onSelect) {
     if (y === scene.height - 1 || !set.has((y + 1) * scene.width + x)) cell.style.borderBottom = "2px solid var(--area-color)";
     if (x === 0 || !set.has(y * scene.width + (x - 1))) cell.style.borderLeft = "2px solid var(--area-color)";
 
-    if (onSelect && area.id) {
+    if (onSelect) {
       cell.style.pointerEvents = "auto";
       cell.style.cursor = "pointer";
-      cell.addEventListener("click", () => onSelect(area.id));
+      cell.addEventListener("click", onSelect);
     }
     container.appendChild(cell);
   }

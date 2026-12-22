@@ -66,7 +66,8 @@ function createLiveMaster() {
     }
     const scene = toLiveScene(tacticalMap, state.pieces, {
       sight: getPlayerSight(tacticalMap, state.playerSight),
-      publicIds: publicIdsByState.get(state)
+      publicIds: publicIdsByState.get(state),
+      areas: state.areas
     });
     const text = JSON.stringify(scene);
     // A seleção de uma peça também avisa, e não muda nada para os jogadores.

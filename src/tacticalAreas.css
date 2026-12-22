@@ -83,6 +83,7 @@
 .tactical-area-shapes,
 .tactical-area-actions,
 .tactical-area-list,
+.tactical-area-colors,
 .tactical-area-row {
   display: flex;
   flex-wrap: wrap;
@@ -134,8 +135,34 @@
   border-color: #f1d6a8;
 }
 
+.tactical-area-shared {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 5px;
+  color: #f2e6d8;
+  font-size: 12px;
+}
+
+.tactical-area-card .tactical-area-color {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--area-color);
+  background-clip: padding-box;
+  cursor: pointer;
+}
+
+.tactical-area-card .tactical-area-color[aria-pressed="true"] {
+  outline: 2px solid #f1d6a8;
+  outline-offset: 1px;
+}
+
 .tactical-area-chip i,
-.tactical-area-title i {
+.tactical-area-shared i {
   width: 11px;
   height: 11px;
   border-radius: 3px;

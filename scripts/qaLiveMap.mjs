@@ -115,6 +115,33 @@ try {
   assert.ok(await card.isVisible());
   await card.getByRole("button", { name: "Fechar" }).click();
 
+  // Áreas: a que está em posicionamento fica só com o mestre; a fixada chega com a cor e sai ao remover.
+  const areaCard = board(master).locator(".tactical-area-card");
+  const playerAreas = board(player).locator(".tactical-area-cell");
+  await board(master).getByRole("button", { name: "Área de efeito" }).click();
+  await areaCard.getByRole("button", { name: "Círculo" }).click();
+  await areaCard.getByRole("button", { name: "Vermelho" }).click();
+  await master.waitForTimeout(400);
+  assert.equal(await playerAreas.count(), 0, "a área não fixada apareceu para o jogador");
+  await areaCard.getByRole("button", { name: "Fixar" }).click();
+  await until(async () => await playerAreas.count() > 0, "a área fixada não chegou");
+  assert.equal(await playerAreas.count(), await board(master).locator(".tactical-area-cell").count());
+  assert.equal(await playerAreas.first().evaluate((node) => node.style.getPropertyValue("--area-color")), "#ff5a4f");
+  assert.equal(await board(player).locator(".tactical-area-shared").textContent(), "Círculo de 6 m");
+  await player.screenshot({ path: path.join(screenshotsDir, "jogador-area.png") });
+  await board(master).screenshot({ path: path.join(screenshotsDir, "mestre-area.png") });
+  await board(player).getByRole("button", { name: "Área de efeito" }).click();
+  await board(player).locator(".tactical-area-card").getByRole("button", { name: "Fixar" }).click();
+  await master.waitForTimeout(300);
+  assert.equal(await board(master).locator(".tactical-area-list button").count(), 1, "a área do jogador saiu do aparelho dele");
+  await board(master).locator(".tactical-area-list button").click();
+  await areaCard.getByRole("textbox").fill("Segredo do mestre");
+  await areaCard.getByRole("button", { name: "Remover área" }).click();
+  await until(async () => await board(player).locator(".tactical-area-shared").count() === 0, "a área removida ficou com o jogador");
+  await board(player).locator(".tactical-area-list button").click();
+  await board(player).getByRole("button", { name: "Remover área" }).click();
+  assert.ok(!sent.join().includes("Segredo"), "o nome digitado da área saiu do aparelho");
+
   // 5. Conflito: os dois arrastam a mesma peça, e vale o mestre.
   await drag(master, "party-1", 2, -1, { drop: false });
   await drag(player, "ally-2", 0, -3);
@@ -157,6 +184,15 @@ try {
   await until(async () => await board(player).locator(".tactical-piece.is-enemy").count() >= 1, "o inimigo perto não apareceu");
   await player.screenshot({ path: path.join(screenshotsDir, "jogador-trevas.png") });
   secrets();
+
+  // Um círculo grande chega cortado no que o grupo vê.
+  await board(master).getByRole("button", { name: "Área de efeito" }).click();
+  await areaCard.getByRole("button", { name: "Círculo" }).click();
+  await areaCard.getByLabel("Tamanho").selectOption("30");
+  await areaCard.getByRole("button", { name: "Fixar" }).click();
+  await until(async () => await playerAreas.count() > 0, "a área no escuro não chegou");
+  assert.ok(await playerAreas.count() < await board(master).locator(".tactical-area-cell").count());
+  await player.screenshot({ path: path.join(screenshotsDir, "jogador-area-trevas.png") });
 
   // 8. Queda de rede do jogador, recarga do mestre e volta à mesma sala.
   await player.context().setOffline(true);

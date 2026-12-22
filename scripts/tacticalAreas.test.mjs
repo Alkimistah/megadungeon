@@ -17,7 +17,7 @@ import {
   rotateArea,
   slideAreaOrigin
 } from "../src/tacticalAreas.js";
-import { createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
+import { createStandaloneTacticalState, createTacticalEncounterSession } from "../src/tacticalEncounterSession.js";
 import { toPlayerScene } from "../src/tacticalShare.js";
 
 function draw(cells, board) {
@@ -399,4 +399,13 @@ test("toPlayerScene é idêntico com ou sem áreas fixadas", () => {
 
   const after = toPlayerScene(map, state.pieces);
   assert.deepEqual(after, before);
+});
+
+test("trocar a cor não mexe no lugar da área", () => {
+  const scene = { width: 20, height: 14, terrain: Array(280).fill("floor"), pieces: [{ id: "e1", name: "Lobo", side: "enemy", kind: "enemy", x: 4, y: 4, width: 1, height: 1 }] };
+  const state = createStandaloneTacticalState(scene, []);
+  const saved = state.saveArea(createArea("cone", { pieces: state.pieces, board: scene }));
+  state.movePiece("e1", 9, 9);
+  state.recolorArea(saved.id, 4);
+  assert.deepEqual(state.areas, [{ ...saved, color: 4 }]);
 });

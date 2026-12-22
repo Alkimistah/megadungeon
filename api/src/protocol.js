@@ -5,6 +5,8 @@ export const MAX_MESSAGE_CHARS = 256 * 1024;
 const MAX_SIDE = 64;
 const MAX_PIECES = 120;
 const MAX_ENTRIES = 200;
+const MAX_AREAS = 40;
+const MAX_COLORS = 32;
 const KINDS = new Set(["party", "enemy", "boss", "extra"]);
 const THEME_KEYS = ["theme", "ground", "flow"];
 
@@ -52,6 +54,11 @@ function marker(entry, count) {
   };
 }
 
+function area({ label, color, indices: covered }, count) {
+  check(isText(label, 80) && isIntegerIn(color, 0, MAX_COLORS - 1));
+  return { label, color, indices: indices(covered, count) };
+}
+
 function piece(entry, boardWidth, boardHeight) {
   const { id, name, glyph, side, kind, x, y, width, height, character, art } = entry;
   check(isId(id) && isText(name, 80) && isText(glyph, 8) && (side === "ally" || side === "enemy") && KINDS.has(kind));
@@ -92,6 +99,7 @@ export function sanitizeScene(scene) {
         return { type: entry.type, indices: indices(entry.indices, count) };
       }),
       markers: list(scene.markers, (entry) => marker(entry, count)),
+      ...(scene.areas === undefined ? {} : { areas: list(scene.areas, (entry) => area(entry, count), MAX_AREAS) }),
       climate: list(scene.climate, namedEffect),
       info: info === null ? null : {
         ...namedEffect(info),

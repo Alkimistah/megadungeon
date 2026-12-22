@@ -28,6 +28,15 @@ test("cena malformada é recusada", () => {
   assert.equal(sanitizeScene(null), null);
 });
 
+test("as áreas fixadas passam só com rótulo, cor e quadrados", () => {
+  const area = { label: "Círculo de 6 m", color: 4, indices: [0, 1] };
+  assert.deepEqual(sanitizeScene(scene({ areas: [{ ...area, name: "segredo", ownerId: "segredo" }] })), scene({ areas: [area] }));
+  for (const changes of [{ label: 3 }, { label: "x".repeat(81) }, { color: "red" }, { color: 32 }, { indices: [8] }, { indices: null }]) {
+    assert.equal(sanitizeScene(scene({ areas: [{ ...area, ...changes }] })), null, JSON.stringify(changes));
+  }
+  assert.equal(sanitizeScene(scene({ areas: Array(41).fill(area) })), null);
+});
+
 test("o jogador só move peça do grupo, dentro do mapa", () => {
   const move = (changes) => sanitizeMove({ pieceId: "ally-1", x: 2, y: 1, requestId: "m-1", ...changes }, scene());
   assert.deepEqual(move(), { pieceId: "ally-1", x: 2, y: 1, requestId: "m-1" });

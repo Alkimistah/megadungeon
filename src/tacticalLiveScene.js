@@ -1,3 +1,4 @@
+import { getAreaCells, getAreaLabel } from "./tacticalAreas.js";
 import { getHiddenPieceIds, isValidPlayerScene, toPlayerScene } from "./tacticalShare.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getSeenCells, getVisiblePieces } from "./tacticalSight.js";
@@ -29,11 +30,31 @@ export function getLivePieces(scene, pieces, sight) {
   return sight ? getVisiblePieces(known, scene, sight, { hideExtras: true }) : known;
 }
 
+// A API recusa a cena que passa deste número.
+const MAX_AREAS = 40;
+
+/**
+ * Áreas fixadas, já em quadrados e só onde os jogadores veem. O nome digitado pelo mestre não vai, e a
+ * emanação de uma criatura que eles não veem também não: a aura mostraria onde ela está.
+ */
+function toLiveAreas(areas, pieces, scene, visible, seen) {
+  const visibleIds = new Set(visible.map(({ id }) => id));
+  return areas
+    .filter((area) => area.shape !== "emanation" || visibleIds.has(area.ownerId))
+    .map((area) => ({
+      label: getAreaLabel({ ...area, name: "" }),
+      color: area.color,
+      indices: getAreaCells(area, pieces, scene).filter((index) => !seen || seen.has(index))
+    }))
+    .filter(({ indices }) => indices.length)
+    .slice(-MAX_AREAS);
+}
+
 /**
  * Cena que sai da tela do mestre: a do QR, sem nada fora da visão dos jogadores. O corte é feito aqui, antes
  * do envio, porque a API e o aparelho dos jogadores não podem receber o que o escuro esconde.
  */
-export function toLiveScene(tacticalMap, pieces, { sight, publicIds }) {
+export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [] }) {
   const scene = readLegacyTacticalScene(tacticalMap);
   const visible = getLivePieces(scene, pieces, sight);
   const playerScene = toPlayerScene(tacticalMap, visible, { sight });
@@ -49,9 +70,10 @@ export function toLiveScene(tacticalMap, pieces, { sight, publicIds }) {
   const markers = playerScene.markers.map((marker) => (
     marker.pieceId ? { ...marker, pieceId: idByExport.get(marker.pieceId).id } : marker
   ));
-  if (!sight) return { ...playerScene, markers, pieces: livePieces };
+  const seen = sight ? getSeenCells(pieces, scene, sight) : null;
+  const liveAreas = toLiveAreas(areas, pieces, scene, visible, seen);
+  if (!seen) return { ...playerScene, markers, areas: liveAreas, pieces: livePieces };
 
-  const seen = getSeenCells(pieces, scene, sight);
   const onlySeen = (cells) => cells.map((cell, index) => (seen.has(index) ? cell : null));
   const cutIndices = (entries) => entries
     .map((entry) => (entry.indices ? { ...entry, indices: entry.indices.filter((index) => seen.has(index)) } : entry))
@@ -62,8 +84,15 @@ export function toLiveScene(tacticalMap, pieces, { sight, publicIds }) {
     ...(playerScene.terrainBase ? { terrainBase: onlySeen(playerScene.terrainBase) } : {}),
     features: cutIndices(playerScene.features),
     markers: cutIndices(markers),
+    areas: liveAreas,
     pieces: livePieces
   };
+}
+
+function isValidArea(area, cellCount) {
+  return typeof area?.label === "string" && Number.isInteger(area.color) && area.color >= 0
+    && Array.isArray(area.indices)
+    && area.indices.every((index) => Number.isInteger(index) && index >= 0 && index < cellCount);
 }
 
 /** Lê a cena recebida, que é dado não confiável. Quadrado fora da visão vira chão coberto. Null se inválida. */
@@ -71,5 +100,8 @@ export function readLiveScene(data) {
   if (data?.v !== 1 || !Array.isArray(data.terrain)) return null;
   const unseenCells = new Set(data.terrain.flatMap((cell, index) => (cell === null ? [index] : [])));
   const scene = { ...data, terrain: data.terrain.map((cell) => cell ?? "floor") };
-  return isValidPlayerScene(scene) ? { scene, unseenCells } : null;
+  // Sem o campo, a API publicada ainda é a anterior às áreas.
+  const areas = data.areas ?? [];
+  if (!isValidPlayerScene(scene) || !Array.isArray(areas)) return null;
+  return areas.every((area) => isValidArea(area, scene.terrain.length)) ? { scene, unseenCells, areas } : null;
 }
