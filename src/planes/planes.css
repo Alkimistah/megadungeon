@@ -448,6 +448,72 @@
   --sheet-btn: #241932;
 }
 
+[data-plane="luz"] {
+  --sel: #7a2fa0;
+  --dnb: #3d7d51;
+  --dnbg: #e3efdc;
+  --dnt: #22592f;
+  --bg: #efe4cb;
+  --head: #fff6df;
+  --line: #a9822f;
+  --soft: #d6c08e;
+  --card: #fffaf0;
+  --hot: #a85f00;
+  --act: #84540b;
+  --act-hover: #9c6614;
+  --actb: #5f3b04;
+  --tx: #2a2112;
+  --tx2: #574628;
+  --btn: #f1e0b6;
+  --btn-hover: #e6d09a;
+  --off: #dfcfa8;
+  --selbg: #ead6f2;
+  --note: #f5e8c8;
+  --sheet: #f7edd6;
+  --sheet-btn: #f1e0b6;
+}
+
+/* A janela de combate traz as fichas e os painéis de PV do app, feitos para fundo escuro: na Luz ela também é escura. */
+.planes-combat-dialog[data-plane="luz"] {
+  --sel: #ffe08a;
+  --dnb: #4f8f63;
+  --dnbg: #17261f;
+  --dnt: #9be0b0;
+  --bg: #1d160b;
+  --head: #4a3713;
+  --line: #a9822f;
+  --soft: #6b5527;
+  --card: #2a2112;
+  --hot: #ffd98a;
+  --act-hover: #9c6614;
+  --actb: #c79a3a;
+  --tx: #fbf3e0;
+  --tx2: #e0d0ac;
+  --btn: #463718;
+  --btn-hover: #57451f;
+  --off: #54431f;
+  --selbg: #54431f;
+  --note: #3d301a;
+  --sheet: #241c0f;
+  --sheet-btn: #3a2e17;
+}
+
+/* O cabeçalho segue escuro, e os cartões são claros. */
+.planes-header-progress[data-plane="luz"] {
+  --tx2: #f3e4bf;
+  --hot: #ffd98a;
+  --off: #7a6230;
+}
+
+/* Os ícones são brancos, menos o dado (preto) e o do chefe (vermelho). */
+[data-plane="luz"] .planes-event:not(.is-boss) .planes-kind-icon {
+  filter: invert(1);
+}
+
+[data-plane="luz"] .planes-event:not(.is-boss) .planes-kind-icon-dice {
+  filter: none;
+}
+
 .planes-floor {
   --pc: color-mix(in srgb, var(--card) 84%, transparent);
 

@@ -31,7 +31,7 @@ let environmentPanelId = 0;
 export const TACTICAL_LEGEND_ORDER = [
   "wall", "party", "boss", "enemy", "hidden", "trap", "pit", "web",
   "water", "current", "lava", "shallow-lava", "deck", "bridge", "canopy", "tree", "foliage", "swamp", "loose-earth", "rubble", "wet", "clearing",
-  "slope", "trench", "wind", "air-bubble", "quicksand", "dim-light", "shadow-web", "concealment", "difficult", "polished-crystal", "crystal-shards", "mechanism",
+  "slope", "trench", "wind", "air-bubble", "quicksand", "dim-light", "shadow-web", "light-beam", "light-crystal", "mirror", "concealment", "difficult", "polished-crystal", "crystal-shards", "mechanism",
   "objective", "door", "advantage", "obstacle", "reinforcement"
 ];
 

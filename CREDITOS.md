@@ -32,7 +32,7 @@ Arquivos:
 - `trap.svg` (nome local; game-icons `wolf-trap`)
 - `treasure.svg` (nome local; game-icons `locked-chest`)
 - `unknown.svg` (nome local; game-icons `perspective-dice-six-faces-random`)
-- `medieval-gate`, `breaking-chain`, `anvil`, `furnace`, `snowflake-1`, `drama-masks`, `vortex`, `heavy-lightning`, `triquetra`, `crystal-eye`, `gemini`, `obelisk`, `earth-crack`, `hawk-emblem`, `griffin-symbol`, `zeus-sword`, `tornado`, `masked-spider`, `snake`, `eyestalk` e `quill-ink` (emblemas de chefes em `src/tacticalEnemyArt.js`)
+- `medieval-gate`, `breaking-chain`, `anvil`, `furnace`, `snowflake-1`, `drama-masks`, `vortex`, `heavy-lightning`, `triquetra`, `crystal-eye`, `gemini`, `obelisk`, `earth-crack`, `hawk-emblem`, `griffin-symbol`, `zeus-sword`, `tornado`, `masked-spider`, `snake`, `eyestalk`, `quill-ink`, `scales`, `charging-bull`, `broken-pottery` e `saber-and-pistol` (emblemas de chefes em `src/tacticalEnemyArt.js`)
 
 Para conferir o autor de cada ícone, consulte a página do ícone em game-icons.net.
 

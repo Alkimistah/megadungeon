@@ -1,5 +1,6 @@
 import { getCreatureById } from "../creatureCatalog/index.js";
 import { createRng } from "../random.js";
+import { getEnemyArt } from "../tacticalEnemyArt.js";
 import { createTacticalScene } from "../tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "../tacticalScenePieces.js";
 import { TACTICAL_FEATURE_LABELS } from "../tacticalTerrain.js";
@@ -95,7 +96,9 @@ export function createPlaneMaps({
   cloud,
   addCrossing = null,
   addHazard = null,
-  noStartTiles = []
+  noStartTiles = [],
+  noStartMarks = [],
+  mirages = 0
 }) {
   const placeNames = Object.freeze(Object.keys(places));
   const bossFloors = Object.freeze(Object.keys(bosses).map(Number));
@@ -254,6 +257,32 @@ export function createPlaneMaps({
     return search(0, partyTiles, []);
   }
 
+  /** Ninguém começa em cima de certos efeitos: para posicionar as peças, eles contam como obstáculo. */
+  function withStartLimits(layout) {
+    const avoided = noStartMarks.flatMap(type => layout.marks?.[type] ?? []);
+    if (!avoided.length) return layout;
+    const terrain = [...layout.terrain];
+    for (const index of avoided) terrain[index] = "obstacle";
+    return { ...layout, terrain };
+  }
+
+  /**
+   * Reflexos de inimigos do próprio combate, misturados aos verdadeiros: os jogadores leem "Inimigo 1, 2, 3"
+   * na ordem da lista, e ela não pode dizer quais são os falsos.
+   */
+  function withMirages(units, rng) {
+    if (!units.length) return units;
+    const mixed = [...units];
+    for (let i = 0; i < mirages; i += 1) {
+      const { creatureId, name, width, height } = units[Math.floor(rng() * units.length)];
+      const art = getEnemyArt(getCreatureById(creatureId)?.type);
+      mixed.splice(Math.floor(rng() * (mixed.length + 1)), 0, {
+        id: `mirage:${i}`, name: `Miragem de ${name}`, side: "enemy", kind: "enemy", width, height, ...(art ? { art } : {})
+      });
+    }
+    return mixed;
+  }
+
   function placeEnemies(layout, units, rng, party) {
     // Repete o sorteio da área se a tentativa deixou peças sobrepostas ou em terreno impróprio.
     for (let attempt = 0; ; attempt += 1) {
@@ -325,9 +354,11 @@ export function createPlaneMaps({
     const allies = getTacticalPartyPieces(party);
     const bossCreatureId = isBoss ? encounter.items.find(item => item.kind === "creature")?.creatureId : undefined;
     const units = getTacticalEncounterUnits(encounter.items, { isBoss, bossCreatureId });
+    const starts = withStartLimits(layout);
+    const placed = river && mirages && !isBoss ? withMirages(units, createRng(`${seed}:${event.id}:miragem`)) : units;
     const enemies = boss
-      ? placeBossUnits(layout, units, allies)
-      : placeEnemies(layout, units, createRng(`${seed}:${event.id}:inimigos`), allies);
+      ? placeBossUnits(starts, units, allies)
+      : placeEnemies(starts, placed, createRng(`${seed}:${event.id}:inimigos`), allies);
     const scene = createTacticalScene({
       width, height, terrain, terrainBase, pieces: [...allies, ...enemies],
       features: [
@@ -337,7 +368,7 @@ export function createPlaneMaps({
     });
     return {
       theme, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),
-      scene, width, height, climate: [], enemyCount: enemies.length, trapCount: 0,
+      scene, width, height, climate: [], enemyCount: units.length, trapCount: 0,
       terrain: { name, effect, features }
     };
   }

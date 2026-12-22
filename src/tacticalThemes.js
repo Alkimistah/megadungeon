@@ -3,7 +3,8 @@ const THEMES = {
   agua: { grounds: new Set(["neve", "gruta", "trilha", "coral", "fundo"]), flows: new Set(["up"]) },
   terra: { grounds: new Set(["floresta", "cristais", "lama", "mina", "ninho"]), flows: new Set() },
   ar: { grounds: new Set(["ponte", "ninhos", "templo", "nuvens", "jardim", "duelo", "tempestade"]), flows: new Set(["left", "right", "up", "down"]) },
-  trevas: { grounds: new Set(["cripta", "velas", "teatro", "bosque", "rua", "passarela", "covil", "lua", "olho", "contrato"]), flows: new Set() }
+  trevas: { grounds: new Set(["cripta", "velas", "teatro", "bosque", "rua", "passarela", "covil", "lua", "olho", "contrato"]), flows: new Set() },
+  luz: { grounds: new Set(["vitrais", "patio", "cristal", "espelhos", "biblioteca", "escada", "tribunal", "pasto", "oficina", "honra"]), flows: new Set() }
 };
 
 export function readTacticalTheme(map) {

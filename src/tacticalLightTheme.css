@@ -1,0 +1,92 @@
+/* Plano da Luz (andares 31–50): cores e desenhos do mapa tático. */
+
+/* Pedra clara e dourada. O piso fica um pouco abaixo do branco para os feixes e as peças aparecerem. */
+[data-map-theme="luz"] {
+  --page: #2a2112; --header: #4a3713; --header-border: #c79a3a; --surface: #2a2112; --surface-alt: #3d301a; --panel: #2a2112;
+  --border: #a9822f; --border-soft: #6b5527; --action: #84540b; --action-hover: #9c6614;
+  --g: #d3c4a0; --g1: #dfd2b2; --g2: #c6b58e; --o: #8f7a4d; --o1: #b7a06d; --oe: #4a3a18;
+  --d: #a98f58; --d2: #ecdcb0; --k: #6b5527; --k1: #8b7138; --up: #e8dcbc; --up1: #fbf3dc; --up2: #a08a58;
+  --beam: #fff9d2; --beam-edge: #f0a800; --crystal: #7fd6e8;
+}
+[data-map-theme="luz"][data-map-ground="patio"] { --g: #dcc795; --g1: #e7d5a8; --g2: #cfb880; }
+[data-map-theme="luz"][data-map-ground="cristal"] { --g: #c3cfa6; --g1: #d0dbb5; --g2: #b3c093; --d: #5fb3c9; --d2: #d6f3f6; --o: #5a9db4; --o1: #a6dbe6; --oe: #2b5866; }
+[data-map-theme="luz"][data-map-ground="espelhos"] { --g: #cdc5b6; --g1: #dad3c6; --g2: #bfb5a3; }
+[data-map-theme="luz"][data-map-ground="biblioteca"] { --g: #d2bb95; --g1: #dec9a6; --g2: #c4ab82; --k: #7a4f2b; --k1: #b98550; }
+[data-map-theme="luz"][data-map-ground="tribunal"] { --g: #cbbfa8; --g1: #d9ceb9; --g2: #bdb097; }
+[data-map-theme="luz"][data-map-ground="pasto"] { --g: #cfc27a; --g1: #dccf8c; --g2: #bfb068; --d: #f29a1f; --d2: #fff3b0; }
+[data-map-theme="luz"][data-map-ground="oficina"] { --g: #d1b394; --g1: #ddc2a5; --g2: #c3a382; --d: #b5562f; --d2: #f0d9bf; --k: #7a4a30; --k1: #c98a5a; }
+[data-map-theme="luz"][data-map-ground="honra"] { --g: #d9d3c4; --g1: #e5e0d3; --g2: #ccc5b3; }
+
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-floor,
+[data-map-theme="luz"] .tactical-swatch.is-floor {
+  background: radial-gradient(circle at 28% 34%,var(--g1) 0 7%,transparent 8%),radial-gradient(circle at 70% 68%,var(--g2) 0 8%,transparent 9%),var(--g);
+}
+/* lajes polidas: vitrais, galeria, escadaria, tribunal e campo de honra */
+[data-map-theme="luz"]:is([data-map-ground="vitrais"],[data-map-ground="espelhos"],[data-map-ground="escada"],[data-map-ground="tribunal"],[data-map-ground="honra"]) :is(.tactical-cell.tactical-sprite.is-floor,.tactical-swatch.is-floor) {
+  background: linear-gradient(135deg,var(--g1) 0 50%,var(--g) 50%);
+}
+
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-difficult,
+[data-map-theme="luz"] .tactical-swatch.is-difficult {
+  background: radial-gradient(circle at 25% 30%,var(--d) 0 13%,transparent 14%),radial-gradient(circle at 68% 26%,var(--d2) 0 12%,transparent 13%),radial-gradient(circle at 45% 70%,var(--d) 0 15%,transparent 16%),radial-gradient(circle at 80% 72%,var(--d2) 0 10%,transparent 11%),var(--g);
+}
+
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-obstacle,
+[data-map-theme="luz"] .tactical-swatch.is-obstacle,
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.has-item.item-obstacle::before {
+  background: linear-gradient(135deg,var(--o1) 0 46%,var(--o) 47%);
+  box-shadow: inset 0 0 0 2px var(--oe);
+}
+
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-wall,
+[data-map-theme="luz"] .tactical-swatch.is-wall {
+  background: linear-gradient(var(--k1),var(--k1)) 0 50%/100% 2px no-repeat,linear-gradient(var(--k1),var(--k1)) 50% 0/2px 50% no-repeat,linear-gradient(var(--k1),var(--k1)) 0 100%/2px 50% no-repeat,var(--k);
+}
+/* estantes e prateleiras: lombadas e vasos em pé */
+[data-map-theme="luz"][data-map-ground="biblioteca"] :is(.tactical-cell.tactical-sprite.is-wall,.tactical-swatch.is-wall),
+[data-map-theme="luz"][data-map-ground="oficina"] :is(.tactical-cell.tactical-sprite.is-wall,.tactical-swatch.is-wall) {
+  background: linear-gradient(var(--k),var(--k)) 0 50%/100% 12% no-repeat,repeating-linear-gradient(90deg,var(--k1) 0 14%,var(--k) 14% 20%);
+}
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-door.is-auto { background: var(--g); }
+
+/* relógio de sol, tribuna, patamares e degraus */
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-auto.is-advantage,
+[data-map-theme="luz"] .tactical-swatch.is-advantage { background: linear-gradient(135deg,#ffffff66 0 30%,transparent 31%),var(--up); }
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-bottom { --e-bottom: linear-gradient(to top,var(--oe) 0 8%,var(--up2) 8% 26%,transparent 26%); }
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-top { --e-top: linear-gradient(to bottom,var(--up2) 0 10%,transparent 10%); }
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-left { --e-left: linear-gradient(to right,var(--up2) 0 9%,transparent 9%); }
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-right { --e-right: linear-gradient(to left,var(--up2) 0 10%,transparent 10%); }
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-auto.is-slope,
+[data-map-theme="luz"] .tactical-swatch.is-slope { background: repeating-linear-gradient(to right,transparent 0 25%,var(--up2) 25% 33.3%),var(--up1); }
+[data-map-theme="luz"] .tactical-cell.tactical-sprite.is-auto.is-slope { --e-top: none; --e-bottom: none; --e-left: none; --e-right: none; }
+
+/* feixe de luz: quase branco, com faíscas laranja para não sumir no piso claro */
+[data-map-theme="luz"] .tactical-feature-sprite.is-light-beam,
+[data-map-theme="luz"] .tactical-swatch.is-light-beam {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  background: radial-gradient(circle,#fff 0 30%,var(--beam) 31% 52%,transparent 53%),repeating-linear-gradient(45deg,#ffd84dd0 0 4px,var(--beam-edge) 4px 7px);
+}
+
+/* cristal que solta ou desvia o feixe */
+[data-map-theme="luz"] .tactical-feature-sprite.is-light-crystal,
+[data-map-theme="luz"] .tactical-swatch.is-light-crystal {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  background: conic-gradient(from 45deg at 50% 50%,#e9fbff 0 25%,var(--crystal) 0 50%,#2f8fa8 0 75%,#b9eef7 0);
+  clip-path: polygon(50% 2%,96% 50%,50% 98%,4% 50%);
+}
+[data-map-theme="luz"] .tactical-cell:has(.is-light-crystal) { background: #35505a; box-shadow: none; }
+
+/* espelho */
+[data-map-theme="luz"] .tactical-feature-sprite.is-mirror,
+[data-map-theme="luz"] .tactical-swatch.is-mirror {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  background: linear-gradient(135deg,transparent 0 38%,#fff 38% 48%,transparent 48% 56%,#fff 56% 60%,transparent 60%),linear-gradient(#a9cfdc,#7fb0c2);
+  box-shadow: inset 0 0 0 2px #8a6a1f;
+}
+
+[data-map-theme="luz"] .tactical-piece.is-enemy,
+[data-map-theme="luz"] .tactical-piece.is-enemy .tactical-piece-disc,
+[data-map-theme="luz"] .tactical-piece .tactical-piece-disc.is-enemy,
+[data-map-theme="luz"] .tactical-piece-disc.is-enemy:not(.tactical-swatch) {
+  font-size: min(30px,calc(46cqw/var(--tactical-width)*var(--piece-width,1)));
+}

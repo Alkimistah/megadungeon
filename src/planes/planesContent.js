@@ -65,7 +65,7 @@ export const PLANE_DOORS = [
       title: "Nada se esconde",
       text: "Ninguém fica invisível. Todo acerto crítico ofusca o alvo por 1 rodada."
     },
-    playable: false,
+    playable: true,
     region: [1272, 1536]
   }
 ];

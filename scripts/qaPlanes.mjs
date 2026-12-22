@@ -17,6 +17,7 @@ import { checkDoneDoors, checkWaterFloors } from "./qaPlanesWater.mjs";
 import { checkAirFloors } from "./qaPlanesAir.mjs";
 import { checkDarkFloors } from "./qaPlanesDark.mjs";
 import { checkEarthFloors } from "./qaPlanesEarth.mjs";
+import { checkLightFloors } from "./qaPlanesLight.mjs";
 import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
@@ -39,6 +40,8 @@ const CAPTURE_ETAPA_AR = process.argv.includes("--capturas-ar");
 const ETAPA_AR_PREVIEWS = "tmp/previas/planos-ar";
 const CAPTURE_ETAPA_TREVAS = process.argv.includes("--capturas-trevas");
 const ETAPA_TREVAS_PREVIEWS = "tmp/previas/planos-trevas";
+const CAPTURE_ETAPA_LUZ = process.argv.includes("--capturas-luz");
+const ETAPA_LUZ_PREVIEWS = "tmp/previas/planos-luz";
 
 const failures = [];
 const pageErrors = [];
@@ -866,6 +869,14 @@ async function captureEtapaTrevas(page, name) {
   await page.screenshot({ path: join(ETAPA_TREVAS_PREVIEWS, `${name}.png`) });
 }
 
+async function captureEtapaLuz(page, name) {
+  if (!CAPTURE_ETAPA_LUZ) return;
+  await mkdir(ETAPA_LUZ_PREVIEWS, { recursive: true });
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(ETAPA_LUZ_PREVIEWS, `${name}.png`) });
+}
+
 async function captureEtapa3d(page, name) {
   if (!CAPTURE_ETAPA_3D) return;
   await mkdir(ETAPA_3D_PREVIEWS, { recursive: true });
@@ -1273,7 +1284,7 @@ async function checkPlanes41to50(browser) {
     await importSessionViaFile(page, buildPlanesSessionCode(hall41));
     await page.locator(".planes-hall").waitFor();
     await page.locator('[data-door="luz"]').click();
-    check(await page.getByRole("button", { name: "Em construção", exact: true }).isDisabled(), "Salão do 41 mantém as outras portas em construção");
+    check(await page.getByRole("button", { name: "Atravessar: andar 41", exact: true }).isEnabled(), "Salão do 41 deixa atravessar as outras portas");
     await page.getByRole("button", { name: "Fechar a porta", exact: true }).click();
     await page.locator('[data-door="fogo"]').click();
     await page.getByRole("button", { name: "Atravessar: andar 41", exact: true }).click();
@@ -1536,14 +1547,14 @@ async function main() {
       check(hall.text.bottom <= hall.image.bottom, `[${label}] o texto fica sobre a imagem`);
     }
 
-    // Salão: 6 portas com nome acessível; cada uma mostra seu texto; só fogo atravessa; Fechar a porta volta; Encerrar expedição não aparece no 31
+    // Salão: 6 portas com nome acessível; cada uma mostra seu texto; todas atravessam; Fechar a porta volta; Encerrar expedição não aparece no 31
     const doors = [
       { label: "Porta do Plano do Fogo", text: "O suor seca antes de escorrer.", playable: true },
       { label: "Porta do Plano da Água", text: "O chão está molhado", playable: true },
       { label: "Porta do Plano da Terra", text: "O chão treme de leve", playable: true },
       { label: "Porta do Plano do Ar", text: "O vento assobia por baixo da porta", playable: true },
       { label: "Porta do Plano das Trevas", text: "A luz das tochas se inclina", playable: true },
-      { label: "Porta do Plano da Luz", text: "Não existem sombras aqui.", playable: false }
+      { label: "Porta do Plano da Luz", text: "Não existem sombras aqui.", playable: true }
     ];
 
     for (const door of doors) {
@@ -2200,6 +2211,9 @@ async function main() {
     });
     await checkDarkFloors(browser, {
       check, openFreshContext, loadDay: loadFireDay, capture: captureEtapaTrevas
+    });
+    await checkLightFloors(browser, {
+      check, openFreshContext, loadDay: loadFireDay, checkPlayerMapMatches, capture: captureEtapaLuz
     });
     await checkDoneDoors(browser, {
       check, openFreshContext, loadHall, capture: captureEtapa3d
