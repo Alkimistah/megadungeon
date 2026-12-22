@@ -78,6 +78,13 @@ export const PRESSURE_LEVELS = [
   { name: "Extrema", rest: "sem descanso", phenomena: 3 }
 ];
 
+// O momento em que o fenômeno acontece, igual em todos os planos: a janela "Encerrar o dia" lembra quem o usa.
+const NIGHT_PHENOMENON = "À noite, depois do descanso";
+
+export function getNightPhenomena(phenomena) {
+  return phenomena.filter(({ when }) => when === NIGHT_PHENOMENON);
+}
+
 export const PLANES_TIERS = [
   { floors: [31, 35], challenge: 9, dc: 24, resistDc: 28 },
   { floors: [36, 40], challenge: 10, dc: 25, resistDc: 30 },

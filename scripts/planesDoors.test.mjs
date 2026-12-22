@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { PLANE_DOORS } from "../src/planes/planesContent.js";
+import { getNightPhenomena, PLANE_DOORS } from "../src/planes/planesContent.js";
 import { getPlayablePlane } from "../src/planes/planesRegistry.js";
 import { createPlanesState } from "../src/planes/planesState.js";
 import { PLANE_MAP_BUILDERS } from "../src/planes/planesTacticalMaps.js";
@@ -103,4 +103,14 @@ test("todo plano jogável tem as mesmas cores definidas na tela do andar", () =>
   };
   const expected = colorsOf("fogo");
   for (const { id } of PLANE_DOORS.filter(door => door.playable)) assert.deepEqual(colorsOf(id), expected, id);
+});
+
+// A janela "Encerrar o dia" lembra estes fenômenos; quem escreve o momento de outro jeito fica sem aviso.
+test("todo plano jogável tem um fenômeno noturno que a janela de encerrar o dia reconhece", () => {
+  const nights = PLANE_DOORS.filter(door => door.playable)
+    .map(({ id }) => [id, getNightPhenomena(getPlayablePlane(id).phenomena).map(({ name }) => name)]);
+  for (const [id, names] of nights) assert.equal(names.length, 1, id);
+  const byPlane = Object.fromEntries(nights);
+  assert.deepEqual([byPlane.fogo, byPlane.agua, byPlane.terra, byPlane.ar],
+    [["Calor extremo"], ["Frio nos ossos"], ["Pó que corrói"], ["O vento levou"]]);
 });

@@ -509,6 +509,35 @@ async function checkFirePhenomena(browser) {
   }
 }
 
+// Fogo fica em checkFirePhenomena; aqui, o mesmo lembrete nos outros planos.
+async function checkNightPhenomena(browser) {
+  const { context, page } = await openFreshContext(browser);
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+    for (const [planeId, phenomenonId] of [["agua", "frio"], ["terra", "po"], ["ar", "levou"]]) {
+      let state = null;
+      let phenomenon = null;
+      for (let attempt = 0; attempt < 200 && !phenomenon; attempt += 1) {
+        state = createPlanesState();
+        state.initialize({ seed: `qa-noite-${planeId}-${attempt}`, partySize: 6 });
+        state.enterPlane(planeId);
+        state.endDay();
+        phenomenon = state.getSnapshot().phenomena.find(({ id }) => id === phenomenonId);
+      }
+      if (!phenomenon) throw new Error(`Nenhuma sessão de QA com ${phenomenonId}.`);
+      await loadFireDay(page, state);
+      await page.getByRole("button", { name: "Encerrar o dia", exact: true }).click();
+      const dialog = page.locator("dialog.planes-dialog[open]");
+      await dialog.waitFor();
+      check(await dialog.getByText(`Depois do descanso: ${phenomenon.name}.`, { exact: true }).isVisible()
+        && await dialog.getByText(phenomenon.text, { exact: true }).isVisible(), `Encerrar o dia lembra ${phenomenon.name}`);
+      await capturePhenomena(page, `encerrar-o-dia-${phenomenonId}`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 const REVELATIONS = {
   "pressure-up": ["O plano reage. A pressão sobe para Moderada.", "O plano reage, mas o grupo percebe a tempo. A pressão não muda."],
   "pressure-down": ["Era uma chance de acalmar o fogo, e o grupo a perdeu. A pressão não muda.", "O fogo se acalma. A pressão desce para Nula."],
@@ -2145,6 +2174,7 @@ async function main() {
     await checkImportedFireBosses(browser);
     await checkImportedFireCombatSeeds(browser);
     await checkFirePhenomena(browser);
+    await checkNightPhenomena(browser);
     await checkPlanes41to50(browser);
     await checkWaterScreen(browser);
     await checkWaterMaps(browser);

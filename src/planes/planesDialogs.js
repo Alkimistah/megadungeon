@@ -5,7 +5,7 @@ import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
 import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { getPlane } from "./planesRegistry.js";
 import { createMeeple } from "../meeples.js";
-import { PRESSURE_LEVELS } from "./planesContent.js";
+import { getNightPhenomena, PRESSURE_LEVELS } from "./planesContent.js";
 import { createPlaneTacticalMap } from "./planesTacticalMaps.js";
 
 export function revelationText(plane, { outcome, passed, pressure }) {
@@ -190,12 +190,11 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
         pRest.textContent = `Esta noite: ${restText}${badRestHint}.`;
         inner.appendChild(pRest);
 
-        const heat = snapshot.phenomena.find(({ id }) => id === "calor");
-        if (heat) {
+        for (const phenomenon of getNightPhenomena(snapshot.phenomena)) {
           const title = document.createElement("strong");
-          title.textContent = "Depois do descanso: Calor extremo.";
+          title.textContent = `Depois do descanso: ${phenomenon.name}.`;
           const rule = document.createElement("p");
-          rule.textContent = heat.text;
+          rule.textContent = phenomenon.text;
           const notice = document.createElement("div");
           notice.className = "planes-phen-notice";
           notice.append(title, rule);
