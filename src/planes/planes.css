@@ -373,6 +373,31 @@
   --sheet-btn: #0f2b36;
 }
 
+[data-plane="terra"] {
+  --sel: #ffe08a;
+  --dnb: #4f8f63;
+  --dnbg: #142019;
+  --dnt: #9be0b0;
+  --bg: #14130d;
+  --head: #2f2c1b;
+  --line: #857947;
+  --soft: #4b462d;
+  --card: #222016;
+  --hot: #dcbc68;
+  --act: #55702d;
+  --act-hover: #668637;
+  --actb: #9cb86a;
+  --tx: #f4f0e1;
+  --tx2: #d9d2b8;
+  --btn: #3a3622;
+  --btn-hover: #4a452c;
+  --off: #443f29;
+  --selbg: #4a4420;
+  --note: #333020;
+  --sheet: #1a1912;
+  --sheet-btn: #2b281b;
+}
+
 .planes-floor {
   --pc: color-mix(in srgb, var(--card) 84%, transparent);
 

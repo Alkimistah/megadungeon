@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { PLANE_DOORS } from "../src/planes/planesContent.js";
 import { getPlayablePlane } from "../src/planes/planesRegistry.js";
@@ -90,4 +91,16 @@ test("todo plano jogável cumpre o contrato e tem mapas e tema próprios", () =>
     assert.equal(typeof PLANE_MAP_BUILDERS[id], "function", `${id} sem mapas em planesTacticalMaps.js`);
     assert.ok(isValidTacticalTheme({ theme: id }), `${id} sem tema em tacticalThemes.js`);
   }
+});
+
+// Sem o bloco de cores, os cartões do andar ficam transparentes sobre a paisagem.
+test("todo plano jogável tem as mesmas cores definidas na tela do andar", () => {
+  const css = readFileSync(new URL("../src/planes/planes.css", import.meta.url), "utf8");
+  const colorsOf = (id) => {
+    const block = css.match(new RegExp(`\\[data-plane="${id}"\\] \\{([^}]+)\\}`));
+    assert.ok(block, `${id} sem cores em planes.css`);
+    return [...block[1].matchAll(/(--[\w-]+):/g)].map(([, name]) => name).sort();
+  };
+  const expected = colorsOf("fogo");
+  for (const { id } of PLANE_DOORS.filter(door => door.playable)) assert.deepEqual(colorsOf(id), expected, id);
 });
