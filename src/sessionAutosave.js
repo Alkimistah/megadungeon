@@ -46,6 +46,7 @@ export class AutosaveConflictError extends Error {
 }
 
 // A última aba que começou ou continuou uma expedição é a dona do salvamento; as outras não gravam por cima dela.
+// Encerrar apaga a sessão e mantém o dono: sem ele, uma aba antiga recriaria a expedição encerrada.
 // Dono e sessão são conferidos na mesma transação, então duas abas nunca se intercalam.
 async function writeAsOwner(claim, write) {
   const database = await openDatabase();
@@ -72,7 +73,7 @@ export function saveAutosave(session, { claim = false } = {}) {
 
 export function clearAutosave() {
   return writeAsOwner(false, (store) => {
-    store.delete(OWNER_KEY);
+    store.put(TAB_ID, OWNER_KEY);
     store.delete(SESSION_KEY);
   });
 }

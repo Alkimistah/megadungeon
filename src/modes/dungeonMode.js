@@ -1,3 +1,4 @@
+import { createExtendedExplorationState } from "../extendedExplorationState.js";
 import { createRng } from "../random.js";
 import { isCount, isRecord, isRecordList, isTextList, optional, requireRecord } from "../sessionChecks.js";
 
@@ -14,6 +15,9 @@ export const dungeonMode = {
   hasMissions: true,
   hasLegend: false,
   unknownPathsHint: null,
+
+  /** Estado vazio do modo. Também serve para ensaiar a restauração antes de mudar o app. */
+  createState: (profile, seed) => createExtendedExplorationState(profile, createRng(seed)),
 
   saveSession({ disabledCreatureBooks, mapSeed, missions, state }) {
     return {
@@ -38,6 +42,9 @@ export const dungeonMode = {
     optional(state, ["successes", "failures", "elapsedMinutes"], isCount, "extendedState");
     optional(state, ["usedApproachIds", "usedSuccessfulSkills"], isTextList, "extendedState");
     optional(state, ["currentResults", "log", "pendingSceneEffects", "pendingTestEffects", "nextFloorTestEffects"], isRecordList, "extendedState");
+    for (const result of state.currentResults ?? []) {
+      optional(result, ["immediateEffects", "sceneEffects"], Array.isArray, "extendedState.currentResults");
+    }
     optional(state, ["currentResult", "finalEncounter", "bossEncounter"], isRecord, "extendedState");
   }
 };

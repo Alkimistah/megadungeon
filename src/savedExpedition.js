@@ -41,7 +41,7 @@ export function createSavedExpedition({ elements, getSession, restore, selectRan
     } catch (error) {
       if (claim) claimAutosave = true;
       elements.autosaveError.textContent = error instanceof AutosaveConflictError
-        ? "Outra aba assumiu esta expedição, e esta aba parou de salvar. Exporte a sessão se quiser guardar o que fez aqui, ou recarregue a página para continuar a expedição salva."
+        ? "Outra aba assumiu esta expedição, e esta aba parou de salvar. Exporte a sessão se quiser guardar o que fez aqui, ou recarregue a página para ver a expedição que está salva."
         : "O progresso recente não foi salvo no aplicativo. Exporte a sessão para guardar uma cópia.";
       elements.autosaveError.hidden = false;
     }
@@ -81,7 +81,9 @@ export function createSavedExpedition({ elements, getSession, restore, selectRan
     if (!stored) return;
     try {
       validateSession(stored, FLOOR_RANGES);
-    } catch {
+    } catch (error) {
+      // Versão antiga dos Planos: continua oferecida, e o Continuar explica por que não abre.
+      if (error?.code === "PLANES_OLD_SESSION") return;
       unreadableAutosave = stored;
       showUnreadableAutosave();
     }

@@ -23,7 +23,7 @@ test("todo modo cumpre o contrato e tem uma tela", () => {
     for (const field of ["bodyClass", "stageClass", "unknownPathsHint"]) {
       assert.ok(mode[field] === null || typeof mode[field] === "string", `${id}.${field}`);
     }
-    for (const field of ["saveSession", "restoreSession", "validateSession"]) assert.equal(typeof mode[field], "function", `${id}.${field}`);
+    for (const field of ["createState", "saveSession", "restoreSession", "validateSession"]) assert.equal(typeof mode[field], "function", `${id}.${field}`);
     assert.equal(typeof SCREEN_FACTORIES[id], "function", `tela de ${id}`);
   }
   assert.equal(new Set(Object.values(MODES).map(mode => mode.stateKey)).size, Object.keys(MODES).length);

@@ -42,13 +42,13 @@ Para os andares 1 a 10, o payload salva `extendedState`, incluindo andar atual, 
 ## Salvamento automático (`sessionAutosave.js`)
 
 - Banco IndexedDB `mega-dungeon`, store `autosaves`. A chave é `current`, ou `planes-preview` quando o app abre com `?planos=1`.
-- **Dono do salvamento.** A chave `<chave>:owner` guarda a aba que está jogando. A aba assume o salvamento ao iniciar, continuar ou importar uma expedição (`claim`). Uma aba que perdeu a posse recebe `AutosaveConflictError`, para de gravar e avisa o mestre. Encerrar a expedição só apaga o salvamento da própria aba.
+- **Dono do salvamento.** A chave `<chave>:owner` guarda a aba que está jogando. A aba assume o salvamento ao iniciar, continuar ou importar uma expedição (`claim`). Uma aba que perdeu a posse recebe `AutosaveConflictError`, para de gravar e avisa o mestre. Encerrar a expedição só apaga o salvamento da própria aba, e o dono continua gravado para que uma aba antiga não recrie a expedição.
 - **Salvamento ilegível.** Não é apagado nem substituído em silêncio. A tela inicial avisa, oferece **Baixar cópia do salvamento** e pede confirmação antes de começar outra expedição.
 - As casas ficam em outro banco (veja [Casas em Práxis](casas.md)).
 
 ## Conferência da sessão (`sessionValidation.js`)
 
-`validateSession(session, profiles)` roda antes de continuar ou importar, e antes de qualquer mudança no estado. Confere versão, faixa, andar, seed e o formato do estado de cada modo. Um campo novo no salvamento precisa ser **opcional** aqui, porque as sessões antigas não o têm. O teste é `npm run test:session`, e o roteiro de tela é `npm run qa:session`.
+`validateSession(session, profiles)` roda antes de continuar ou importar, e antes de qualquer mudança no estado. Confere versão, faixa, andar, seed e o formato do estado de cada modo. Depois ensaia a restauração: restaura uma cópia em um estado descartável do modo (`createState`), com as missões. O que falharia no meio da restauração falha ali, com o app ainda como estava. Um campo novo no salvamento precisa ser **opcional** aqui, porque as sessões antigas não o têm. O teste é `npm run test:session`, e o roteiro de tela é `npm run qa:session`.
 
 **Onde fica cada parte.** `sessionSnapshot.js` monta os campos comuns e `sessionValidation.js` confere os comuns. O que é de uma faixa fica no modo dela, em `src/modes/` (`saveSession`, `restoreSession` e `validateSession`; veja [Modos](modos.md)). `savedExpedition.js` cuida do Continuar, da importação e da gravação.
 

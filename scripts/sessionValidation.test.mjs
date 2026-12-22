@@ -11,6 +11,7 @@ import { dungeon1to10Profile } from "../src/floorProfiles/dungeon1to10.js";
 import { forest11to20Profile } from "../src/floorProfiles/forest11to20.js";
 import { planes31to50Profile } from "../src/floorProfiles/planes31to50.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
+import { createPlanesState } from "../src/planes/planesState.js";
 import { createRng } from "../src/random.js";
 import { decodeSessionCode, encodeSessionCode } from "../src/sessionCode.js";
 import { validateSession } from "../src/sessionValidation.js";
@@ -44,7 +45,11 @@ function forestSession() {
   };
 }
 
-const planesSession = (floor) => ({ v: 1, mode: "planes", profile: planes31to50Profile.id, floor, mapSeed: "sessao", planesState: {} });
+function planesSession(floor) {
+  const state = createPlanesState();
+  state.initialize({ seed: "sessao", party: 4 });
+  return { v: 1, mode: "planes", profile: planes31to50Profile.id, floor, mapSeed: "sessao", planesState: state.exportSessionState() };
+}
 
 test("sessões geradas pelo app são aceitas depois de exportar e importar", () => {
   for (const session of [extendedSession(), archipelagoSession(), forestSession(), planesSession(31)]) {
@@ -101,6 +106,42 @@ test("conteúdo inválido é recusado antes de tocar no estado", () => {
   };
   for (const [name, session] of Object.entries(invalid)) {
     assert.throws(() => validate(session), /Sessão incompatível/, name);
+  }
+});
+
+// O que a conferência de campos não vê só aparecia ao restaurar, com parte do app já mudada.
+test("conteúdo que não dá para restaurar também é recusado, nas quatro faixas", () => {
+  const change = (session, edit) => {
+    const copy = structuredClone(session);
+    edit(copy);
+    return copy;
+  };
+  const broken = {
+    "Masmorra: resultado sem encontro": change(extendedSession(), ({ extendedState }) => { extendedState.currentResults = [{ encounterNode: "x" }]; }),
+    "Masmorra: efeitos sem lista": change(extendedSession(), ({ extendedState }) => { extendedState.currentResults = [{ sceneEffects: 7 }]; }),
+    "Floresta: expedição vazia": change(forestSession(), (session) => { session.forestExpedition = {}; }),
+    "Floresta: andar salvo fora da expedição": change(forestSession(), ({ forestExpedition }) => { forestExpedition.floors.shift(); }),
+    "Floresta: ligação para nodo inexistente": change(forestSession(), ({ forestExpedition }) => { forestExpedition.floors[0].levels[0][0].links = ["nada"]; }),
+    "Arquipélago: setor sem formato": change(archipelagoSession(), ({ archipelagoState }) => { archipelagoState.islands[21].objectives[0].variant = "x"; }),
+    "Arquipélago: resultados sem lista": change(archipelagoSession(), ({ archipelagoState }) => { archipelagoState.activeExploration.resolvedObjectiveIds = 7; }),
+    "Planos: estado vazio": change(planesSession(31), (session) => { session.planesState = {}; }),
+    "Planos: grupo ausente": change(planesSession(31), ({ planesState }) => { delete planesState.characters; })
+  };
+  for (const [name, session] of Object.entries(broken)) {
+    assert.throws(() => validate(session), /Sessão incompatível/, name);
+  }
+});
+
+test("a sessão de versão antiga dos Planos mantém o aviso próprio", () => {
+  const session = { ...planesSession(31), planesState: { version: 1 } };
+  assert.throws(() => validate(session), { code: "PLANES_OLD_SESSION" });
+});
+
+test("a conferência não altera a sessão recebida", () => {
+  for (const session of [extendedSession(), archipelagoSession(), forestSession(), planesSession(31)]) {
+    const before = structuredClone(session);
+    validate(session);
+    assert.deepEqual(session, before);
   }
 });
 

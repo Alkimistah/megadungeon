@@ -1,3 +1,4 @@
+import { createArchipelagoState } from "../archipelagoState.js";
 import { createRng } from "../random.js";
 import { fail, isCount, isRecord, isRecordList, isTextList, optional, requireRecord } from "../sessionChecks.js";
 
@@ -12,6 +13,9 @@ export const archipelagoMode = {
   hasMissions: true,
   hasLegend: false,
   unknownPathsHint: "O tema e os objetivos de cada ilha se revelam ao iniciar a exploração.",
+
+  /** Estado vazio do modo. Também serve para ensaiar a restauração antes de mudar o app. */
+  createState: (profile, seed) => createArchipelagoState(profile, createRng(seed)),
 
   saveSession({ disabledCreatureBooks, mapSeed, missions, profile, state, unknownPaths }) {
     return {

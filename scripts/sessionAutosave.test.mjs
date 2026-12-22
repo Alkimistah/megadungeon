@@ -57,7 +57,7 @@ test("salva, lê e apaga a expedição", async () => {
   await tab.saveAutosave({ floor: 4 });
   assert.deepEqual(await tab.loadAutosave(), { floor: 4 });
   await tab.clearAutosave();
-  assert.equal(records.size, 0);
+  assert.equal(await tab.loadAutosave(), undefined);
 });
 
 test("uma aba não grava nem apaga a expedição assumida por outra", async () => {
@@ -72,6 +72,20 @@ test("uma aba não grava nem apaga a expedição assumida por outra", async () =
 
   await first.saveAutosave({ from: "retomada" }, { claim: true });
   assert.deepEqual(await second.loadAutosave(), { from: "retomada" });
+});
+
+test("depois que outra aba encerra a expedição, a aba antiga não a recria", async () => {
+  const first = await openTab();
+  const second = await openTab();
+  await first.saveAutosave({ from: "primeira" }, { claim: true });
+  await second.saveAutosave({ from: "segunda" }, { claim: true });
+  await second.clearAutosave();
+
+  await assert.rejects(first.saveAutosave({ from: "primeira de novo" }), first.AutosaveConflictError);
+  assert.equal(await first.loadAutosave(), undefined);
+
+  await first.saveAutosave({ from: "nova" }, { claim: true });
+  assert.deepEqual(await second.loadAutosave(), { from: "nova" });
 });
 
 test("salvamento de versões anteriores, sem dono, é lido e pode ser continuado", async () => {

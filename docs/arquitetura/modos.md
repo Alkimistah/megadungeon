@@ -33,9 +33,10 @@ O estado e o desenho continuam nos arquivos da própria faixa (`src/planes/`, `s
 | `hasMissions`, `hasLegend` | Se a faixa oferece missões e se usa a legenda do mapa |
 | `unknownPathsHint` | Texto da chave "Caminhos desconhecidos", ou `null` se a faixa não a usa |
 | `acceptsFloor(floor, floors)` | Opcional. Aceita no salvamento um andar fora da lista do perfil |
+| `createState(profile, seed)` | Devolve um estado novo do modo. `sessionValidation.js` usa para ensaiar a restauração |
 | `saveSession(context)` | Devolve os campos do modo para o salvamento. Os comuns (`v`, `mode`, `profile`, grupo) entram em `sessionSnapshot.js` |
 | `restoreSession(session, { profile, state, tacticalParty })` | Devolve o estado ao ponto salvo. O retorno chega em `afterRestore` da tela |
-| `validateSession(session, profile)` | Lança erro (`fail`, em `sessionChecks.js`) se o conteúdo não puder ser restaurado. Roda antes de qualquer mudança no app |
+| `validateSession(session, profile)` | Lança erro (`fail`, em `sessionChecks.js`) apontando o campo errado. Roda antes do ensaio da restauração e de qualquer mudança no app |
 
 ## Contrato da tela
 

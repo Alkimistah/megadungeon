@@ -109,6 +109,18 @@ try {
     assert(await page.locator("#rangeDialog[open]").isVisible(), "arquivo inválido não deveria sair da tela inicial");
     assert((await readRecord(page, "current")).mapSeed === "qa-invalida", "arquivo inválido substituiu a expedição");
 
+    // O formato está certo, mas o conteúdo não dá para restaurar: nada do app pode mudar.
+    const shown = () => page.evaluate(() => [document.getElementById("floorRangeTitle").textContent,
+      document.body.className, document.getElementById("info").textContent, document.querySelectorAll("#partyPicker [aria-pressed=true]").length]);
+    const before = await shown();
+    const broken = structuredClone(session);
+    broken.tacticalPartySize = 2;
+    broken.archipelagoState.islands[21].objectives[0].variant = "x";
+    await importSession(page, broken);
+    await page.locator("#sessionStatus:not([hidden])").waitFor();
+    assert(JSON.stringify(await shown()) === JSON.stringify(before), "arquivo que não dá para restaurar mudou o app aberto");
+    assert((await readRecord(page, "current")).mapSeed === "qa-invalida", "arquivo que não dá para restaurar substituiu a expedição");
+
     session.archipelagoState.log = ['<img src="x" onerror="window.qaInjected = true">'];
     await importAndEnter(page, session);
     assert(await page.evaluate(() => window.qaInjected !== true), "texto da sessão executou como HTML");
@@ -148,7 +160,25 @@ try {
     assert((await readRecord(first, "current")).mapSeed === "qa-aba-2", "a primeira aba gravou por cima da segunda");
   });
 
-  console.log("Salvamento protegido: link de mapa, arquivo inválido, texto da sessão, salvamento ilegível e duas abas.");
+  await withContext(browser, async (context) => {
+    const first = await openApp(context, []);
+    const second = await openApp(context, []);
+    await importAndEnter(first, createSession("qa-antiga"));
+    await second.reload();
+    await second.locator("#resumeExpedition").click();
+    await second.locator("#rangeDialog").waitFor({ state: "hidden" });
+    await second.waitForTimeout(200);
+
+    // Como a segunda aba deixa o salvamento ao encerrar a expedição: sem sessão, com ela como dona.
+    await second.evaluate(async (address) => (await import(address)).clearAutosave(), new URL("src/sessionAutosave.js", APP_URL).href);
+    assert(await readRecord(second, "current") === undefined, "encerrar deveria apagar a expedição salva");
+
+    await first.locator("#unknownPathsInput").evaluate((input) => input.click());
+    await first.locator("#autosaveError:not([hidden])").waitFor();
+    assert(await readRecord(first, "current") === undefined, "a aba antiga recriou a expedição encerrada");
+  });
+
+  console.log("Salvamento protegido: link de mapa, arquivo inválido, texto da sessão, salvamento ilegível, duas abas e expedição encerrada em outra aba.");
 } finally {
   await browser.close();
 }

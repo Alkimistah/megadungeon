@@ -1,3 +1,4 @@
+import { createExplorationState } from "../appState.js";
 import { restoreForestExpedition, serializeForestExpedition, withForestExplorationTime } from "../forestExpedition.js";
 import { generateMapData } from "../generator.js";
 import { NODE_MAP_LIMITS } from "../nodeMapLimits.js";
@@ -16,6 +17,9 @@ export const nodeMapMode = {
   hasMissions: true,
   hasLegend: true,
   unknownPathsHint: "A rota de cada andar se revela conforme o grupo avança.",
+
+  /** Estado vazio do modo. Também serve para ensaiar a restauração antes de mudar o app. */
+  createState: () => createExplorationState(),
 
   saveSession({ disabledCreatureBooks, forestExpedition, mapSeed, missions, nodeMapSettings, state, unknownPaths }) {
     return {
