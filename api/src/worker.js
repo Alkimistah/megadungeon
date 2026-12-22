@@ -94,6 +94,8 @@ export class Room extends DurableObject {
   }
 
   webSocketClose(ws) {
+    // Responde à despedida. Sem isto, a conexão fica 10 segundos aberta e termina como queda.
+    ws.close();
     this.sendPresence(ws);
   }
 
