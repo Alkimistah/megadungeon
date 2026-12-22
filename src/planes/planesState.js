@@ -6,7 +6,8 @@ import { resolveNodeEncounter } from "../encounterResolver.js";
 import { createRng, pick, randomInt, shuffle } from "../random.js";
 import { CHARACTER_IDS, readParty } from "../party.js";
 import { getPlane, getPlayablePlane } from "./planesRegistry.js";
-import { FIRST_PLANES_FLOOR, getPlanesTier, PLANES_PROFILE_ID, PRESSURE_LEVELS } from "./planesContent.js";
+import { describePlaneMission, getMissionLimit, getMissionOffers, MAX_MISSIONS, MISSION_STEPS } from "./planesMissions.js";
+import { FIRST_PLANES_FLOOR, getPlanesTier, LAST_PLANES_FLOOR, PLANES_PROFILE_ID, PRESSURE_LEVELS } from "./planesContent.js";
 
 const STATE_VERSION = 2;
 const FLOOR_EVENT_COUNTS = [4, 4, 5, 6, 1];
@@ -186,6 +187,20 @@ function createFloorEvents(seed, floor, plane) {
   return ordered;
 }
 
+// A missão aceita para o andar entra depois dos eventos sorteados, sem mexer no sorteio deles.
+function createMissionEvent(entry) {
+  const { missionId, floor } = entry;
+  const { title, text, skills, risky } = describePlaneMission(entry);
+  return {
+    id: `floor-${floor}-mission`, kind: "mission", optional: true, missionId, risky,
+    title, text, skills, status: "open", sent: []
+  };
+}
+
+function isOpenMission(entry, planeId, floor) {
+  return !entry.done && entry.planeId === planeId && entry.floor === floor;
+}
+
 function drawContainSkill(seed, floor, attempt, previousSkill, plane) {
   const rng = createRng(`${seed}:conter:${floor}:${attempt}`);
   const candidates = previousSkill
@@ -242,6 +257,35 @@ function recomputeChallengeProgress(progress) {
   return { rows, needed, successes, failures, outcome, ...(bonus ? { bonus } : {}) };
 }
 
+function getStep(floor) {
+  return ((floor - FIRST_PLANES_FLOOR) % 5) + 1;
+}
+
+// `null` é o quadro ainda aberto; uma sessão de antes das missões não tem o campo.
+function isValidMissionLog(saved) {
+  if (saved.missions === undefined) return true;
+  if (saved.missions === null) return saved.location === "hall";
+  if (!Array.isArray(saved.missions) || saved.missions.length > MAX_MISSIONS) return false;
+  const planes = new Set();
+  for (const entry of saved.missions) {
+    if (!entry || typeof entry.done !== "boolean" || !MISSION_STEPS.includes(entry.step)) return false;
+    const { planeId, floor, step, done } = entry;
+    if (planes.has(planeId) || !describePlaneMission({ ...entry, fromFloor: FIRST_PLANES_FLOOR })) return false;
+    planes.add(planeId);
+    if (floor === null ? done || planeId === saved.planeId : getStep(floor) !== step) return false;
+    if (planeId === saved.planeId && floor - step !== saved.floor - getStep(saved.floor)) return false;
+  }
+  return true;
+}
+
+function isValidMissionEvent(ev, saved) {
+  const entry = saved.missions?.find(({ planeId, floor }) => planeId === saved.planeId && floor === saved.floor);
+  return Boolean(entry) && entry.missionId === ev.missionId
+    && entry.done === (ev.status === "done") && ev.optional === true && ev.sent.length <= 1
+    && typeof ev.risky === "boolean" && typeof ev.title === "string" && typeof ev.text === "string"
+    && Array.isArray(ev.skills) && ev.skills.length === 2 && ev.skills.every((skill) => typeof skill === "string");
+}
+
 function validateSavedState(saved) {
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) return false;
   if (saved.version !== STATE_VERSION) return false;
@@ -264,10 +308,12 @@ function validateSavedState(saved) {
     if (!["free", "sent", "exhausted"].includes(char.status)) return false;
   }
 
+  if (!isValidMissionLog(saved)) return false;
+
   for (const ev of saved.events) {
-    if (!ev || typeof ev.id !== "string" || !["combat", "challenge", "boss", "suspicious"].includes(ev.kind)) return false;
+    if (!ev || typeof ev.id !== "string" || !["combat", "challenge", "boss", "suspicious", "mission"].includes(ev.kind)) return false;
     if (!["open", "started", "done"].includes(ev.status) || !Array.isArray(ev.sent)) return false;
-    if (ev.optional !== undefined && (ev.optional !== true || ev.kind !== "combat")) return false;
+    if (ev.optional !== undefined && (ev.optional !== true || !["combat", "mission"].includes(ev.kind))) return false;
     if (ev.bossPressure !== undefined && (ev.kind !== "boss" || !Number.isInteger(ev.bossPressure) || ev.bossPressure < 0 || ev.bossPressure > 4)) return false;
     if (ev.revealed && (!SUSPICIOUS_OUTCOMES.includes(ev.revealed.outcome)
       || typeof ev.revealed.scene !== "string" || typeof ev.revealed.passed !== "boolean")) return false;
@@ -294,6 +340,7 @@ function validateSavedState(saved) {
       if (!Array.isArray(challenge?.skillsPool) || challenge.skillsPool.length < 3
         || typeof challenge.title !== "string" || typeof challenge.text !== "string") return false;
     }
+    if (ev.kind === "mission" && !isValidMissionEvent(ev, saved)) return false;
     if (ev.kind !== "challenge") continue;
     if (ev.progress === null && ev.status !== "started") continue;
     const progress = ev.progress;
@@ -379,6 +426,7 @@ export function createPlanesState() {
       }
       state = cloneJson(saved);
       if (!state.donePlanes) state.donePlanes = [];
+      if (state.missions === undefined) state.missions = [];
       return;
     }
 
@@ -406,7 +454,8 @@ export function createPlanesState() {
       containSkill: null,
       containAttempt: 0,
       containSent: null,
-      donePlanes: []
+      donePlanes: [],
+      missions: null
     };
   }
 
@@ -470,6 +519,10 @@ export function createPlanesState() {
           };
         } else if (ev.kind === "suspicious" && !ev.revealed) {
           base.skills = [...ev.skills];
+        } else if (ev.kind === "mission") {
+          base.mission = describePlaneMission(
+            state.missions.find(({ planeId }) => planeId === state.planeId)
+          );
         }
         if (ev.revealed) {
           base.revealed = { ...ev.revealed };
@@ -517,6 +570,47 @@ export function createPlanesState() {
     return true;
   }
 
+  /** Quadro do começo da expedição. Vazio depois que o grupo escolheu. */
+  function getMissionBoard() {
+    if (state.missions !== null || state.floor > LAST_PLANES_FLOOR) return { offers: [], limit: 0 };
+    return {
+      offers: getMissionOffers({ seed: state.seed, floor: state.floor }),
+      limit: getMissionLimit(state.floor)
+    };
+  }
+
+  /** Aceita os pedidos dos planos indicados, até o limite, e fecha o quadro. */
+  function acceptMissions(planeIds) {
+    const { offers, limit } = getMissionBoard();
+    if (offers.length === 0 || !Array.isArray(planeIds)) return false;
+    if (planeIds.length > limit || new Set(planeIds).size !== planeIds.length) return false;
+    const chosen = offers.filter(({ planeId }) => planeIds.includes(planeId));
+    if (chosen.length !== planeIds.length) return false;
+    state.missions = chosen.map(({ planeId, id, step }) => ({ planeId, missionId: id, step, floor: null, done: false }));
+    return true;
+  }
+
+  function getMissionStatus({ done, floor }) {
+    if (done) return "done";
+    if (floor !== null) return state.floor > floor ? "missed" : "open";
+    // Plano ainda não visitado: a missão vale enquanto houver outra porta pela frente.
+    const nextDoorFloor = state.location === "hall" ? state.floor : state.floor - getStep(state.floor) + 6;
+    return nextDoorFloor > LAST_PLANES_FLOOR ? "missed" : "open";
+  }
+
+  /** Missões aceitas na expedição: "open", "done" ou "missed" (o grupo passou do andar ou não foi ao plano). */
+  function getMissions() {
+    return (state.missions ?? []).map((entry) => ({
+      ...describePlaneMission({ ...entry, fromFloor: Math.min(state.floor, LAST_PLANES_FLOOR) }),
+      status: getMissionStatus(entry)
+    }));
+  }
+
+  function addFloorMission() {
+    const entry = state.missions.find((mission) => isOpenMission(mission, state.planeId, state.floor));
+    if (entry) state.events.push(createMissionEvent(entry));
+  }
+
   function enterPlane(planeId) {
     if (state.location !== "hall") return false;
     if (state.donePlanes.includes(planeId)) return false;
@@ -524,6 +618,10 @@ export function createPlanesState() {
     const plane = getPlayablePlane(planeId);
     if (!plane) return false;
 
+    // Atravessar sem passar pelo quadro é seguir sem missões.
+    state.missions ??= [];
+    const mission = state.missions.find((entry) => entry.planeId === planeId);
+    if (mission) mission.floor = state.floor + mission.step - 1;
     state.location = "floor";
     state.planeId = planeId;
     state.step = ((state.floor - 31) % 5) + 1;
@@ -533,6 +631,7 @@ export function createPlanesState() {
     state.containSent = null;
     state.containSkill = drawContainSkill(state.seed, state.floor, 0, null, plane);
     state.events = createFloorEvents(state.seed, state.floor, plane);
+    addFloorMission();
     startPhenomenaDay(plane);
 
     for (const char of state.characters) {
@@ -553,6 +652,7 @@ export function createPlanesState() {
     } else {
       const ev = findEvent(target);
       if (!ev || ev.status !== "open") return false;
+      if (ev.kind === "mission" && uniqueIds.length !== 1) return false;
     }
 
     const chars = uniqueIds.map(findCharacter);
@@ -581,6 +681,8 @@ export function createPlanesState() {
     }
 
     const ev = findEvent(target);
+    // Na missão cabe um só: quem chega troca de lugar com quem estava.
+    if (ev.kind === "mission" && ev.sent[0] && ev.sent[0] !== chars[0].id) detachCharacter(findCharacter(ev.sent[0]));
     for (const char of chars) {
       if (char.status === "sent" && char.target === target) continue;
       detachCharacter(char);
@@ -740,6 +842,23 @@ export function createPlanesState() {
     return { outcome, passed };
   }
 
+  function resolveMission(eventId, done) {
+    if (state.location !== "floor" || typeof done !== "boolean") return false;
+    const ev = findEvent(eventId);
+    if (!ev || ev.kind !== "mission" || ev.status !== "started") return false;
+
+    exhaustSentCharacters(ev);
+    if (done) {
+      ev.status = "done";
+      state.missions.find((entry) => isOpenMission(entry, state.planeId, state.floor)).done = true;
+    } else {
+      ev.status = "open";
+      ev.sent = [];
+      if (ev.risky) state.pressure = Math.min(4, state.pressure + 1);
+    }
+    return true;
+  }
+
   function resolveCombat(eventId, won) {
     if (state.location !== "floor") return false;
     const ev = findEvent(eventId);
@@ -875,6 +994,7 @@ export function createPlanesState() {
 
     state.containSkill = drawContainSkill(state.seed, state.floor, 0, null, plane);
     state.events = createFloorEvents(state.seed, state.floor, plane);
+    addFloorMission();
     startPhenomenaDay(plane);
     return true;
   }
@@ -886,12 +1006,16 @@ export function createPlanesState() {
   return {
     initialize,
     getSnapshot,
+    getMissions,
+    getMissionBoard,
+    acceptMissions,
     setParty,
     enterPlane,
     send,
     recall,
     startEvent,
     resolveSuspicious,
+    resolveMission,
     resolveCombat,
     setChallengeMark,
     finishChallenge,

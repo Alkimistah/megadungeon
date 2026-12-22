@@ -4,6 +4,7 @@ import { getPlane } from "./planesRegistry.js";
 import { createMeeple, MEEPLE_SPECS } from "../meeples.js";
 import { getPlanesTier, LAST_PLANES_FLOOR, PLANE_DOORS, PLANES_TIERS, PRESSURE_LEVELS } from "./planesContent.js";
 import { createPlanesDialogs, revelationText } from "./planesDialogs.js";
+import { missionPayText, missionTestText } from "./planesMissionDialogs.js";
 
 function pct(x) {
   return `${(x / 15.36).toFixed(2)}%`;
@@ -48,7 +49,12 @@ function createKindBadge({ kind, optional, revealed }) {
 
   const label = document.createElement("span");
 
-  if (optional || (kind === "suspicious" && revealed?.outcome === "treasure")) {
+  if (kind === "mission") {
+    icon.src = assetUrl("/assets/icons/game-icons--tied-scroll.svg");
+    // O pergaminho é preto, como o dado, e precisa da mesma inversão.
+    icon.classList.add("planes-kind-icon-dice");
+    label.textContent = "Missão · opcional";
+  } else if (optional || (kind === "suspicious" && revealed?.outcome === "treasure")) {
     icon.src = assetUrl("/assets/icons/treasure.svg");
     label.textContent = optional ? "Tesouro guardado · opcional" : "Tesouro";
   } else if (kind === "suspicious") {
@@ -246,6 +252,13 @@ export function createPlanesRenderer({
     floorPanel.appendChild(tx);
 
     if (selectedDoor) {
+      const mission = actions.getMissions().find(({ planeId }) => planeId === selectedDoor.id);
+      if (mission?.status === "open") {
+        const missionLine = document.createElement("p");
+        missionLine.className = "planes-hall-mission";
+        missionLine.textContent = `Missão aceita aqui: ${mission.title}`;
+        tx.appendChild(missionLine);
+      }
       if (selectedDoor.rule) {
         const ruleEl = document.createElement("div");
         ruleEl.className = "planes-hall-rule";
@@ -328,6 +341,7 @@ export function createPlanesRenderer({
     scene.appendChild(floorPanel);
     hall.appendChild(scene);
     container.replaceChildren(hall);
+    if (actions.getMissionBoard().offers.length > 0 && !document.querySelector(".planes-board-dialog")) dialogs.openBoardDialog();
   }
 
   function appendDoorRule(panel, planeId) {
@@ -461,8 +475,10 @@ export function createPlanesRenderer({
         hit.setAttribute("aria-label", `Enviar para ${ev.title}`);
         hit.addEventListener("click", () => {
           if (selectedCharacterIds.length === 0) return;
-          if (actions.send(selectedCharacterIds, ev.id)) {
-            selectedCharacterIds = [];
+          // Na missão cabe um só; os outros continuam selecionados.
+          const going = ev.kind === "mission" ? selectedCharacterIds.slice(0, 1) : selectedCharacterIds;
+          if (actions.send(going, ev.id)) {
+            selectedCharacterIds = selectedCharacterIds.filter((id) => !going.includes(id));
             onChanged?.();
           }
         });
@@ -502,6 +518,8 @@ export function createPlanesRenderer({
         meta.className = "planes-event-meta";
         if (ev.kind === "suspicious") {
           if (ev.skills) meta.textContent = `${ev.skills.join(" ou ")}, CD ${tier.dc}`;
+        } else if (ev.kind === "mission") {
+          meta.textContent = `${missionTestText(ev.mission)} · ${missionPayText(ev.mission)}`;
         } else if (ev.kind === "challenge") {
           meta.textContent = `${ev.river && ev.status !== "done" ? 4 : 3} sucessos antes de 2 falhas`;
         } else {
@@ -509,6 +527,12 @@ export function createPlanesRenderer({
           meta.textContent = `ND ${nd}`;
         }
         if (meta.textContent) card.appendChild(meta);
+      }
+      if (ev.mission?.risky && ev.status !== "done") {
+        const risk = document.createElement("p");
+        risk.className = "planes-event-origin";
+        risk.textContent = "Arriscada: falhar sobe a pressão.";
+        card.appendChild(risk);
       }
       if (ev.revealed) {
         const origin = document.createElement("p");
@@ -520,7 +544,7 @@ export function createPlanesRenderer({
       if (ev.status === "done") {
         const doneEl = document.createElement("p");
         doneEl.className = "planes-event-done";
-        doneEl.textContent = "Resolvido";
+        doneEl.textContent = ev.kind === "mission" ? "Cumprida" : "Resolvido";
         card.appendChild(doneEl);
         if (ev.treasure) {
           const view = document.createElement("button");
@@ -567,6 +591,8 @@ export function createPlanesRenderer({
             }
             if (ev.kind === "challenge") {
               dialogs.openChallengeDialog(ev.id, tier, goBtn);
+            } else if (ev.kind === "mission") {
+              dialogs.openMissionDialog(ev.id, goBtn);
             } else if (ev.kind === "suspicious") {
               dialogs.openSuspiciousDialog(ev.id, tier, goBtn);
             } else {
@@ -747,5 +773,5 @@ export function createPlanesRenderer({
     }
   }
 
-  return { render };
+  return { openMissions: () => dialogs.openMissionList(document.activeElement), render };
 }

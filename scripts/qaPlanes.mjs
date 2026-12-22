@@ -18,6 +18,7 @@ import { checkAirFloors } from "./qaPlanesAir.mjs";
 import { checkDarkFloors } from "./qaPlanesDark.mjs";
 import { checkEarthFloors } from "./qaPlanesEarth.mjs";
 import { checkLightFloors } from "./qaPlanesLight.mjs";
+import { checkMissions } from "./qaPlanesMissions.mjs";
 import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
@@ -42,6 +43,8 @@ const CAPTURE_ETAPA_TREVAS = process.argv.includes("--capturas-trevas");
 const ETAPA_TREVAS_PREVIEWS = "tmp/previas/planos-trevas";
 const CAPTURE_ETAPA_LUZ = process.argv.includes("--capturas-luz");
 const ETAPA_LUZ_PREVIEWS = "tmp/previas/planos-luz";
+const CAPTURE_MISSOES = process.argv.includes("--capturas-missoes");
+const MISSOES_PREVIEWS = "tmp/previas/planos-missoes";
 
 const failures = [];
 const pageErrors = [];
@@ -68,7 +71,8 @@ function buildPlanesSessionCode(state) {
     floor: snapshot.floor,
     mapSeed: snapshot.seed,
     missions: { profileId: "planes-31-50", selected: [], selectionLocked: false, history: [] },
-    planesState: state.exportSessionState()
+    // Estas sessões já passaram do quadro de missões, que tem o roteiro dele em qaPlanesMissions.mjs.
+    planesState: { ...state.exportSessionState(), missions: state.exportSessionState().missions ?? [] }
   });
 }
 
@@ -877,6 +881,13 @@ async function captureEtapaLuz(page, name) {
   await page.screenshot({ path: join(ETAPA_LUZ_PREVIEWS, `${name}.png`) });
 }
 
+async function captureMissoes(page, name) {
+  if (!CAPTURE_MISSOES) return;
+  await mkdir(MISSOES_PREVIEWS, { recursive: true });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(MISSOES_PREVIEWS, `${name}.png`) });
+}
+
 async function captureEtapa3d(page, name) {
   if (!CAPTURE_ETAPA_3D) return;
   await mkdir(ETAPA_3D_PREVIEWS, { recursive: true });
@@ -1525,6 +1536,7 @@ async function main() {
     await page.locator("#rangeConfirm").click();
     await page.locator("#rangeDialog").waitFor({ state: "hidden" });
     await page.locator(".planes-hall").waitFor();
+    await page.getByRole("button", { name: "Seguir sem missões", exact: true }).click();
 
     check(planeImageRequests.length > 0, "Ao entrar nos Planos, imagens de assets/planes/ são carregadas");
     check(await page.locator(".header-main h1").innerText().then((t) => t.trim() === "Planos Elementais · Salão das portas"), "Título no salão é Planos Elementais · Salão das portas");
@@ -2214,6 +2226,9 @@ async function main() {
     });
     await checkLightFloors(browser, {
       check, openFreshContext, loadDay: loadFireDay, checkPlayerMapMatches, capture: captureEtapaLuz
+    });
+    await checkMissions(browser, {
+      check, openFreshContext, previewUrl: PREVIEW_URL, importSession: importSessionViaFile, loadDay: loadFireDay, capture: captureMissoes
     });
     await checkDoneDoors(browser, {
       check, openFreshContext, loadHall, capture: captureEtapa3d

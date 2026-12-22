@@ -1,6 +1,9 @@
 import { formatChallengeRating } from "../challenge.js";
 import { getCrystalValueByChallenge } from "../economy/crystalValues.js";
 
+// Missões sem combate direto pagam 15% a mais que o valor do cristal.
+export const CATEGORY_REWARD_BONUS = 1.15;
+
 export function calculateMissionReward({
   challenge,
   multiplier = 1,

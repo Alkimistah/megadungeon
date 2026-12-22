@@ -14,4 +14,6 @@ O módulo `src/missions/` atende todas as faixas. O gerador não conhece as estr
 | `forestMissionIntegration.js`, `forestMissionScenes.js` | Floresta: rotas e cenas (veja [Floresta](floresta.md)) |
 | `archipelagoMissionThemes.js`, `archipelagoMissionEncounter.js` | Arquipélago: pacote de cada ilha e encontro da caçada (veja [Arquipélago](arquipelago.md)) |
 
+Os Planos Elementais têm missões próprias, no estado da faixa (veja [Planos](planos.md)). Daqui eles usam só a conta do prêmio (`missionRewards.js`) e os nomes dos tipos (`missionTables.js`); o botão "Missões" pergunta à tela (`openOwnList`) antes de abrir o quadro comum.
+
 Testes: `npm run test:missions` e `npm run test:archipelago-missions`.

@@ -6,10 +6,9 @@ import { createRng, pick, pickWeighted, randomInt } from "../random.js";
 import { getArchipelagoMissionTheme } from "./archipelagoMissionThemes.js";
 import { getHuntChallengeWindow } from "./huntChallenge.js";
 import { DEFAULT_CATEGORY_WEIGHTS, DEFAULT_ISSUER_WEIGHTS, DIFFICULTY_MULTIPLIERS, MISSION_CATEGORIES } from "./missionTables.js";
-import { calculateMissionReward } from "./missionRewards.js";
+import { CATEGORY_REWARD_BONUS, calculateMissionReward } from "./missionRewards.js";
 import { getMissionFloors, validateMission } from "./missionValidator.js";
 
-const CATEGORY_REWARD_BONUS = 1.15;
 const DIRECT_COMBAT_CATEGORIES = new Set(["extermination", "specialHunt"]);
 const FEATURED_CHANCE = 1 / 3;
 const OUT_OF_PLACE_CHANCE = 1 / 4;

@@ -15,6 +15,7 @@
 | Poder do chefe do andar 50 por pressão | [Planos](docs/arquitetura/planos.md) | `src/planes/fireBoss.js`, `src/planes/waterBoss.js`, `src/planes/earthBoss.js`, `src/planes/airBoss.js`, `src/planes/darkBoss.js` ou `src/planes/lightBoss.js`; comum em `src/planes/planeBoss.js`; testes em `scripts/planesState.test.mjs`, `scripts/planesGolden.test.mjs` e `scripts/qaPlanes.mjs` |
 | Abrir um plano novo | [Planos](docs/arquitetura/planos.md), "Abrir um plano novo" | Fichas, mapas, regras e chefe em arquivos do plano; registros em `src/planes/planesContent.js`, `src/planes/planesRegistry.js` e `src/planes/planesTacticalMaps.js` |
 | Telas e janelas dos Planos | [Arquivos dos Planos](docs/arquitetura/planos-arquivos.md) | `src/planes/planesRenderer.js` (salão e andar), `src/planes/planesDialogs.js` (janelas) |
+| Missões dos Planos (textos, CD, prêmio, quadro) | [Planos](docs/arquitetura/planos.md) | `src/planes/planesMissions.js` (textos e conta), `src/planes/planesMissionDialogs.js` (janelas) |
 | Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | O arquivo do modo em `src/modes/` (`saveSession`, `restoreSession`, `validateSession`) e o estado do modo; testes em `npm run test:session` |
 | Ficha de criatura, etiqueta de ecologia ou livro | [Criaturas](docs/arquitetura/criaturas.md) | `src/creatureCatalog/` |
 | Armadilha | [Criaturas](docs/arquitetura/criaturas.md) | `src/traps.js` e `trapRules` no perfil |
@@ -70,7 +71,7 @@ Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs
 | Janela do nodo | `src/nodeDialog.js`, `src/nodeProgressPresentation.js`, `src/nodeTacticalMap.js` | Perfis, Base comum, Floresta, Tela do encontro, Encontros e ND, Grade tática |
 | Tela do encontro | `src/encounterCombatPage.js`, `src/creatureSheet.js`, `src/encounterMissionPanel.js`, `src/encounterTabs.js`, `src/encounterCreatureHealth*.js` | Floresta, Encontros e ND, Criaturas e armadilhas, Grade tática, Missões |
 | Arquipélago | `src/archipelago*.js` | Perfis, Base comum, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
-| Planos | `src/planes/` | Base comum, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
+| Planos | `src/planes/` | Base comum, Missões, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
 | Encontros e ND | `src/encounterResolver.js`, `src/encounterGroups.js`, `src/encounterRerolls.js`, `src/creatureEliteVariant.js`, `src/encounterEcology.js`, `src/encounterGroupComposition.js`, `src/legacyEncounterPreferences.js`, `src/challenge.js`, `src/environment.js`, `src/threatCreationRules.js` | Perfis, Base comum, Floresta, Janela do nodo, Tela do encontro, Criaturas e armadilhas |
 | Criaturas e armadilhas | `src/creatureCatalog/`, `src/creatures.js`, `src/creatureDefenses.js`, `src/creatureReinforcement.js`, `src/damageTypes.js`, `src/generalCreatureAbilities.js`, `src/equipment/`, `src/traps.js` | Base comum, Encontros e ND |
 | Encontro avulso | `src/manualEncounterDialog.js`, `src/manualEncounterCatalog.js`, `src/creatureCombobox*.js` | Base comum, Tela do encontro, Encontros e ND, Criaturas e armadilhas |

@@ -31,7 +31,7 @@ function playExpedition(seed, record) {
       state.enterPlane("fogo");
       continue;
     }
-    record({ ...snapshot, donePlanes: undefined }, { ...state.exportSessionState(), donePlanes: undefined });
+    record({ ...snapshot, donePlanes: undefined }, { ...state.exportSessionState(), donePlanes: undefined, missions: undefined });
     if (snapshot.canDescend) {
       state.descend();
       continue;

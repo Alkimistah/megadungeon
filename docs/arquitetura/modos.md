@@ -55,6 +55,7 @@ O estado e o desenho continuam nos arquivos da própria faixa (`src/planes/`, `s
 | `getMissionContext(mission)` | A ficha da missão pede dados do mapa |
 | `getSessionContext()` | Campos extras que `saveSession` recebe |
 | `acceptsParty(party)` | O grupo da mesa muda. Devolver falso recusa a troca |
+| `openMissions()` | A faixa tem missões próprias: abre a lista dela pelo botão "Missões" e devolve `true` |
 | `rerenderDialog()` | Uma mudança feita fora da janela aberta precisa aparecer nela |
 
 O objeto `app`, criado em `main.js`, é o que a tela pode usar do resto do app: `getProfile`, `getSeed`, `renewSeed`, `getParty`, `missions`, `commit()` (redesenha e salva), `save()` (só salva), `finishExpedition()` e os demais. A tela não importa `main.js`.

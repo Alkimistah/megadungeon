@@ -122,7 +122,7 @@ Os demais `test:*` e os roteiros `qa:*` estão em [`package.json`](package.json)
 
 ## Próximos passos
 
-- Planos Elementais: abrir a Luz. Depois, missões, entradas em 31/36/41/46 e liberação da faixa ao grupo (remover `preview: true`).
+- Planos Elementais: entradas em 31/36/41/46, custos e avisos, validação em mesa e liberação da faixa ao grupo (remover `preview: true`).
 - Validar a campanha completa em mesa.
 
 ### Desempenho do bundle

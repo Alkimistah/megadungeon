@@ -549,7 +549,8 @@ export function createMissionDialogController({
   onConfirmSelection,
   onAdjustProgress,
   onMarkCompleted,
-  openButton
+  openButton,
+  openOwnList = () => false
 }) {
   let runContext = null;
   const selectedOfferIds = new Set();
@@ -717,7 +718,9 @@ export function createMissionDialogController({
   closeButton.addEventListener("click", () => {
     if (mode !== "selection") dialogElement.close();
   });
-  openButton.addEventListener("click", openView);
+  openButton.addEventListener("click", () => {
+    if (!openOwnList()) openView();
+  });
   dialogElement.addEventListener("click", (event) => {
     if (event.target === dialogElement && mode !== "selection") {
       dialogElement.close();

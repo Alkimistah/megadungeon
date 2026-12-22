@@ -199,7 +199,9 @@ const missionDialogController = createMissionDialogController({
     missionState.markCompleted(missionId);
     commit();
   },
-  openButton: elements.missionButton
+  openButton: elements.missionButton,
+  // Uma faixa com missões próprias abre a lista dela.
+  openOwnList: () => currentScreen().openMissions?.() ?? false
 });
 
 const manualEncounterDialogController = createManualEncounterDialogController({

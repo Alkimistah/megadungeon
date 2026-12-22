@@ -6,6 +6,7 @@ import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { getPlane } from "./planesRegistry.js";
 import { createMeeple } from "../meeples.js";
 import { getNightPhenomena, PRESSURE_LEVELS } from "./planesContent.js";
+import { createPlanesMissionDialogs } from "./planesMissionDialogs.js";
 import { createPlaneTacticalMap } from "./planesTacticalMaps.js";
 
 export function revelationText(plane, { outcome, passed, pressure }) {
@@ -56,12 +57,12 @@ function buildTreasureSummary({ challenge, seed }) {
   return summary;
 }
 
-/** Janelas dos Planos: algo suspeito, desafio, combate, conter a pressão, encerrar o dia e descer. */
+/** Janelas dos Planos (as das missões ficam em planesMissionDialogs.js): algo suspeito, desafio, combate, conter a pressão, encerrar o dia e descer. */
 export function createPlanesDialogs({ container, getSnapshot, actions, getParty, onChanged, onEncounterAdjusted, clearSelection }) {
   // Lutas com os avisos recolhidos, por andar, dia e evento. Não vai para o salvamento.
   const collapsedNotices = new Set();
 
-  function openPlanesDialog({ trigger, fallbackSelector, className = "", buildContent }) {
+  function openPlanesDialog({ trigger, fallbackSelector, className = "", locked = false, buildContent }) {
     const dialog = document.createElement("dialog");
     dialog.className = "planes-dialog";
     if (className) dialog.classList.add(className);
@@ -78,9 +79,17 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
     buildContent(inner, close);
     dialog.appendChild(inner);
 
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) close();
-    });
+    if (locked) {
+      // O Chrome fecha no segundo Esc seguido, mesmo com o "cancel" barrado; por isso a tecla também é barrada.
+      dialog.addEventListener("cancel", (event) => event.preventDefault());
+      dialog.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") event.preventDefault();
+      });
+    } else {
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) close();
+      });
+    }
 
     dialog.addEventListener("close", () => {
       dialog.remove();
@@ -272,9 +281,12 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
 
         actionsWrap.appendChild(confirmBtn);
         inner.append(closeBtn, title, msg, actionsWrap);
-        if (snapshot.events.some((ev) => ev.optional && ev.status === "open")) {
+        const left = snapshot.events.find((ev) => ev.optional && ev.status === "open");
+        if (left) {
           const warning = document.createElement("p");
-          warning.textContent = "O tesouro guardado fica para trás.";
+          warning.textContent = left.kind === "mission"
+            ? `A missão "${left.title}" fica para trás.`
+            : "O tesouro guardado fica para trás.";
           inner.insertBefore(warning, actionsWrap);
         }
       }
@@ -840,6 +852,7 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
   }
 
   return {
+    ...createPlanesMissionDialogs({ openPlanesDialog, getSnapshot, actions, onChanged }),
     buildBossPowersBlock,
     forgetNotices: () => collapsedNotices.clear(),
     openChallengeDialog,

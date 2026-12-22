@@ -47,6 +47,12 @@ export function createPlanesScreen(app) {
     state,
     getTimeTracker: () => ({ minutes: 0 }),
 
+    // As missões dos Planos moram no estado da faixa, não no quadro comum.
+    openMissions() {
+      renderer.openMissions();
+      return true;
+    },
+
     // O estilo dos Planos só carrega com a faixa aberta; até lá, outra faixa pode ter assumido a tela.
     render() {
       void ensureStyles().then(() => {
