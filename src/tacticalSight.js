@@ -10,12 +10,16 @@ export const SIGHT_OPTIONS = [
   { value: MIST_SIGHT, label: "Só 1,5 m em volta do grupo" }
 ];
 
+/** A neblina encobre criaturas, mas deixa ver o terreno esmaecido. Nas Trevas, nem ele. */
+export function isMistMap({ theme, scene, climate }) {
+  const entries = scene?.climate ?? climate ?? [];
+  return !PLAYER_SIGHT[theme] && entries.some(({ name, rule }) => (rule ?? name) === "Neblina");
+}
+
 /** Visão dos jogadores num mapa: a escolha do mestre ou, sem ela, o padrão do tema e do clima. 0 é o mapa inteiro. */
 export function getPlayerSight(tacticalMap, choice = null) {
   if (choice !== null) return choice;
-  const climate = tacticalMap.scene?.climate ?? tacticalMap.climate ?? [];
-  const hasMist = climate.some(({ name, rule }) => (rule ?? name) === "Neblina");
-  return PLAYER_SIGHT[tacticalMap.theme] ?? (hasMist ? MIST_SIGHT : 0);
+  return PLAYER_SIGHT[tacticalMap.theme] ?? (isMistMap(tacticalMap) ? MIST_SIGHT : 0);
 }
 
 // A parede e a porta aparecem, mas escondem o que está atrás.

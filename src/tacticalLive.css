@@ -1,5 +1,10 @@
 /* Mapa ao vivo e visão dos jogadores. */
-.tactical-fog-layer.is-mist .tactical-fog-cell { background: #8f999b; }
+.tactical-fog-layer.is-mist .tactical-fog-cell {
+  border-color: rgb(255 255 255 / 0.38);
+  background: rgb(190 199 202 / 0.68);
+}
+.tactical-canopy-cell.is-unseen,
+.tactical-cell.is-unseen .tactical-marker { visibility: hidden; }
 
 .tactical-piece.is-out-of-sight .tactical-piece-disc { opacity: 0.6; }
 .tactical-piece.is-out-of-sight { outline: 2px dashed #fff7e8; outline-offset: -3px; }

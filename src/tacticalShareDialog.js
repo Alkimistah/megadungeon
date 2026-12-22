@@ -9,6 +9,7 @@ export function openPlayerMap(playerScene) {
   const tacticalMap = {
     ...readTacticalTheme(playerScene),
     sight: playerScene.sight,
+    mist: playerScene.mist === true,
     scene: {
       width: playerScene.width,
       height: playerScene.height,

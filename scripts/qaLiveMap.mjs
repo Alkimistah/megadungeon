@@ -214,6 +214,8 @@ try {
   assert.equal(await dialog.locator("select").inputValue(), "1");
   assert.equal(await board(player).locator(".tactical-piece.is-enemy").count(), 1, "só o inimigo encostado aparece");
   await player.screenshot({ path: path.join(screenshotsDir, "jogador-neblina.png") });
+  assert.equal(await dialog.locator("select").selectOption("2").then(() => player.waitForTimeout(400))
+    .then(() => board(player).locator(".tactical-fog-layer.is-mist").count()), 1, "em 3 m, a neblina continua neblina");
   await dialog.locator("select").selectOption("0");
   await until(async () => await board(player).locator(".tactical-piece.is-enemy").count() === 2, "a visão não abriu");
   assert.equal(await board(player).locator(".tactical-fog-cell:not([hidden])").count(), 0);

@@ -99,6 +99,27 @@ test("todo mapa das Trevas atravessa a API e abre na tela do jogador", () => {
   }
 });
 
+test("na neblina, o terreno atravessa a API, mas não o que ela encobre", () => {
+  const map = mapOf([], {
+    terrain: Array(40).fill("floor").with(9, "wall"), climate: [{ name: "Bruma cerrada", rule: "Neblina", effect: "" }],
+    markers: [{ type: "objective", indices: [9], label: "Cofre" }]
+  });
+  const pieces = [piece("azul", "ally", 1, 1), piece("Vampiro longe", "enemy", 8, 1)];
+  const areas = [areaOf("square", pieces, { x: 8, y: 1, size: 1.5 })];
+  for (const sight of [1, 2]) {
+    const scene = live(map, pieces, { sight, areas });
+    assert.equal(scene.terrain[9], "wall");
+    assert.deepEqual([scene.pieces.length, scene.markers, scene.areas], [1, [], []]);
+    const received = travel(scene);
+    const seen = getSeenCells(pieces, map.scene, sight);
+    assert.equal(received.mist, true);
+    assert.deepEqual([...received.unseenCells], [...Array(40).keys()].filter((index) => !seen.has(index)));
+  }
+  const dark = travel(live({ ...map, theme: "trevas" }, pieces, { sight: 2 }));
+  assert.deepEqual([dark.mist, dark.scene.terrain[9]], [false, "floor"]);
+  assert.equal(travel(live(map, pieces)).mist, false, "com o mapa inteiro à vista não há véu");
+});
+
 test("a tela do jogador recusa cena que o app não conhece", () => {
   const scene = live(mapOf([]), [piece("azul", "ally", 1, 1)]);
   assert.ok(readLiveScene(scene));

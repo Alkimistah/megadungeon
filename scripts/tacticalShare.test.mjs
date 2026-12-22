@@ -385,3 +385,10 @@ test("a visão dos jogadores vai no código e só aceita os valores do app", asy
   assert.equal(await read({}), undefined, "código antigo segue o padrão do tema");
   await assert.rejects(read({ sight: 7 }));
 });
+
+test("o mapa dos jogadores diz se é neblina o que limita a visão", () => {
+  const map = { width: 2, height: 1, scene: { width: 2, height: 1, terrain: ["floor", "floor"], pieces: [], climate: [{ name: "Neblina", effect: "" }] } };
+  assert.equal(toPlayerScene(map, [], { sight: 1 }).mist, true);
+  for (const sight of [0, undefined]) assert.ok(!("mist" in toPlayerScene(map, [], { sight })));
+  assert.ok(!("mist" in toPlayerScene({ ...map, theme: "trevas" }, [], { sight: 2 })));
+});

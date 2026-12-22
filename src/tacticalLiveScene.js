@@ -57,7 +57,7 @@ function toLiveAreas(areas, pieces, scene, visible, seen) {
 export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [] }) {
   const scene = readLegacyTacticalScene(tacticalMap);
   const visible = getLivePieces(scene, pieces, sight);
-  const playerScene = toPlayerScene(tacticalMap, visible, { sight });
+  const { mist, ...playerScene } = toPlayerScene(tacticalMap, visible, { sight });
 
   // `toPlayerScene` devolve as peças na mesma ordem, com ids e números de cada exportação.
   const idByExport = new Map(playerScene.pieces.map(({ id }, index) => [id, publicIds.of(visible[index])]));
@@ -78,6 +78,8 @@ export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [] 
   const cutIndices = (entries) => entries
     .map((entry) => (entry.indices ? { ...entry, indices: entry.indices.filter((index) => seen.has(index)) } : entry))
     .filter((entry) => !entry.indices || entry.indices.length);
+  // Na neblina, o terreno vai inteiro: os jogadores o veem esmaecido.
+  if (mist) return { ...playerScene, markers: cutIndices(markers), areas: liveAreas, pieces: livePieces };
   return {
     ...playerScene,
     terrain: onlySeen(playerScene.terrain),
@@ -95,7 +97,10 @@ function isValidArea(area, cellCount) {
     && area.indices.every((index) => Number.isInteger(index) && index >= 0 && index < cellCount);
 }
 
-/** Lê a cena recebida, que é dado não confiável. Quadrado fora da visão vira chão coberto. Null se inválida. */
+/**
+ * Lê a cena recebida, que é dado não confiável. Null se inválida. Na escuridão, o que está fora da visão chega
+ * sem terreno e vira chão coberto. Na neblina o terreno chega inteiro, e os quadrados encobertos saem da visão.
+ */
 export function readLiveScene(data) {
   if (data?.v !== 1 || !Array.isArray(data.terrain)) return null;
   const unseenCells = new Set(data.terrain.flatMap((cell, index) => (cell === null ? [index] : [])));
@@ -103,5 +108,11 @@ export function readLiveScene(data) {
   // Sem o campo, a API publicada ainda é a anterior às áreas.
   const areas = data.areas ?? [];
   if (!isValidPlayerScene(scene) || !Array.isArray(areas)) return null;
-  return areas.every((area) => isValidArea(area, scene.terrain.length)) ? { scene, unseenCells, areas } : null;
+  if (!areas.every((area) => isValidArea(area, scene.terrain.length))) return null;
+  const mist = Boolean(scene.sight) && !unseenCells.size;
+  if (mist) {
+    const seen = getSeenCells(scene.pieces, scene, scene.sight);
+    scene.terrain.forEach((_, index) => { if (!seen.has(index)) unseenCells.add(index); });
+  }
+  return { scene, unseenCells, areas, mist };
 }

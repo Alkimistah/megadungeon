@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPlayerSight, getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "../src/tacticalSight.js";
+import { getPlayerSight, getSeenCells, getVisiblePieces, isMistMap, PLAYER_SIGHT } from "../src/tacticalSight.js";
 
 const piece = (id, side, x, y, size = 1, kind = side === "ally" ? "party" : "enemy") => ({ id, side, kind, x, y, width: size, height: size });
 const scene = (width, height, walls = [], type = "wall") => {
@@ -69,4 +69,12 @@ test("em 1,5 m, vê os oito quadrados em volta, mas não por trás da quina de d
 test("no ao vivo, a peça inimiga posta pelo mestre também some", () => {
   const extra = piece("i", "enemy", 9, 2, 1, "extra");
   assert.deepEqual(getVisiblePieces([piece("a", "ally", 1, 2), extra], scene(12, 5), 2, { hideExtras: true }).map(({ id }) => id), ["a"]);
+});
+
+test("a neblina vem da regra do clima, e nunca nas Trevas", () => {
+  const climate = [{ name: "Bruma cerrada", rule: "Neblina" }];
+  assert.equal(isMistMap({ climate }), true);
+  assert.equal(isMistMap({ scene: { climate } }), true);
+  assert.equal(isMistMap({ theme: "trevas", climate }), false);
+  assert.equal(isMistMap({ climate: [{ name: "Chuva" }] }), false);
 });

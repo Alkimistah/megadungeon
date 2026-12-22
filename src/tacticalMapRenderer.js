@@ -6,7 +6,7 @@ import { createTacticalMoveTool } from "./tacticalMoveTool.js";
 import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
-import { getSeenCells, getVisiblePieces, MIST_SIGHT, PLAYER_SIGHT } from "./tacticalSight.js";
+import { getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "./tacticalSight.js";
 import { cellName, columnName } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 import {
@@ -159,7 +159,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, getUnseenIds } = {}) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, getUnseenIds } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -234,6 +234,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       (entry.indices || []).map((index) => {
         const cell = createElement("span", "tactical-canopy-cell is-canopy");
         cell.classList.add(...getFeatureAutotileClasses("canopy", entry.indices, scene.width, index));
+        cell.dataset.index = index;
         cell.style.gridColumn = String(index % scene.width + 1);
         cell.style.gridRow = String(Math.floor(index / scene.width) + 1);
         cell.title = entry.label || TACTICAL_FEATURE_LABELS.canopy || "canopy";
@@ -263,7 +264,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     paintCanopy();
   }
 
-  // Escuridão ou neblina na tela dos jogadores: cobre o que o grupo não enxerga. Ao vivo, quem diz é o mestre.
+  // Escuridão ou neblina na tela dos jogadores: cobre o que o grupo não enxerga. Ao vivo, vale o que o mestre enviou.
   const isLive = Boolean(state?.unseenCells);
   const fogLayer = sight || isLive ? createElement("div", "tactical-fog-layer") : null;
   const fog = fogLayer ? tiles.map((_, index) => {
@@ -313,8 +314,14 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     paintTerrain();
     if (fogLayer) {
       const seen = isLive ? null : getSeenCells(allPieces, scene, sight);
-      fog.forEach((cell, index) => { cell.hidden = isLive ? !state.unseenCells.has(index) : seen.has(index); });
-      fogLayer.classList.toggle("is-mist", (isLive ? state.sight : sight) === MIST_SIGHT);
+      fog.forEach((cell, index) => {
+        cell.hidden = isLive ? !state.unseenCells.has(index) : seen.has(index);
+        // A neblina deixa ver o terreno, mas não o objetivo.
+        tiles[index].classList.toggle("is-unseen", !cell.hidden);
+      });
+      // O toldo fica por cima de tudo, inclusive desta camada.
+      for (const cell of canopyLayer?.children ?? []) cell.classList.toggle("is-unseen", !fog[cell.dataset.index].hidden);
+      fogLayer.classList.toggle("is-mist", isLive ? state.mist : mist);
     }
     const outOfSight = getUnseenIds?.();
     const ids = new Set(pieces.map((piece) => piece.id));
@@ -631,6 +638,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   const board = createBoardContents(tacticalMap, state, {
     areaInteractive: true,
     sight: isPlayers && !state?.unseenCells ? tacticalMap.sight ?? PLAYER_SIGHT[theme] ?? 0 : 0,
+    mist: Boolean(tacticalMap.mist),
     getUnseenIds: !isPlayers && state ? () => liveMaster.getUnseenIds(state, tacticalMap) : null,
     onSelectionChange(label) {
       selectionLabel = label;

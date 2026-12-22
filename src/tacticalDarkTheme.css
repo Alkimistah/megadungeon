@@ -116,7 +116,12 @@
   grid-template-columns: repeat(var(--tactical-width), minmax(0, 1fr));
   grid-template-rows: repeat(var(--tactical-height), minmax(0, 1fr));
 }
-.tactical-fog-cell { background: #050308; }
+.tactical-fog-cell {
+  box-sizing: border-box;
+  border: 1px solid #54545c;
+  background: #2c2c31;
+}
+[data-map-theme="trevas"] .tactical-fog-cell { border-color: #51476c; background: #282138; }
 .tactical-fog-cell[hidden] { display: block; visibility: hidden; }
 
 [data-map-theme="trevas"] .tactical-piece.is-enemy,

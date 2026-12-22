@@ -1,7 +1,7 @@
 import { CHARACTER_IDS } from "./party.js";
 import { isEnemyArt } from "./tacticalEnemyArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
-import { SIGHT_OPTIONS } from "./tacticalSight.js";
+import { isMistMap, SIGHT_OPTIONS } from "./tacticalSight.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_HIDDEN_FEATURES, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
 import { isValidTacticalTheme, readTacticalTheme } from "./tacticalThemes.js";
 
@@ -129,6 +129,7 @@ export function toPlayerScene(tacticalMap, pieces, { sight } = {}) {
     width: scene.width,
     height: scene.height,
     ...(sight === undefined ? {} : { sight }),
+    ...(sight && isMistMap(tacticalMap) ? { mist: true } : {}),
     terrain: [...scene.terrain],
     ...(scene.terrainBase?.some(Boolean) ? { terrainBase: [...scene.terrainBase] } : {}),
     features,

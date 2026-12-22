@@ -12,7 +12,7 @@ const NOTE_TIME = 5000;
  * Estado do mapa na tela do jogador. O movimento aparece na hora e fica à espera do mestre: ele confirma com
  * uma cena nova, ou a peça volta ao lugar.
  */
-export function createLivePlayerState({ scene, unseenCells, areas }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
+export function createLivePlayerState({ scene, unseenCells, areas, mist }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
   const board = {
     width: scene.width, height: scene.height, terrain: scene.terrain, terrainBase: scene.terrainBase,
     features: scene.features, markers: scene.markers, pieces: scene.pieces, climate: scene.climate
@@ -22,7 +22,7 @@ export function createLivePlayerState({ scene, unseenCells, areas }, { send, onR
   let confirmed = scene.pieces;
   let hiddenCells = unseenCells;
   let sharedAreas = areas;
-  let sight = scene.sight;
+  let hasMist = mist;
   let terrainKey = "";
   let requestCount = 0;
 
@@ -53,7 +53,7 @@ export function createLivePlayerState({ scene, unseenCells, areas }, { send, onR
     canMove: { value: canMove },
     fixedPieces: { value: true },
     unseenCells: { get: () => hiddenCells },
-    sight: { get: () => sight },
+    mist: { get: () => hasMist },
     /** Áreas fixadas pelo mestre. As do próprio jogador continuam em `areas`, só neste aparelho. */
     sharedAreas: { get: () => sharedAreas },
     movePiece: {
@@ -75,7 +75,7 @@ export function createLivePlayerState({ scene, unseenCells, areas }, { send, onR
     },
     /** Cena nova do mesmo mapa. O tabuleiro é o mesmo objeto, então as ferramentas abertas continuam valendo. */
     receive: {
-      value({ scene: next, unseenCells: nextUnseen, areas: nextAreas }, done) {
+      value({ scene: next, unseenCells: nextUnseen, areas: nextAreas, mist: nextMist }, done) {
         for (const [pieceId, { requestId }] of pending) if (done.includes(requestId)) settle(pieceId);
         const key = terrainKeyOf(next);
         if (key !== terrainKey) {
@@ -84,7 +84,7 @@ export function createLivePlayerState({ scene, unseenCells, areas }, { send, onR
         }
         hiddenCells = nextUnseen;
         sharedAreas = nextAreas;
-        sight = next.sight;
+        hasMist = nextMist;
         confirmed = next.pieces;
         for (const pieceId of pending.keys()) if (!confirmed.some(({ id }) => id === pieceId)) settle(pieceId);
         sync();
