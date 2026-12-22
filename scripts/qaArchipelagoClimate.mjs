@@ -73,6 +73,9 @@ try {
   await encounter.getByRole("button", { name: "Registrar derrota" }).click();
   await page.getByRole("heading", { name: "O grupo morreu" }).waitFor();
   assert.equal(await page.locator("dialog[open]").count(), 0);
+  const ending = await page.locator(".range-end-block").boundingBox();
+  const finish = await page.getByRole("button", { name: "Encerrar expedição" }).boundingBox();
+  assert.ok(ending.y >= 0 && finish.y + finish.height < 700, "o aviso e o botão de encerrar aparecem sem rolar a tela");
   assert.equal(await page.getByRole("button", { name: "Retornar ao barco" }).count(), 0);
   await screenshot("derrota");
   await page.locator(".archipelago-island").filter({ has: page.getByText("22", { exact: true }) }).click();

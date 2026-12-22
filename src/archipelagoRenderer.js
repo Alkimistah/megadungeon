@@ -657,8 +657,10 @@ export function createArchipelagoRenderer({
           if (action === onLoseGuardian && !window.confirm("Com a derrota, o grupo morre e a expedição nesta faixa acaba. Não há nova tentativa. Registrar a derrota?")) return;
           closeSectorDialog();
           action(island.floor);
-          if (getSnapshot().partyDead) islandDialog?.close();
+          const { partyDead } = getSnapshot();
+          if (partyDead) islandDialog?.close();
           render();
+          if (partyDead) container.querySelector(".range-end-block").scrollIntoView({ block: "center" });
         }, tone);
       }
       return;

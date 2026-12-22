@@ -6317,3 +6317,13 @@ details.mission-run-guidance p {
 .archipelago-climate h3 { margin: 0; }
 .archipelago-climate p { margin: .3rem 0 0; }
 .archipelago-climate button { min-height: 44px; margin-top: .5rem; }
+
+/* Fim da faixa no mapa: .archipelago-detail ocupa a tela inteira por ser também janela. */
+.archipelago-exploration > .range-end-block {
+  width: auto;
+  height: auto;
+  padding: 1rem;
+  text-align: center;
+}
+
+.archipelago-exploration > .range-end-block :is(h2, p) { margin: 0 0 .5rem; }
