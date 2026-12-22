@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { catalogCreatureIds } from "./ecology/catalogIds.mjs";
 import { creatureCatalog, creaturesByType, getAutomaticCreatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
+import { getAirVariants } from "../src/creatureCatalog/airVariants.js";
 import { getEarthVariants } from "../src/creatureCatalog/earthVariants.js";
 import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { parseCreatureDefenses } from "../src/creatureDefenses.js";
@@ -47,6 +48,7 @@ const BASE_ORDER = {
 
 const PRAXIS = { book: "Masmorra de Práxis" };
 const earthIds = new Set(Object.keys(APPROVED));
+const airIds = new Set(creatureCatalog.flatMap(getAirVariants).map(({ id }) => id));
 const waterIds = new Set(creatureCatalog.flatMap(getWaterVariants).map(({ id }) => id));
 
 function canonical(value) {
@@ -125,7 +127,7 @@ test("as formas da terra ficam fora do sorteio das outras faixas", () => {
     assert.ok(getAutomaticCreatureCatalog(profile).every(({ id }) => !earthIds.has(id)), profile?.id);
   }
   for (const [type, creatures] of Object.entries(creaturesByType)) {
-    const ids = creatures.map(({ id }) => id);
+    const ids = creatures.map(({ id }) => id).filter((id) => !airIds.has(id));
     const old = ids.filter((id) => !waterIds.has(id) && !earthIds.has(id));
     const water = ids.filter((id) => waterIds.has(id));
     const earth = ids.filter((id) => earthIds.has(id));
