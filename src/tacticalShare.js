@@ -3,6 +3,7 @@ import { isEnemyArt } from "./tacticalEnemyArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { isMistMap, SIGHT_OPTIONS } from "./tacticalSight.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_HIDDEN_FEATURES, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
+import { isTrapType } from "./tacticalTraps.js";
 import { isValidTacticalTheme, readTacticalTheme } from "./tacticalThemes.js";
 
 const ERR_OLD_BROWSER = "Este navegador é antigo demais para abrir o mapa. Use um navegador atualizado.";
@@ -41,8 +42,9 @@ export function getHiddenPieceIds(scene) {
   );
 }
 
-/** `sight` é a visão dos jogadores em quadrados (`tacticalSight.js`). Sem ela, quem abre usa o padrão do tema. */
-export function toPlayerScene(tacticalMap, pieces, { sight } = {}) {
+/** `sight` é a visão dos jogadores em quadrados (`tacticalSight.js`). Sem ela, quem abre usa o padrão do tema.
+ * `traps` são as armadilhas ativadas pelo mestre (`toShownTraps`); as outras nunca vão. */
+export function toPlayerScene(tacticalMap, pieces, { sight, traps = [] } = {}) {
   const scene = readLegacyTacticalScene(tacticalMap);
   if (!scene) throw new Error("Mapa tático inválido.");
 
@@ -134,6 +136,7 @@ export function toPlayerScene(tacticalMap, pieces, { sight } = {}) {
     ...(scene.terrainBase?.some(Boolean) ? { terrainBase: [...scene.terrainBase] } : {}),
     features,
     markers,
+    ...(traps.length ? { traps } : {}),
     climate,
     info,
     pieces: outPieces
@@ -194,6 +197,10 @@ function isValidMarker(marker, cellCount) {
       : isValidIndices(marker.indices, cellCount));
 }
 
+function isValidTrap(trap, cellCount) {
+  return isPlainObject(trap) && isTrapType(trap.type) && isValidIndices(trap.indices, cellCount);
+}
+
 function isValidNamedEffect(entry) {
   return isPlainObject(entry)
     && typeof entry.name === "string"
@@ -237,6 +244,7 @@ export function isValidPlayerScene(data) {
     ))
     && Array.isArray(data.features) && data.features.every((feature) => isValidFeature(feature, cellCount))
     && Array.isArray(data.markers) && data.markers.every((marker) => isValidMarker(marker, cellCount))
+    && (data.traps === undefined || (Array.isArray(data.traps) && data.traps.every((trap) => isValidTrap(trap, cellCount))))
     && Array.isArray(data.climate) && data.climate.every(isValidNamedEffect)
     && isValidInfo(data.info)
     && Array.isArray(data.pieces)

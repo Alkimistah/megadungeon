@@ -392,3 +392,11 @@ test("o mapa dos jogadores diz se é neblina o que limita a visão", () => {
   for (const sight of [0, undefined]) assert.ok(!("mist" in toPlayerScene(map, [], { sight })));
   assert.ok(!("mist" in toPlayerScene({ ...map, theme: "trevas" }, [], { sight: 2 })));
 });
+
+test("a armadilha ativada vai no QR, e tipo desconhecido é recusado", async () => {
+  const map = { width: 2, height: 1, scene: { width: 2, height: 1, terrain: ["floor", "floor"], pieces: [], markers: [] } };
+  const traps = [{ type: "pit", indices: [1] }];
+  const scene = toPlayerScene(map, [], { traps });
+  assert.deepEqual((await unpackPlayerScene(await packPlayerScene(scene))).traps, traps);
+  await assert.rejects(unpackPlayerScene(await packPlayerScene({ ...scene, traps: [{ type: "novidade", indices: [1] }] })));
+});

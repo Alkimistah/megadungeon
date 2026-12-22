@@ -9,6 +9,7 @@ import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "./tacticalSight.js";
 import { cellName, columnName } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
+import { getSceneTraps, isTrapFeature, isTrapMarker } from "./tacticalTraps.js";
 import {
   TACTICAL_FEATURE_LABELS,
   TACTICAL_MARKER_GLYPHS,
@@ -64,6 +65,24 @@ function positionPiece(token, x, y) {
 function pieceColor(piece) {
   if (piece.kind === "boss") return "is-boss";
   return piece.side === "enemy" ? "is-enemy" : "is-ally";
+}
+
+const getTrapLayer = ({ type }) => (type === "trap" || type === "mechanism" ? "marker" : "feature");
+
+/** Desenha o bloco da armadilha: contorno em volta e o símbolo ou o desenho em cada quadrado. */
+function drawTrap(token, trap) {
+  const taken = new Set(trap.cells.map(([x, y]) => `${x},${y}`));
+  const layer = getTrapLayer(trap);
+  token.replaceChildren(...trap.cells.map(([x, y]) => {
+    const cell = createElement("span", "tactical-trap-cell");
+    cell.style.gridColumn = String(x + 1);
+    cell.style.gridRow = String(y + 1);
+    for (const [edge, dx, dy] of [["top", 0, -1], ["right", 1, 0], ["bottom", 0, 1], ["left", -1, 0]]) {
+      cell.classList.toggle(`edge-${edge}`, !taken.has(`${x + dx},${y + dy}`));
+    }
+    cell.appendChild(createOverlay({ type: trap.type, label: trap.label }, layer));
+    return cell;
+  }));
 }
 
 function installPieceInteractions(token, state, pieceId, layer, scene, showMovement, recordTap) {
@@ -159,7 +178,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, getUnseenIds } = {}) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, movableTraps = false, getUnseenIds } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -251,9 +270,9 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     if (paintedTerrain === scene.terrain) return;
     paintedTerrain = scene.terrain;
     tiles.forEach(paintTile);
-    scene.features.filter((entry) => entry.type !== "canopy").forEach((entry) => addOverlay(entry, "feature"));
+    scene.features.filter((entry) => entry.type !== "canopy" && !isTrapFeature(entry)).forEach((entry) => addOverlay(entry, "feature"));
     attachedMarkers.clear();
-    scene.markers.forEach((entry) => {
+    scene.markers.filter((entry) => !isTrapMarker(entry)).forEach((entry) => {
       if (!entry.pieceId) {
         addOverlay(entry, "marker");
         return;
@@ -280,6 +299,22 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
   const visiblePieces = (pieces) => sight ? getVisiblePieces(pieces, scene, sight) : pieces;
   // As ferramentas de área e de movimento também só listam o que está à vista.
   const toolState = sight && state ? Object.create(state, { pieces: { get: () => visiblePieces(state.pieces) } }) : state;
+
+  // Armadilhas: por cima da escuridão, porque as que os jogadores veem foram ativadas pelo mestre.
+  const trapLayer = createElement("div", "tactical-trap-layer");
+  const trapTokens = new Map();
+  const getTraps = () => state?.traps ?? getSceneTraps(scene);
+  const canMoveTraps = movableTraps && Boolean(state);
+  // O arraste é o das peças, sem conta de deslocamento.
+  const trapControls = canMoveTraps ? {
+    get pieces() { return state.traps; },
+    selectPiece: (id) => state.selectTrap(id),
+    movePiece: (id, x, y) => state.moveTrap(id, x, y),
+    canMove: () => !layer.inert,
+    previewMovement: () => 0,
+    movementSquares: 0
+  } : null;
+  grid.appendChild(trapLayer);
 
   const layer = createElement("div", "tactical-piece-layer");
   const tokens = new Map();
@@ -308,6 +343,39 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     previousTap = tap;
   }
 
+  function updateTraps() {
+    const traps = getTraps();
+    for (const [id, token] of trapTokens) {
+      if (traps.some((trap) => trap.id === id)) continue;
+      token.remove();
+      trapTokens.delete(id);
+    }
+    for (const trap of traps) {
+      let token = trapTokens.get(trap.id);
+      if (!token) {
+        token = createElement("div", "tactical-trap");
+        drawTrap(token, trap);
+        if (canMoveTraps) {
+          token.classList.add("is-movable");
+          token.tabIndex = 0;
+          token.setAttribute("role", "button");
+          installPieceInteractions(token, trapControls, trap.id, trapLayer, scene, () => {}, null);
+        }
+        token.style.setProperty("--piece-width", String(trap.width));
+        token.style.setProperty("--piece-height", String(trap.height));
+        trapLayer.appendChild(token);
+        trapTokens.set(trap.id, token);
+      }
+      const isSelected = trap.id === state?.selectedTrap?.id;
+      token.classList.toggle("is-shown", trap.active);
+      token.classList.toggle("is-selected", isSelected);
+      token.setAttribute("aria-label", trap.label);
+      token.title = canMoveTraps ? `${trap.label} · ${trap.active ? "ativada, os jogadores veem" : "só o mestre vê"}` : trap.label;
+      if (canMoveTraps) token.setAttribute("aria-pressed", String(isSelected));
+      if (!token.classList.contains("is-dragging")) positionPiece(token, trap.x, trap.y);
+    }
+  }
+
   function update() {
     const allPieces = state?.pieces ?? scene.pieces;
     const pieces = visiblePieces(allPieces);
@@ -323,6 +391,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       for (const cell of canopyLayer?.children ?? []) cell.classList.toggle("is-unseen", !fog[cell.dataset.index].hidden);
       fogLayer.classList.toggle("is-mist", isLive ? state.mist : mist);
     }
+    updateTraps();
     const outOfSight = getUnseenIds?.();
     const ids = new Set(pieces.map((piece) => piece.id));
     for (const [id, token] of tokens) {
@@ -362,8 +431,8 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       if (!token.classList.contains("is-dragging")) positionPiece(token, piece.x, piece.y);
       drawPiece(token.firstElementChild, piece);
     }
-    updateLegend?.(pieces);
-    updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares);
+    updateLegend?.(pieces, getTraps());
+    updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares, canMoveTraps ? state.selectedTrap : null);
     areaTool?.update();
     moveTool?.update();
   }
@@ -377,7 +446,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
   return { grid: frame, unsubscribe, areaTool, moveTool, update };
 }
 
-function updateTacticalLegend(legend, scene, pieces) {
+function updateTacticalLegend(legend, scene, pieces, traps) {
   const appendEntry = (label, swatch) => {
     const item = createElement("span", "tactical-legend-item");
     item.append(swatch, document.createTextNode(label));
@@ -396,9 +465,10 @@ function updateTacticalLegend(legend, scene, pieces) {
   for (const type of new Set(scene.terrain)) {
     appendEntry(TACTICAL_TERRAIN_LABELS[type] || type, createElement("span", `tactical-swatch tactical-sprite is-${type}`));
   }
-  addOverlays(scene.features, "feature", TACTICAL_FEATURE_LABELS);
+  addOverlays(scene.features.filter((entry) => !isTrapFeature(entry)), "feature", TACTICAL_FEATURE_LABELS);
   const visibleIds = new Set(pieces.map((piece) => piece.id));
-  addOverlays(scene.markers.filter((entry) => !entry.pieceId || visibleIds.has(entry.pieceId)), "marker", TACTICAL_MARKER_LABELS);
+  addOverlays(scene.markers.filter((entry) => !isTrapMarker(entry) && (!entry.pieceId || visibleIds.has(entry.pieceId))), "marker", TACTICAL_MARKER_LABELS);
+  for (const layer of ["marker", "feature"]) addOverlays(traps.filter((trap) => getTrapLayer(trap) === layer), layer, {});
 
   const pieceTypes = new Map(pieces.map((piece) => [
     piece.kind === "extra" ? `Peça temporária · ${SIDE_LABELS[piece.side]}` : PIECE_LABELS[piece.kind],
@@ -427,6 +497,12 @@ function createPieceControls(state, onSelectionChange) {
     state.removePiece(state.selectedId);
     trigger.focus();
   });
+
+  const showTrap = createButton("", "extended-action is-compact", () => {
+    const trap = state.selectedTrap;
+    if (trap) state.setTrapActive(trap.id, !trap.active);
+  });
+  showTrap.hidden = true;
 
   const form = createElement("div", "tactical-piece-form");
   form.setAttribute("role", "group");
@@ -481,14 +557,16 @@ function createPieceControls(state, onSelectionChange) {
   editor.addEventListener("close", () => trigger.focus());
   const addControl = createElement("div", "tactical-add-piece");
   const buttons = createElement("div", "tactical-piece-buttons");
-  buttons.append(trigger, remove);
+  buttons.append(trigger, remove, showTrap);
   addControl.append(selection, buttons, editor);
 
-  return { addControl, buttons, update(piece, squares) {
-    const label = piece ? `${piece.name} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
+  return { addControl, buttons, update(piece, squares, trap = null) {
+    const label = trap ? `${trap.label} · ${trap.active ? "os jogadores veem" : "só você vê"}` : piece ? `${piece.name} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
     if (selection.textContent !== label) selection.textContent = label;
     remove.hidden = !piece || Boolean(state.fixedPieces);
-    onSelectionChange?.(piece ? label : null);
+    showTrap.hidden = !trap;
+    showTrap.textContent = trap?.active ? "Ocultar dos jogadores" : "Ativar para os jogadores";
+    onSelectionChange?.(piece || trap ? label : null);
   } };
 }
 
@@ -496,7 +574,7 @@ function createBoardContents(tacticalMap, state, options = {}) {
   const scene = readScene(tacticalMap);
   const legend = createElement("div", "tactical-legend");
   const pieceControls = state ? createPieceControls(state, options.onSelectionChange) : null;
-  const board = renderTacticalGrid(scene, state, (pieces) => updateTacticalLegend(legend, scene, pieces), pieceControls?.update, options);
+  const board = renderTacticalGrid(scene, state, (pieces, traps) => updateTacticalLegend(legend, scene, pieces, traps), pieceControls?.update, options);
   if (board.areaTool?.trigger && pieceControls) {
     board.areaTool.trigger.classList.add("tactical-area-trigger");
     pieceControls.buttons.appendChild(board.areaTool.trigger);
@@ -639,6 +717,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     areaInteractive: true,
     sight: isPlayers && !state?.unseenCells ? tacticalMap.sight ?? PLAYER_SIGHT[theme] ?? 0 : 0,
     mist: Boolean(tacticalMap.mist),
+    movableTraps: !isPlayers,
     getUnseenIds: !isPlayers && state ? () => liveMaster.getUnseenIds(state, tacticalMap) : null,
     onSelectionChange(label) {
       selectionLabel = label;
@@ -728,7 +807,7 @@ export function createTacticalMapPanel(tacticalMap, {
   appendClimate(header, tacticalMap);
   header.appendChild(actions);
   section.appendChild(header);
-  const board = createBoardContents(tacticalMap, state);
+  const board = createBoardContents(tacticalMap, state, { movableTraps: true });
   section.append(board.grid, board.legend);
   if (board.addControl) section.appendChild(board.addControl);
 

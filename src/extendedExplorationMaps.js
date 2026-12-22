@@ -304,6 +304,17 @@ function placeThreatFeature(cells, { threat, openPassages, trapCount, rng, hasAd
   return placeTrapZone(cells, center, trapCount, rng);
 }
 
+// Tipo do bloco no mapa. A rede de aranhas do combate não é armadilha: continua no terreno.
+const TRAP_ZONE_TYPES = { none: null, webCombat: null, pit: "pit", web: "web", rune: "mechanism" };
+
+/** Quadrados tomados pela armadilha, para o mestre poder movê-la e escondê-la dos jogadores. */
+function getTrapZone(before, cells, threat) {
+  const type = threat in TRAP_ZONE_TYPES ? TRAP_ZONE_TYPES[threat] : "trap";
+  if (!type) return null;
+  const indices = cells.flat().flatMap((cell, index) => (cell === before[index] ? [] : [index]));
+  return indices.length ? { type, indices, terrain: indices.map(index => before[index]) } : null;
+}
+
 export function createTacticalMap({ encounterNode, floor, rng, sceneEffects = [] }) {
   if (floor < 1 || floor > 9 || !encounterNode?.resolvedEncounter?.items?.length) return null;
 
@@ -341,7 +352,9 @@ export function createTacticalMap({ encounterNode, floor, rng, sceneEffects = []
       placeMarkers(cells, nearParty, "advantage", 2, rng);
     }
 
+    const beforeThreat = cells.flat();
     placeThreatFeature(cells, { threat, openPassages, trapCount, rng, hasAdjacentThreat });
+    const trapZone = getTrapZone(beforeThreat, cells, threat);
     if (hasIsolatedParty) isolatePartyMarker(cells, rng);
 
     const tacticalMap = {
@@ -350,6 +363,7 @@ export function createTacticalMap({ encounterNode, floor, rng, sceneEffects = []
       height: TACTICAL_HEIGHT,
       template: layout.id,
       trapCount,
+      ...(trapZone ? { trapZone } : {}),
       width: TACTICAL_WIDTH
     };
     const { scene } = createExtendedTacticalMap({ tacticalMap, encounterNode });

@@ -1,6 +1,7 @@
 import { AREA_SHAPES, getAreaCells, getAreaLabel } from "./tacticalAreas.js";
 import { getHiddenPieceIds, isValidPlayerScene, toPlayerScene } from "./tacticalShare.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
+import { toShownTraps } from "./tacticalTraps.js";
 import { getSeenCells, getVisiblePieces } from "./tacticalSight.js";
 
 /**
@@ -80,10 +81,10 @@ function toLivePlayerAreas(areas, visible, publicIds) {
  * Cena que sai da tela do mestre: a do QR, sem nada fora da visão dos jogadores. O corte é feito aqui, antes
  * do envio, porque a API e o aparelho dos jogadores não podem receber o que o escuro esconde.
  */
-export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [] }) {
+export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [], traps = [] }) {
   const scene = readLegacyTacticalScene(tacticalMap);
   const visible = getLivePieces(scene, pieces, sight);
-  const { mist, ...playerScene } = toPlayerScene(tacticalMap, visible, { sight });
+  const { mist, ...playerScene } = toPlayerScene(tacticalMap, visible, { sight, traps: toShownTraps(traps, scene.width) });
 
   // `toPlayerScene` devolve as peças na mesma ordem, com ids e números de cada exportação.
   const idByExport = new Map(playerScene.pieces.map(({ id }, index) => [id, publicIds.of(visible[index])]));

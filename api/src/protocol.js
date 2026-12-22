@@ -123,6 +123,12 @@ export function sanitizeScene(scene) {
       ...(scene.playerAreas === undefined ? {} : {
         playerAreas: list(scene.playerAreas, (entry) => playerArea(entry, width, height), MAX_AREAS)
       }),
+      ...(scene.traps === undefined ? {} : {
+        traps: list(scene.traps, (entry) => {
+          check(isSlug(entry.type));
+          return { type: entry.type, indices: indices(entry.indices, count) };
+        })
+      }),
       climate: list(scene.climate, namedEffect),
       info: info === null ? null : {
         ...namedEffect(info),

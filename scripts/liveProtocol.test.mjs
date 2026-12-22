@@ -70,3 +70,9 @@ test("o jogador move o aliado que o mestre adicionou, mas não o inimigo", () =>
   assert.equal(move("ally-2").pieceId, "ally-2");
   assert.equal(move("enemy-2"), null);
 });
+
+test("a armadilha ativada passa só com o tipo e os quadrados", () => {
+  const trap = { type: "pit", indices: [2, 3] };
+  assert.deepEqual(sanitizeScene(scene({ traps: [{ ...trap, label: "segredo" }] })), scene({ traps: [trap] }));
+  for (const changes of [{ type: "<b>" }, { indices: [8] }, { indices: null }]) assert.equal(sanitizeScene(scene({ traps: [{ ...trap, ...changes }] })), null);
+});

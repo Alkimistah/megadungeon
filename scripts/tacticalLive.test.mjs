@@ -238,3 +238,16 @@ test("o aliado que o mestre adiciona abre visão, e o inimigo avulso não", () =
   };
   assert.deepEqual([seen("ally"), seen("enemy")], [true, false]);
 });
+
+test("a armadilha só sai depois de ativada, inteira mesmo no escuro e sem o nome", () => {
+  const map = mapOf([], { markers: [{ type: "trap", label: "Virote envenenado", indices: [8, 9, 18] }] });
+  const pieces = [piece("azul", "ally", 1, 1)];
+  const { traps } = createStandaloneTacticalState(map.scene, []);
+  assert.ok(!("traps" in live(map, pieces, { sight: 2, traps })));
+  const scene = live(map, pieces, { sight: 2, traps: traps.map((trap) => ({ ...trap, active: true })) });
+  assert.ok(!/virote/i.test(JSON.stringify(scene)));
+  const { state } = createLivePlayerState(travel(scene), { send: () => true, onReturn: () => {} });
+  assert.deepEqual(state.traps.map(({ label, x, y, cells }) => [label, x, y, cells.length]), [["Armadilha", 8, 0, 3]]);
+  state.receive(travel(live(map, pieces, { sight: 2, traps })), []);
+  assert.deepEqual(state.traps, [], "ocultar tira da tela");
+});

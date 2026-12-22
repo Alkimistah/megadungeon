@@ -1,5 +1,6 @@
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "./tacticalScenePieces.js";
+import { splitBlocks } from "./tacticalTraps.js";
 
 function coordinates(index, width) {
   return [index % width, Math.floor(index / width)];
@@ -35,7 +36,7 @@ export function createExtendedTacticalMap(scene) {
     canOccupy: index => !blocked.has(cells[index])
   });
   const terrain = [...legacy.terrain];
-  const features = [...legacy.features];
+  const features = legacy.features.map(feature => ({ ...feature }));
   const hiddenByIndex = new Map(hiddenStarts.map(([x, y], index) => [
     y * width + x, enemies[bossStarts.length + enemyStarts.length + index]?.id
   ]));
@@ -46,6 +47,20 @@ export function createExtendedTacticalMap(scene) {
     if (scene.sceneId === "pedagio-goblin") return [];
     return [{ type: "hidden", label: marker.label, pieceId }];
   });
+
+  // A armadilha vira um bloco, e o terreno embaixo dela volta a ser o de antes.
+  const { trapZone } = tacticalMap;
+  if (trapZone) {
+    const zone = new Set(trapZone.indices);
+    trapZone.indices.forEach((index, position) => { terrain[index] = trapZone.terrain[position]; });
+    for (const feature of features) feature.indices = feature.indices.filter(index => !zone.has(index));
+    for (let i = markers.length - 1; i >= 0; i -= 1) {
+      if (["trap", "mechanism"].includes(markers[i].type) && zone.has(markers[i].indices?.[0])) markers.splice(i, 1);
+    }
+    // As teias soltas em volta da rede andam cada uma por si.
+    const blocks = trapZone.type === "web" ? splitBlocks(trapZone.indices, tacticalMap.width) : [[...trapZone.indices]];
+    for (const indices of blocks) markers.push({ type: trapZone.type, label: encounterNode?.trap?.name ?? "Armadilha", indices });
+  }
 
   if (arachnidBoss) {
     const underWeb = cells.flatMap((cell, index) => ["boss", "reinforcement"].includes(cell) ? [index] : []);
@@ -89,6 +104,6 @@ export function createExtendedTacticalMap(scene) {
 
   return {
     ...tacticalMap,
-    scene: { ...legacy, terrain, features, markers, pieces: [...party, ...enemies] }
+    scene: { ...legacy, terrain, features: features.filter(feature => feature.indices.length), markers, pieces: [...party, ...enemies] }
   };
 }

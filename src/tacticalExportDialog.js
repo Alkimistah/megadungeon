@@ -3,6 +3,7 @@ import { createActionButton, createElement } from "./dom.js";
 import { getPlayerSight } from "./tacticalSight.js";
 import { createSightField } from "./tacticalSightField.js";
 import { buildPlayerLink, packPlayerScene, toPlayerScene } from "./tacticalShare.js";
+import { toShownTraps } from "./tacticalTraps.js";
 
 const MAX_QR_LINK_LENGTH = 2000;
 const QR_LEVEL_L_THRESHOLD = 1200;
@@ -21,7 +22,10 @@ async function copyText(text, statusNode, successMessage) {
 }
 
 export async function openExportDialog({ tacticalMap, pieces, state, trigger } = {}) {
-  const playerScene = toPlayerScene(tacticalMap, pieces, { sight: getPlayerSight(tacticalMap, state?.playerSight) });
+  const playerScene = toPlayerScene(tacticalMap, pieces, {
+    sight: getPlayerSight(tacticalMap, state?.playerSight),
+    traps: toShownTraps(state?.traps ?? [], tacticalMap.width)
+  });
   const code = await packPlayerScene(playerScene);
   const link = buildPlayerLink(code, window.location);
 

@@ -30,6 +30,8 @@ const openMasterMap = (page, kind) => page.evaluate(async (mapKind) => {
     const { createDarkTacticalMap } = await import("/megadungeon/src/planes/darkMaps.js");
     const items = [{ kind: "creature", creatureId: "mastim-das-sombras", quantity: 3 }];
     map = createDarkTacticalMap({ kind: "combat", title: "Cripta sem nomes", id: "floor-31-combat-1", node: { resolvedEncounter: { items } } }, { floor: 31, pressure: 0, seed: "vivo" });
+    const corner = map.width * (map.height - 2) - 2;
+    map.scene.markers.push({ type: "trap", label: "Lâmina oculta", indices: [corner, corner + 1] });
   } else {
     const foe = (id, x) => ({ id, name: "Ogro furioso", side: "enemy", kind: "enemy", x, y: 5, width: 1, height: 1 });
     const party = [0, 1, 2, 3].map((x) => ({ id: `party-${x}`, name: "Jogador", side: "ally", kind: "party", x: x + 1, y: 6, width: 1, height: 1 }));
@@ -167,6 +169,22 @@ try {
   assert.deepEqual(sent.filter((text) => text !== "ping"), [], "abrir um mapa para consultar enviou algo");
   await liveButton(master).click();
   await until(async () => await board(player).getAttribute("data-map-theme") === "trevas", "o mapa das Trevas não chegou");
+
+  // Armadilha: oculta até o mestre ativar, visível no escuro, acompanha o arraste e some ao ocultar.
+  const playerTraps = board(player).locator(".tactical-trap");
+  const masterTrap = board(master).locator(".tactical-trap").first();
+  assert.equal(await playerTraps.count(), 0);
+  await masterTrap.focus();
+  await master.keyboard.press("ArrowDown");
+  await board(master).getByRole("button", { name: "Ativar para os jogadores" }).click();
+  await until(async () => await playerTraps.count() === 1, "a armadilha ativada não chegou");
+  const trapPlace = (locator) => locator.evaluate((node) => [node.style.getPropertyValue("--piece-x"), node.style.getPropertyValue("--piece-y")]);
+  await masterTrap.press("ArrowUp");
+  await until(async () => same(await trapPlace(playerTraps), await trapPlace(masterTrap)), "a armadilha não acompanhou");
+  await player.screenshot({ path: path.join(screenshotsDir, "jogador-armadilha.png") });
+  await board(master).getByRole("button", { name: "Ocultar dos jogadores" }).click();
+  await until(async () => await playerTraps.count() === 0, "a armadilha ocultada continuou à vista");
+  assert.ok(!sent.join().includes("Lâmina"), "o nome da armadilha saiu do aparelho");
   assert.equal(await board(player).count(), 1);
   const secrets = () => {
     const visible = new Set(JSON.parse(sent.findLast((text) => text.includes("scene"))).scene.pieces.map(({ name }) => name));

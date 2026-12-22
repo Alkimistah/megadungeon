@@ -5,6 +5,7 @@ import { getEnemyArt } from "./tacticalEnemyArt.js";
 import { anchorArea, AREA_SHAPES } from "./tacticalAreas.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
+import { getSceneTraps } from "./tacticalTraps.js";
 
 const partyBlocked = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", "shallow-lava"]);
 
@@ -176,6 +177,9 @@ function createState(initialScene, initialParty) {
   let nextAreaId = 0;
   let areas = [];
   let playerSight = null;
+  let sceneTraps = getSceneTraps(scene);
+  let selectedTrapId = null;
+  const trapChanges = new Map(); // por id: { x, y, active }
   const listeners = new Set();
 
   function notify() {
@@ -190,7 +194,17 @@ function createState(initialScene, initialParty) {
     };
   }
 
+  const getTraps = () => sceneTraps.map(trap => ({ ...trap, ...trapChanges.get(trap.id) }));
+
+  function changeTrap(id, change) {
+    const trap = getTraps().find(item => item.id === id);
+    if (!trap) return;
+    trapChanges.set(id, { ...trapChanges.get(id), ...change(trap) });
+    notify();
+  }
+
   function setSelection(id) {
+    selectedTrapId = null;
     if (id !== selectedId) movementSquares = 0;
     selectedId = id;
   }
@@ -206,6 +220,24 @@ function createState(initialScene, initialParty) {
     get selectedId() { return selectedId; },
     get areas() { return areas; },
     get scene() { return scene; },
+    /** Armadilhas no lugar atual, com as que o mestre já ativou para os jogadores. */
+    get traps() { return getTraps(); },
+    get selectedTrap() { return getTraps().find(trap => trap.id === selectedTrapId) ?? null; },
+
+    selectTrap(id) {
+      setSelection(null);
+      selectedTrapId = id;
+      notify();
+    },
+
+    moveTrap(id, x, y) {
+      changeTrap(id, trap => ({ x: fit(trap, x, y).x, y: fit(trap, x, y).y }));
+    },
+
+    setTrapActive(id, active) {
+      changeTrap(id, () => ({ active }));
+    },
+
     /** Visão dos jogadores escolhida pelo mestre neste mapa; null segue o padrão do mapa. */
     get playerSight() { return playerSight; },
 
@@ -221,6 +253,7 @@ function createState(initialScene, initialParty) {
 
     reconcile(nextScene, nextParty = party) {
       scene = nextScene;
+      sceneTraps = getSceneTraps(scene);
       party = readParty(nextParty);
       const active = new Set(party);
       for (const charId of [...removedParty]) {

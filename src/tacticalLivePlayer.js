@@ -4,6 +4,7 @@ import { createStandaloneTacticalState } from "./tacticalEncounterSession.js";
 import { createLiveClient } from "./tacticalLiveClient.js";
 import { readLiveScene, toPlayerArea } from "./tacticalLiveScene.js";
 import { openTacticalMapFullscreen } from "./tacticalMapRenderer.js";
+import { readShownTraps } from "./tacticalTraps.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 
 const CONFIRM_LIMIT = 4000;
@@ -26,6 +27,7 @@ export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, 
   let hiddenCells = unseenCells;
   let sharedAreas = areas;
   let hasMist = mist;
+  let shownTraps = readShownTraps(scene.traps, scene.width);
   let terrainKey = "";
   let requestCount = 0;
   const nextRequestId = () => `m-${Date.now().toString(36)}-${++requestCount}`;
@@ -94,6 +96,7 @@ export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, 
     fixedPieces: { value: true },
     unseenCells: { get: () => hiddenCells },
     mist: { get: () => hasMist },
+    traps: { get: () => shownTraps },
     /** As dos jogadores, em que qualquer um deles mexe. */
     areas: { get: getAreas },
     saveArea: {
@@ -139,6 +142,7 @@ export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, 
         hiddenCells = nextUnseen;
         sharedAreas = nextAreas;
         hasMist = nextMist;
+        shownTraps = readShownTraps(next.traps, next.width);
         confirmed = next.pieces;
         for (const pieceId of pending.keys()) if (!confirmed.some(({ id }) => id === pieceId)) settle(pieceId);
         sync();

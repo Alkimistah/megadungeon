@@ -1,0 +1,58 @@
+/* Armadilhas do mapa: tracejadas enquanto só o mestre vê, contínuas depois de ativadas. */
+.tactical-trap-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tactical-trap {
+  position: absolute;
+  top: calc(var(--piece-y) * 100% / var(--tactical-height));
+  left: calc(var(--piece-x) * 100% / var(--tactical-width));
+  display: grid;
+  grid-template-columns: repeat(var(--piece-width), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--piece-height), minmax(0, 1fr));
+  width: calc(var(--piece-width) * 100% / var(--tactical-width));
+  height: calc(var(--piece-height) * 100% / var(--tactical-height));
+  outline: 0;
+}
+
+.tactical-trap-cell {
+  --trap-edge: 3px dashed #ff6a55;
+  position: relative;
+  box-sizing: border-box;
+  background: rgb(190 52 38 / 0.18);
+}
+
+.tactical-trap-cell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  content: "";
+  pointer-events: none;
+}
+
+.tactical-trap-cell.edge-top::after { border-top: var(--trap-edge); }
+.tactical-trap-cell.edge-right::after { border-right: var(--trap-edge); }
+.tactical-trap-cell.edge-bottom::after { border-bottom: var(--trap-edge); }
+.tactical-trap-cell.edge-left::after { border-left: var(--trap-edge); }
+
+.tactical-trap.is-shown .tactical-trap-cell {
+  --trap-edge: 3px solid #ff4b36;
+  background: rgb(214 48 30 / 0.36);
+}
+
+.tactical-trap.is-movable .tactical-trap-cell {
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.tactical-trap.is-dragging { z-index: 2; }
+.tactical-trap.is-dragging .tactical-trap-cell { cursor: grabbing; }
+
+.tactical-trap.is-selected .tactical-trap-cell,
+.tactical-trap:focus-visible .tactical-trap-cell {
+  --trap-edge: 3px solid #fff5b4;
+}

@@ -17,6 +17,7 @@ export function openPlayerMap(playerScene) {
       terrainBase: playerScene.terrainBase,
       features: playerScene.features,
       markers: playerScene.markers,
+      traps: playerScene.traps,
       pieces: playerScene.pieces,
       climate: playerScene.climate
     },
