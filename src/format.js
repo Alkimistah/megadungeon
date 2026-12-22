@@ -6,3 +6,7 @@ export function formatElapsedTime(minutes) {
   if (remainingMinutes === 0) return `${hours}h`;
   return `${hours}h ${remainingMinutes}min`;
 }
+
+export function formatTs(value) {
+  return `T$ ${value.toLocaleString("pt-BR")}`;
+}

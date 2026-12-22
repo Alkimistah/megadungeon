@@ -3,7 +3,7 @@ import { asIslandTreasureEvent, rollIslandSectorTreasure } from "./archipelagoSe
 import { getIslandCreatureRules } from "./archipelagoCreatureRules.js";
 import { withIslandTacticalLayout } from "./archipelagoTacticalMap.js";
 import { canRerollNodeCreatures, rerollNodeCreatures } from "./encounterResolver.js";
-import { createRng, pick } from "./random.js";
+import { createRng, pick, shuffle } from "./random.js";
 import { getGuardianPenalty, updateSavedGuardianVulnerabilities } from "./archipelagoGuardianPenalties.js";
 import {
   createIslandPilot, createIslandPilotScene, createIslandSectorCombat, createIslandGuardian, createIslandSector,
@@ -13,17 +13,6 @@ import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { applyLiburnaLayout, createBoatAmbush, rerollBoatAmbush } from "./archipelagoBoatAmbush.js";
 
 const INITIAL_LOG = "Arquipélago gerado. As ilhas iniciais estão acessíveis.";
-
-function shuffle(rng, items) {
-  const copy = [...items];
-
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const target = Math.floor(rng() * (index + 1));
-    [copy[index], copy[target]] = [copy[target], copy[index]];
-  }
-
-  return copy;
-}
 
 function getDifficulty(profile, floor) {
   return profile.archipelago.islandDifficultyByFloor[floor] || "initial";

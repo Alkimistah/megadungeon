@@ -13,7 +13,7 @@
 | Fenômenos, desafios, elenco ou chefe de um plano (31–50) | [Planos](docs/arquitetura/planos.md) | `src/planes/firePlane.js`, `src/planes/waterPlane.js` ou `src/planes/earthPlane.js` |
 | Poder do chefe do andar 50 por pressão | [Planos](docs/arquitetura/planos.md) | `src/planes/fireBoss.js`, `src/planes/waterBoss.js` ou `src/planes/earthBoss.js`; comum em `src/planes/planeBoss.js` |
 | Abrir um plano novo | [Planos](docs/arquitetura/planos.md), "Contrato de um plano" | `src/planes/planesContent.js`, `src/planes/planesRegistry.js` e um arquivo de dados, chefe, mapas e fichas do plano |
-| Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | `src/main.js` (`getCurrentSession`, `restoreSession`), o estado do modo e `src/sessionValidation.js` |
+| Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | `src/sessionSnapshot.js`, o estado do modo e `src/sessionValidation.js` |
 | Ficha de criatura, etiqueta de ecologia ou livro | [Criaturas](docs/arquitetura/criaturas.md) | `src/creatureCatalog/` |
 | Armadilha | [Criaturas](docs/arquitetura/criaturas.md) | `src/traps.js` e `trapRules` no perfil |
 | ND, clima ou terreno | [ND e ambiente](docs/arquitetura/nd-e-ambiente.md) | `src/challenge.js`, `src/environment.js` e os pesos no perfil |
@@ -55,8 +55,8 @@ Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs
 |---|---|
 | Entrada e tela inicial | `src/main.js`, `src/floorRanges.js`, `src/rangeAdvanceDialog.js`, `src/rangeEndActions.js`, `src/previewAccess.js`, `src/timeTrackerLabels.js`, `src/styles.css`, `src/party.js`, `src/partyPicker.js` |
 | Perfis | `src/floorProfiles/` |
-| Salvamento | `src/sessionAutosave.js`, `src/sessionCode.js`, `src/sessionValidation.js` |
-| Utilitários | `src/random.js`, `src/format.js`, `src/assetUrl.js`, `src/escapeHtml.js` |
+| Salvamento | `src/sessionAutosave.js`, `src/sessionCode.js`, `src/sessionSnapshot.js`, `src/sessionValidation.js` |
+| Utilitários | `src/random.js`, `src/format.js`, `src/dom.js`, `src/assetUrl.js`, `src/escapeHtml.js` |
 | Masmorra | `src/extendedExploration*.js`, `src/extendedTacticalMap.js`, `src/dungeonTacticalLayouts.js` |
 | Floresta | `src/generator.js`, `src/appState.js`, `src/mapRenderer.js`, `src/tables.js`, `src/forest*.js`, `src/chimeraCombat*.js` |
 | Janela do nodo | `src/nodeDialog.js`, `src/nodeProgressPresentation.js`, `src/nodeTacticalMap.js`, `src/encounterTabs.js` |

@@ -8,17 +8,11 @@ import { describeStep, describeRowResult, formatRange, stepDepth, formatAmount, 
 import { CRYSTAL_COLORS } from "../economy/crystalValues.js";
 import { summarizeGains, summarizeCrystals, splitAmongPlayers } from "./treasureSummary.js";
 import { createRng, createRandomSeed } from "../random.js";
+import { createElement as el } from "../dom.js";
 
 export { buildBatch };
 
 const wired = new WeakSet();
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function selectTab(dialog, tabId) {
   for (const tab of dialog.querySelectorAll("[role=tab]")) {

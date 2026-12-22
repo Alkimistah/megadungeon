@@ -271,15 +271,3 @@ export function getSharedSubtypeRules(creature) {
   const subtype = String(creature?.subtype ?? "").toLowerCase();
   return Object.values(SHARED_SUBTYPE_RULES).filter(rule => rule.subtype === subtype);
 }
-
-export const generalCreatureAbilityCatalog = Object.values(GENERAL_CREATURE_ABILITIES);
-
-export function getGeneralCreatureAbility(id) {
-  return GENERAL_CREATURE_ABILITIES[id] ||
-    generalCreatureAbilityCatalog.find((ability) => ability.label.toLowerCase() === String(id || "").toLowerCase()) ||
-    null;
-}
-
-export function getGeneralCreatureAbilitiesByCategory(category) {
-  return generalCreatureAbilityCatalog.filter((ability) => ability.category === category);
-}

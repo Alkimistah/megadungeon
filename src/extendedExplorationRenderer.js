@@ -5,15 +5,7 @@ import { createRangeEndActions } from "./rangeEndActions.js";
 import { createTacticalMapPanel } from "./tacticalMapRenderer.js";
 import { createExtendedTacticalMap } from "./extendedTacticalMap.js";
 import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
-
-function createElement(tagName, className = null, text = null) {
-  const element = document.createElement(tagName);
-
-  if (className) element.className = className;
-  if (text !== null) element.textContent = text;
-
-  return element;
-}
+import { createElement } from "./dom.js";
 
 function createButton(label, className, onClick, disabled = false) {
   const button = createElement("button", className, label);

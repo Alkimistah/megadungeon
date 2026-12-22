@@ -10,16 +10,10 @@ import {
   playerMapErrorMessage
 } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
+import { createElement } from "./dom.js";
 
 const MAX_QR_LINK_LENGTH = 2000;
 const QR_LEVEL_L_THRESHOLD = 1200;
-
-function createElement(tagName, className = null, text = null) {
-  const element = document.createElement(tagName);
-  if (className) element.className = className;
-  if (text !== null) element.textContent = text;
-  return element;
-}
 
 function createActionButton(label, className, onClick) {
   const button = createElement("button", className, label);

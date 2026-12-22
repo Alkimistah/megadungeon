@@ -348,5 +348,4 @@ const earthMaps = createPlaneMaps({
 export const EARTH_PLACE_NAMES = earthMaps.placeNames;
 export const EARTH_BOSS_FLOORS = earthMaps.bossFloors;
 export const getEarthLayout = earthMaps.getLayout;
-export const getEarthVariation = earthMaps.getVariation;
 export const createEarthTacticalMap = earthMaps.createTacticalMap;

@@ -17,12 +17,10 @@ ND total = ND base do encontro + modificador de clima + modificador de terreno
 ## Criação e Modificação de Ameaças (`threatCreationRules.js`)
 
 Modela as regras do PDF de criação e modificação de ameaças como dados e helpers puros. O módulo contém:
-- Funções narrativas sugeridas (`combatant`, `caster`, `trickster`, `henchman`, `boss`) e seus papéis prováveis.
 - Papéis mecânicos (`solo`, `minion`/`lacaio`, `special`/`especial`) com metadados de ícone, descrição e uso em encontro.
 - Patamares de ND e recomendação de quantidade de habilidades por patamar.
-- Tabela de deslocamentos por forma corporal/tipo de movimento.
 - Parâmetros de combate por papel e ND: ataque, dano médio, Defesa, resistências forte/média/fraca, PV e CD de habilidade.
-- Helpers para criar uma ficha-base, aplicar ajustes de estatística por ND, planejar modificação de uma criatura existente e criar um template de bando.
+- Helpers para inferir o papel de uma ficha, ler a CD por ND e planejar a mudança de ND de uma criatura existente (`createModificationPlan`).
 
 O módulo não altera o mapa nem escolhe monstros automaticamente; ele fornece a camada de regras para criação de encontros e variantes quando outro módulo precisar compor ameaças.
 

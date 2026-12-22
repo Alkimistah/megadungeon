@@ -205,19 +205,3 @@ export function formatCreatureCatalogName(creature, name = creature?.name) {
 export function getCreatureById(id) {
   return creatureCatalog.find((creature) => creature.id === id) || null;
 }
-
-export function getCreaturesByType(type) {
-  return creaturesByType[type] || [];
-}
-
-export function getCreaturesByChallengeRating(challengeRating) {
-  return creatureCatalog.filter((creature) => creature.challengeRating === challengeRating);
-}
-
-export function getCreaturesByRole(role) {
-  const roleMetadata = getThreatRole(role);
-
-  if (!roleMetadata) return [];
-
-  return creatureCatalog.filter((creature) => creature.role === roleMetadata.id);
-}

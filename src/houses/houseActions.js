@@ -22,23 +22,14 @@ import {
   upgradeCost,
   upgradeHouse,
 } from "./houseRules.js";
+import { createElement as el } from "../dom.js";
+import { formatTs } from "../format.js";
 
 const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
 const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
 const PORTE_MAP = new Map(PORTES.map((p) => [p.id, p]));
 const ROOM_MAP = new Map(ROOMS.map((r) => [r.id, r]));
 const FURNITURE_MAP = new Map(FURNITURE.map((f) => [f.id, f]));
-
-function formatTs(value) {
-  return `T$ ${value.toLocaleString("pt-BR")}`;
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function createId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {

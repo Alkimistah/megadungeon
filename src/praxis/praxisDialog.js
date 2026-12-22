@@ -2,18 +2,12 @@
 import { PRAXIS_OVERVIEW, PRAXIS_AREAS, drawRumor } from "./praxisCity.js";
 import { assetUrl } from "../assetUrl.js";
 import { getCrystalValueTable, CRYSTAL_COLORS } from "../economy/crystalValues.js";
+import { createElement as el } from "../dom.js";
+import { formatTs } from "../format.js";
 
 const MAP_SRC = "/assets/praxis/praxis-mapa.webp";
 const wired = new WeakSet();
 
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-const money = (value) => `T$ ${value.toLocaleString("pt-BR")}`;
 const challengeLabel = (challenge) => (challenge === 0.25 ? "1/4" : challenge === 0.5 ? "1/2" : String(challenge));
 
 function buildHeader() {
@@ -65,7 +59,7 @@ function buildCrystalTable() {
     const tr = el("tr", "praxis-crystal-row");
     tr.append(el("td", "", challengeLabel(challenge)));
     for (const key of Object.keys(CRYSTAL_COLORS)) {
-      tr.append(el("td", "", money(value * CRYSTAL_COLORS[key].multiplier)));
+      tr.append(el("td", "", formatTs(value * CRYSTAL_COLORS[key].multiplier)));
     }
     table.append(tr);
   }

@@ -3,7 +3,7 @@ import { getCreatureById } from "../creatureCatalog/index.js";
 import { getEncounterForSave } from "../encounterCreatureHealth.js";
 import { pickEncounterGroupComposition } from "../encounterGroupComposition.js";
 import { resolveNodeEncounter } from "../encounterResolver.js";
-import { createRng, pick, randomInt } from "../random.js";
+import { createRng, pick, randomInt, shuffle } from "../random.js";
 import { readParty } from "../party.js";
 import { getPlane, getPlayablePlane } from "./planesRegistry.js";
 import { CHARACTER_IDS, getPlanesTier, PRESSURE_LEVELS } from "./planesContent.js";
@@ -17,15 +17,6 @@ const CONTAIN_DELTAS = {
   failure: 0,
   fumble: 1
 };
-
-function shuffle(rng, list) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = randomInt(rng, 0, i);
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 function compositionKey(creatures) {
   return creatures

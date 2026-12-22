@@ -1,17 +1,5 @@
-export const THREAT_RULE_SOURCE = {
-  book: "Criação e Modificação de Ameaças",
-  pdfFile: "criação e modificação de ameaças.pdf",
-  pdfPages: {
-    philosophy: [1, 2],
-    movement: 3,
-    challengeAndCombatStats: [4, 6, 7, 8],
-    abilities: [6, 7, 8],
-    secondaryStats: [8, 9],
-    equipmentAndTreasure: 9,
-    modifyingCreatures: [11, 12],
-    bands: [12, 13]
-  }
-};
+// Fonte: "Criação e Modificação de Ameaças" (PDF): ND e estatísticas p. 4 e 6-8, habilidades p. 6-8,
+// modificação de criaturas p. 11-12.
 
 export const THREAT_ROLES = {
   solo: {
@@ -40,39 +28,6 @@ export const THREAT_ROLES = {
     description: "Criatura com várias habilidades especiais ou feita para situações que não sejam combate direto.",
     encounterUse: "Use para conjuradores, trapaceiros, líderes de suporte e criaturas que exigem leitura cuidadosa da ficha.",
     abilitiesPerTier: [2, 3]
-  }
-};
-
-export const THREAT_FUNCTIONS = {
-  combatant: {
-    id: "combatant",
-    label: "Combatente",
-    suggestedRole: "solo",
-    description: "Ameaça focada em causar e resistir dano."
-  },
-  caster: {
-    id: "caster",
-    label: "Conjurador",
-    suggestedRole: "special",
-    description: "Ameaça centrada em magias, efeitos especiais, condições ou controle de terreno."
-  },
-  trickster: {
-    id: "trickster",
-    label: "Trapaceiro",
-    suggestedRole: "special",
-    description: "Ameaça que confunde, prejudica ou explora o ambiente."
-  },
-  henchman: {
-    id: "henchman",
-    label: "Assecla",
-    suggestedRole: "minion",
-    description: "Ameaça simples, feita para ser usada em quantidade."
-  },
-  boss: {
-    id: "boss",
-    label: "Chefão",
-    suggestedRole: "solo",
-    description: "Ameaça de destaque, geralmente usada sozinha ou como líder."
   }
 };
 
@@ -218,48 +173,6 @@ export const THREAT_PARAMETERS = {
   ]
 };
 
-export const MOVEMENT_RECOMMENDATIONS = {
-  terrestrial: {
-    bipedSmallOrSmaller: { label: "Bípede (Pequeno ou menor)", slow: "4,5m", normal: "6m", fast: "9m" },
-    bipedMedium: { label: "Bípede (Médio)", slow: "6m", normal: "9m", fast: "12m" },
-    bipedLargeOrLarger: { label: "Bípede (Grande ou maior)", slow: "9m", normal: "12m", fast: "15m" },
-    quadrupedSmallOrSmaller: { label: "Quadrúpede (Pequeno ou menor)", slow: "6m", normal: "9m", fast: "12m" },
-    quadrupedMedium: { label: "Quadrúpede (Médio)", slow: "9m", normal: "12m", fast: "15m" },
-    quadrupedLargeOrLarger: { label: "Quadrúpede (Grande ou maior)", slow: "12m", normal: "15m", fast: "18m" }
-  },
-  other: {
-    flyingSmallOrSmaller: { label: "Voador (Pequeno ou menor)", slow: "12m", normal: "15m", fast: "18m" },
-    flyingMedium: { label: "Voador (Médio)", slow: "15m", normal: "18m", fast: "24m" },
-    flyingLargeOrLarger: { label: "Voador (Grande ou maior)", slow: "18m", normal: "24m", fast: "36m" },
-    climbing: { label: "Escalador", slow: "4,5m", normal: "9m", fast: "12m" },
-    burrowing: { label: "Escavador", slow: "4,5m", normal: "6m", fast: "9m" },
-    swimming: { label: "Nadador", slow: "9m", normal: "15m", fast: "24m" }
-  }
-};
-
-export const CREATURE_MODIFICATION_STEPS = [
-  "Defina o novo conceito da criatura modificada.",
-  "Escolha o novo ND.",
-  "Compare as estatísticas atuais com a linha do papel e ND original, anote diferenças e aplique essas diferenças ao novo ND.",
-  "Ajuste dano, CDs e habilidades; adicione ou remova habilidades principalmente quando o novo ND mudar de patamar.",
-  "Mantenha atributos quando o conceito permitir; ajuste perícias em metade da mudança de ND.",
-  "Ajuste equipamento e tesouro para o novo conceito."
-];
-
-export const BAND_CREATION_RULES = {
-  challengeIncrease: {
-    smallBand: [2, 4],
-    largeBand: [6, 8]
-  },
-  notes: [
-    "A composição do bando é descritiva e ajuda a definir ND e tamanho.",
-    "O ND do bando deve ficar acima do ND da criatura-base.",
-    "Um bando pequeno costuma ficar 2 a 4 pontos de ND acima da criatura-base.",
-    "Um bando com dezenas ou centenas de indivíduos costuma ficar 6 a 8 pontos de ND acima.",
-    "O tesouro mantém a categoria da criatura-base, mas usa a linha apropriada ao ND do bando; recursos especiais podem ter quantidade e CD ajustadas."
-  ]
-};
-
 function normalizeRole(role) {
   const aliases = {
     especial: "special",
@@ -384,35 +297,6 @@ export function inferThreatRole(creature) {
   };
 }
 
-export function getThreatParametersWithOffsets(role, challengeRating, challengeOffsets = {}) {
-  const normalizedRole = normalizeRole(role);
-  const baseIndex = getChallengeIndex(challengeRating);
-
-  if (baseIndex < 0) {
-    throw new Error(`ND sem parâmetros cadastrados: ${challengeRating}`);
-  }
-
-  const base = getThreatParameters(normalizedRole, challengeRating);
-
-  return Object.fromEntries(
-    Object.entries(base).map(([key, value]) => {
-      if (key === "saves") {
-        return [key, Object.fromEntries(
-          Object.entries(value).map(([saveKey, saveValue]) => [
-            saveKey,
-            getOffsetValue(normalizedRole, baseIndex, challengeOffsets[`saves.${saveKey}`], (entry) => entry.saves[saveKey]) ?? saveValue
-          ])
-        )];
-      }
-
-      return [
-        key,
-        getOffsetValue(normalizedRole, baseIndex, challengeOffsets[key], (entry) => entry[key]) ?? value
-      ];
-    })
-  );
-}
-
 function getOffsetValue(role, baseIndex, offset = 0, selector) {
   if (!offset) return null;
 
@@ -432,56 +316,6 @@ export function getAbilityCountRecommendation(role, challengeRating) {
     min: minPerTier * tier.order,
     tier: tier.id,
     tierLabel: tier.label
-  };
-}
-
-export function getMovementRecommendation(movementGroup, movementKind, pace = "normal") {
-  const group = MOVEMENT_RECOMMENDATIONS[movementGroup];
-  const movement = group?.[movementKind];
-
-  if (!movement) {
-    throw new Error(`Deslocamento desconhecido: ${movementGroup}.${movementKind}`);
-  }
-
-  return movement[pace] || movement.normal;
-}
-
-export function createThreatSkeleton({
-  challengeRating,
-  name,
-  role = "solo",
-  size,
-  type,
-  subtype = null
-}) {
-  const normalizedRole = normalizeRole(role);
-  const parameters = getThreatParameters(normalizedRole, challengeRating);
-  const roleMetadata = getThreatRole(normalizedRole);
-
-  return {
-    abilities: [],
-    abilityGuidance: getAbilityCountRecommendation(normalizedRole, challengeRating),
-    actions: [
-      {
-        averageDamageBudget: parameters.averageDamage,
-        bonus: parameters.attack,
-        kind: "Ataque principal"
-      }
-    ],
-    challengeRating,
-    name,
-    role: normalizedRole,
-    roleMetadata,
-    roleSource: "explicit",
-    size,
-    sourceRules: THREAT_RULE_SOURCE,
-    stats: {
-      defense: parameters.defense,
-      hitPoints: parameters.hitPoints,
-      saves: { ...parameters.saves }
-    },
-    subtype,
-    type
   };
 }
 
@@ -526,30 +360,6 @@ export function createModificationPlan(creature, {
       }
     },
     targetAbilityGuidance: getAbilityCountRecommendation(targetRole, targetChallengeRating)
-  };
-}
-
-export function createBandTemplate(baseCreature, {
-  composition,
-  targetChallengeRating,
-  targetRole = "minion",
-  targetSize
-}) {
-  const template = createThreatSkeleton({
-    challengeRating: targetChallengeRating,
-    name: `Bando de ${baseCreature.name}`,
-    role: targetRole,
-    size: targetSize || baseCreature.size,
-    subtype: baseCreature.subtype ? `bando, ${baseCreature.subtype}` : "bando",
-    type: baseCreature.type
-  });
-
-  return {
-    ...template,
-    baseCreatureId: baseCreature.id,
-    composition,
-    notes: BAND_CREATION_RULES.notes,
-    treasureCategory: baseCreature.treasure || null
   };
 }
 

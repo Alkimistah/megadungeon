@@ -1,4 +1,4 @@
-import { createRng, randomInt } from "../random.js";
+import { createRng, randomInt, shuffle } from "../random.js";
 import { createTacticalScene } from "../tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "../tacticalScenePieces.js";
 import { getAbilityDcForChallenge } from "../threatCreationRules.js";
@@ -85,17 +85,6 @@ function setCell(cells, x, y, value, overwrite = ["floor"], size) {
   return true;
 }
 
-function shuffle(items, rng) {
-  const copy = [...items];
-
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const target = randomInt(rng, 0, index);
-    [copy[index], copy[target]] = [copy[target], copy[index]];
-  }
-
-  return copy;
-}
-
 function getFreePositions(cells, size) {
   const positions = [];
 
@@ -126,6 +115,7 @@ function placeObjective(cells, mission, rng, size) {
   const upper = 2;
   const middle = Math.max(upper + 1, Math.floor(size.height * 0.42));
   const candidates = shuffle(
+    rng,
     [
       [right, upper],
       [right - 1, upper + 1],
@@ -133,8 +123,7 @@ function placeObjective(cells, mission, rng, size) {
       [right - 3, upper],
       [right, middle + 1],
       [right - 4, upper + 1]
-    ].filter(([x, y]) => inBounds(x, y, size)),
-    rng
+    ].filter(([x, y]) => inBounds(x, y, size))
   );
 
   let placed = 0;
@@ -161,8 +150,8 @@ function placeEnemies(cells, mission, rng, size, enemyTotal = null) {
   const enemyXMin = Math.max(3, Math.floor(size.width * 0.52));
   const enemyYMax = Math.max(2, size.height - 3);
   const candidates = shuffle(
-    getFreePositions(cells, size).filter(([x, y]) => x >= enemyXMin && y <= enemyYMax),
-    rng
+    rng,
+    getFreePositions(cells, size).filter(([x, y]) => x >= enemyXMin && y <= enemyYMax)
   );
 
   candidates.slice(0, count).forEach(([x, y]) => {
@@ -184,7 +173,7 @@ function placeRisk(cells, mission, rng, size) {
     ? Math.max(1, Math.floor(difficultyRisk / 2))
     : difficultyRisk;
   const marker = mission.objective?.kind === "stabilize" ? "mechanism" : "trap";
-  const candidates = shuffle(getFreePositions(cells, size), rng)
+  const candidates = shuffle(rng, getFreePositions(cells, size))
     .filter(([x, y]) => x >= 4 && y >= 2 && y <= size.height - 3);
 
   candidates.slice(0, trapCount).forEach(([x, y]) => {
@@ -206,7 +195,7 @@ function placeTerrain(cells, mission, rng, size, themedMarkers = null) {
       : kind === "stabilize"
         ? ["mechanism", "difficult", "concealment"]
         : ["obstacle", "difficult", "concealment"];
-  const candidates = shuffle(getFreePositions(cells, size), rng);
+  const candidates = shuffle(rng, getFreePositions(cells, size));
 
   candidates.slice(0, 14).forEach(([x, y], index) => {
     const marker = terrainMarkers[index % terrainMarkers.length];
@@ -285,7 +274,7 @@ function getTrapRiskDetails(count, mission, rng) {
 }
 
 function getMechanismRiskDetails(count, rng, dc) {
-  const risks = shuffle(GENERIC_MECHANISM_RISKS, rng);
+  const risks = shuffle(rng, GENERIC_MECHANISM_RISKS);
 
   return Array.from({ length: count }, (_, index) => {
     const risk = risks[index % risks.length];

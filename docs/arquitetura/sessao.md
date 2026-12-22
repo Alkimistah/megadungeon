@@ -50,7 +50,7 @@ Para os andares 1 a 10, o payload salva `extendedState`, incluindo andar atual, 
 
 `validateSession(session, profiles)` roda antes de continuar ou importar, e antes de qualquer mudança no estado. Confere versão, faixa, andar, seed e o formato do estado de cada modo. Um campo novo no salvamento precisa ser **opcional** aqui, porque as sessões antigas não o têm. O teste é `npm run test:session`, e o roteiro de tela é `npm run qa:session`.
 
-**Para acrescentar um campo ao salvamento:** grave em `getCurrentSession` e leia em `restoreSession` (`main.js`), ou no `exportSessionState`/`importSessionState` do modo; aceite a falta dele em `sessionValidation.js` e acrescente um caso em `scripts/sessionValidation.test.mjs`.
+**Para acrescentar um campo ao salvamento:** grave em `buildSession` e leia em `restoreModeState` (`sessionSnapshot.js`), ou no `exportSessionState`/`importSessionState` do modo; aceite a falta dele em `sessionValidation.js` e acrescente um caso em `scripts/sessionValidation.test.mjs` e em `scripts/sessionSnapshot.test.mjs`.
 
 Textos vindos da sessão ou de um arquivo passam por `escapeHtml` (`escapeHtml.js`) antes de entrar em `innerHTML`.
 
@@ -72,6 +72,7 @@ Toda geração de mapa usa um único `rng` derivado do seed. O mesmo seed + mesm
 | `createRng(seed)` | Devolve a função de sorteio de uma seed |
 | `createRandomSeed()` | Gera uma seed nova para um mapa |
 | `randomInt(rng, min, max)` | Inteiro entre os dois limites |
+| `shuffle(rng, items)` | Cópia embaralhada (Fisher-Yates) |
 | `pick(rng, array)` | Escolhe um item |
 | `pickWeighted(rng, options)` | Escolhe um item pelo campo `weight` |
 

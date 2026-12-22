@@ -9,7 +9,7 @@ import { FLOOR_RANGES, applyTheme, getFloorRange, getNextFloorRange } from "./fl
 import { formatElapsedTime } from "./format.js";
 import { generateMapData } from "./generator.js";
 import { getNodeMapGuidance, isFloorFinished } from "./nodeProgressPresentation.js";
-import { prepareForestExpedition, serializeForestExpedition, restoreForestExpedition, withForestExplorationTime } from "./forestExpedition.js";
+import { prepareForestExpedition } from "./forestExpedition.js";
 import { createArchipelagoRenderer } from "./archipelagoRenderer.js";
 import { createArchipelagoState } from "./archipelagoState.js";
 import { canConfigureExtendedExplorationFloor } from "./extendedExplorationControls.js";
@@ -29,6 +29,7 @@ import { createNodeDialogController } from "./nodeDialog.js";
 import { decodeSessionCode, encodeSessionCode } from "./sessionCode.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
 import { AutosaveConflictError, clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js";
+import { buildSession, restoreModeState } from "./sessionSnapshot.js";
 import { validateSession } from "./sessionValidation.js";
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 import { createPlanesState } from "./planes/planesState.js";
@@ -750,72 +751,24 @@ function updateTimeTracker() {
   }
 }
 
+const sessionStates = {
+  missions: missionState,
+  nodeMap: state,
+  extended: extendedState,
+  archipelago: archipelagoState,
+  planes: planesState
+};
+
 function getCurrentSession() {
-  const defaultParty = readParty(4, TABLE_IDS);
-  const isDefaultParty = tacticalParty.length === defaultParty.length
-    && tacticalParty.every((id, index) => id === defaultParty[index]);
-  const tacticalPreferences = isDefaultParty ? {} : { tacticalParty };
-  if (isPlanesMode()) {
-    const snapshot = planesState.getSnapshot();
-
-    return {
-      v: 1,
-      ...tacticalPreferences,
-      mode: activeFloorRange.mode,
-      profile: activeFloorRange.id,
-      floor: snapshot.floor,
-      mapSeed: currentMapSeed,
-      missions: missionState.exportSessionState(),
-      planesState: planesState.exportSessionState()
-    };
-  }
-
-  if (isArchipelagoMode()) {
-    const snapshot = archipelagoState.getSnapshot();
-
-    return {
-      v: 1,
-      ...tacticalPreferences,
-      mode: activeFloorRange.mode,
-      profile: activeFloorRange.id,
-      floor: snapshot.activeExploration?.floor || 21,
-      mapSeed: currentMapSeed,
-      unknownPaths: state.isUnknownPathsEnabled(),
-      disabledCreatureBooks,
-      missions: missionState.exportSessionState(),
-      archipelagoState: archipelagoState.exportSessionState()
-    };
-  }
-
-  if (isExtendedExplorationMode()) {
-    const snapshot = extendedState.getSnapshot();
-
-    return {
-      v: 1,
-      ...tacticalPreferences,
-      mode: activeFloorRange.mode,
-      profile: activeFloorRange.id,
-      floor: snapshot.floor,
-      mapSeed: currentMapSeed,
-      disabledCreatureBooks,
-      missions: missionState.exportSessionState(),
-      extendedState: extendedState.exportSessionState()
-    };
-  }
-
-  return {
-    v: 1,
-    ...tacticalPreferences,
-    mode: "node-map",
-    profile: activeFloorRange.id,
-    ...renderedNodeMapSettings,
-    unknownPaths: state.isUnknownPathsEnabled(),
+  return buildSession({
+    profile: activeFloorRange,
+    tacticalParty,
     mapSeed: currentMapSeed,
     disabledCreatureBooks,
-    missions: missionState.exportSessionState(),
-    state: state.exportSessionState(),
-    ...(forestExpedition ? { forestExpedition: serializeForestExpedition(forestExpedition) } : {})
-  };
+    nodeMapSettings: renderedNodeMapSettings,
+    forestExpedition,
+    states: sessionStates
+  });
 }
 
 async function saveCurrentExpedition() {
@@ -1057,79 +1010,33 @@ function restoreSession(session) {
   currentMapSeed = session.mapSeed;
   missionState.importSessionState(session.missions);
 
-  if (isExtendedExplorationMode()) {
+  if (isNodeMapMode()) {
+    elements.depthInput.value = session.depth;
+    elements.baseDcInput.value = session.baseDc;
+  } else {
     renderedNodeMapFloor = null;
-    syncRecommendationsWithFloor();
-    extendedState.initialize(
-      activeFloorRange,
-      session.floor,
-      createRng(currentMapSeed),
-      session.extendedState
-    );
-    materializeActiveMissions({ floor: session.floor });
-    refreshExplorationDisplay({ startSession: true });
-    updateInfo();
-    return;
   }
+  if (isExtendedExplorationMode()) syncRecommendationsWithFloor();
+  if (isNodeMapMode() || isArchipelagoMode()) setUnknownPathsMode(Boolean(session.unknownPaths));
 
-  if (isArchipelagoMode()) {
-    renderedNodeMapFloor = null;
-    setUnknownPathsMode(Boolean(session.unknownPaths));
-    archipelagoState.initialize(
-      activeFloorRange,
-      createRng(currentMapSeed),
-      session.archipelagoState
-    );
-    materializeActiveMissions({ floor: session.floor });
-    refreshExplorationDisplay({ startSession: true });
-    updateInfo();
-    return;
-  }
+  const restored = restoreModeState(session, { profile: activeFloorRange, tacticalParty, states: sessionStates });
 
-  if (isPlanesMode()) {
-    renderedNodeMapFloor = null;
-    planesState.initialize(
-      { seed: currentMapSeed, party: tacticalParty },
-      session.planesState
-    );
-    refreshExplorationDisplay({ startSession: true });
-    updateInfo();
-    return;
-  }
-
-  elements.depthInput.value = session.depth;
-  elements.baseDcInput.value = session.baseDc;
-  setUnknownPathsMode(Boolean(session.unknownPaths));
-
-  if (session.forestExpedition) {
-    forestExpedition = restoreForestExpedition(session.forestExpedition);
-    const entry = forestExpedition.floors.find(f => f.floor === session.floor);
-    if (!entry) throw new Error("Andar não encontrado na expedição salva.");
-    state.setLevels(entry.levels);
-    state.importSessionState(withForestExplorationTime(forestExpedition, session.floor, session.state));
-    mapRenderer.drawMap(entry.levels, activeFloorRange.theme.columnColors);
+  if (restored.levels) {
+    const { levels } = restored;
+    if (restored.forestExpedition) {
+      forestExpedition = restored.forestExpedition;
+    } else {
+      resolveChosenRouteEncounters(levels, session.state);
+      materializeActiveMissions({ floor: session.floor, levels });
+    }
+    mapRenderer.drawMap(levels, activeFloorRange.theme.columnColors);
     rememberRenderedMap();
-    refreshExplorationDisplay({ startSession: true });
-    updateInfo(entry.levels);
-    return;
+  } else if (!isPlanesMode()) {
+    materializeActiveMissions({ floor: session.floor });
   }
 
-  const levels = generateMapData(
-    session.depth,
-    session.baseDc,
-    activeFloorRange,
-    session.floor,
-    createRng(currentMapSeed)
-  );
-
-  state.setLevels(levels);
-  state.importSessionState(session.state);
-  resolveChosenRouteEncounters(levels, session.state);
-  materializeActiveMissions({ floor: session.floor, levels });
-  mapRenderer.drawMap(levels, activeFloorRange.theme.columnColors);
-  rememberRenderedMap();
   refreshExplorationDisplay({ startSession: true });
-  updateInfo(levels);
+  updateInfo();
 }
 
 async function importSessionFile() {

@@ -1,6 +1,6 @@
 import { calculateCombatND } from "./challenge.js";
 import { canUseEcologyQuantity, getEcologyGroupWeight, pickEcologyWeighted } from "./encounterEcology.js";
-import { randomInt } from "./random.js";
+import { shuffle } from "./random.js";
 import { THREAT_CHALLENGE_ORDER } from "./threatCreationRules.js";
 
 // Comunidades de animais da floresta: famílias que dividem um terreno e caçam juntas
@@ -86,7 +86,7 @@ function weightedOrder(rng, options) {
 // Sem `rng`, as fichas vão do maior para o menor ND (busca de existência).
 function* communityGroups(options, sheets, target, { required = null, rng = null } = {}) {
   const ordered = rng
-    ? shuffle(rng, [...options])
+    ? shuffle(rng, options)
     : [...options].sort((left, right) => right.creature.challengeRating - left.creature.challengeRating);
   const strongest = ordered.map(({ creature }) => creature.challengeRating);
   for (let index = strongest.length - 2; index >= 0; index--) strongest[index] = Math.max(strongest[index], strongest[index + 1]);
@@ -151,14 +151,6 @@ const activeCommunities = communities => (communities ?? []).filter(community =>
 function orderCommunities(rng, communities) {
   return weightedOrder(rng, activeCommunities(communities).map(community => ({ community, weight: communityWeight(community) })))
     .map(({ community }) => community);
-}
-
-function shuffle(rng, values) {
-  for (let index = values.length - 1; index > 0; index--) {
-    const other = randomInt(rng, 0, index);
-    [values[index], values[other]] = [values[other], values[index]];
-  }
-  return values;
 }
 
 // Primeiro grupo da busca embaralhada que não seja a composição excluída e que o mapa

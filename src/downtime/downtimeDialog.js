@@ -19,15 +19,10 @@ import {
   trainingCost,
   trainingDc,
 } from "./downtimeRules.js";
+import { createElement as el } from "../dom.js";
+import { formatTs } from "../format.js";
 
 const wired = new WeakSet();
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function buildHeader() {
   const header = el("div", "node-dialog-header");
@@ -82,10 +77,6 @@ function createInitialState() {
       treasureTotals: new Map(),
     },
   };
-}
-
-function formatTs(value) {
-  return `T$ ${value.toLocaleString("pt-BR")}`;
 }
 
 function remainingWeeksText(weeks) {

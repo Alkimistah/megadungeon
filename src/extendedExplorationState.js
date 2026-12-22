@@ -10,7 +10,7 @@ import {
 } from "./dungeonTacticalLayouts.js";
 import { createExtendedTacticalMap } from "./extendedTacticalMap.js";
 import { resolveNodeEncounter } from "./encounterResolver.js";
-import { pick, randomInt } from "./random.js";
+import { pick, randomInt, shuffle } from "./random.js";
 import { assignTrapProfile } from "./traps.js";
 
 const INITIAL_LOG_LIMIT = 40;
@@ -271,15 +271,6 @@ function setCells(cells, positions, marker) {
   });
 }
 
-function shufflePositions(positions, rng) {
-  const shuffled = [...positions];
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const swapIndex = randomInt(rng, 0, index);
-    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
-  }
-  return shuffled;
-}
-
 function getFreePositions(cells, positions) {
   return positions.filter(([x, y]) => cells[y]?.[x] === "floor");
 }
@@ -297,8 +288,8 @@ function allFreePositions(cells) {
 function placeMarkers(cells, positions, marker, count, rng) {
   let placed = 0;
   const candidates = [
-    ...shufflePositions(getFreePositions(cells, positions), rng),
-    ...shufflePositions(allFreePositions(cells), rng)
+    ...shuffle(rng, getFreePositions(cells, positions)),
+    ...shuffle(rng, allFreePositions(cells))
   ];
 
   for (const [x, y] of candidates) {
@@ -322,7 +313,7 @@ function isolatePartyMarker(cells, rng) {
   const [removedX, removedY] = partyPositions[partyPositions.length - 1];
   cells[removedY][removedX] = "floor";
 
-  const candidates = shufflePositions(allFreePositions(cells), rng)
+  const candidates = shuffle(rng, allFreePositions(cells))
     .map((position) => ({
       distance: Math.min(...remaining.map((partyPosition) => distanceBetween(position, partyPosition))),
       position
@@ -374,7 +365,7 @@ function getTrapZoneCandidates(cells, [midX, midY], rng) {
   zones.push([[midX - 1, midY - 1], [midX, midY - 1], [midX + 1, midY - 1], [midX - 1, midY], [midX, midY], [midX + 1, midY]]);
   zones.push([[midX - 1, midY - 1], [midX - 1, midY], [midX - 1, midY + 1], [midX, midY - 1], [midX, midY], [midX, midY + 1]]);
 
-  return shufflePositions(zones, rng)
+  return shuffle(rng, zones)
     .map((zone) => zone.filter(([x, y]) =>
       x > 0 && y > 0 && x < TACTICAL_WIDTH - 1 && y < TACTICAL_HEIGHT - 1 && isTrapPlacementCell(cells[y][x])
     ))
@@ -537,7 +528,7 @@ function placeWebThreat(cells, [centerX, centerY], rng) {
   setCellsIfOpen(cells, web, "web");
   setCellsIfOpen(cells, [[centerX, centerY]], "reinforcement");
 
-  const extra = shufflePositions(allFreePositions(cells), rng).slice(0, 4);
+  const extra = shuffle(rng, allFreePositions(cells)).slice(0, 4);
   setCellsIfOpen(cells, extra, "web");
 }
 
@@ -573,7 +564,7 @@ export function createTacticalMap({ encounterNode, floor, rng, sceneEffects = []
     if (usesRoom) return layout.hall || layout.room ? 0 : 1;
     return 0;
   };
-  const candidates = shufflePositions(dungeonTacticalLayouts, rng).sort((a, b) => rank(a) - rank(b));
+  const candidates = shuffle(rng, dungeonTacticalLayouts).sort((a, b) => rank(a) - rank(b));
   let bestMap;
   let bestOverlap = Infinity;
 

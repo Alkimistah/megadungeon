@@ -2352,27 +2352,6 @@ button.tactical-piece.is-dragging {
   color: #fff7e8;
 }
 
-.trap-section {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 12px;
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  background: rgba(16, 24, 16, 0.42);
-}
-
-.trap-section h3 {
-  margin: 0;
-  color: #f1d6a8;
-  font-size: 14px;
-  letter-spacing: 0;
-}
-
-.trap-section .detail-line {
-  margin: 0;
-}
-
 .modal-actions {
   display: flex;
   align-items: center;

@@ -1,6 +1,6 @@
 import { createForestTacticalLayout } from "./forestTacticalLayouts.js";
 import { getForestTrapPresentation } from "./forestTrapPresentation.js";
-import { createRng, randomInt } from "./random.js";
+import { createRng, randomInt, shuffle } from "./random.js";
 import { SOLAR_FOCUS_LABELS, TERRAIN_BASE_TYPES, TERRAIN_ITEM_TYPES } from "./tacticalTerrain.js";
 import { createTacticalScene, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "./tacticalScenePieces.js";
@@ -71,17 +71,6 @@ function setCell(cells, x, y, value, overwrite = ["floor"]) {
   return true;
 }
 
-function shuffle(array, rng) {
-  const result = [...array];
-
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const target = randomInt(rng, 0, index);
-    [result[index], result[target]] = [result[target], result[index]];
-  }
-
-  return result;
-}
-
 function getPositions(cells, predicate) {
   const positions = [];
 
@@ -137,8 +126,8 @@ function placePatch(cells, rng, marker, {
 
 function placeScattered(cells, rng, marker, count, overwrite = ["floor"]) {
   const options = shuffle(
-    getPositions(cells, (cell, x, y) => overwrite.includes(cell) && x > 0 && y > 0 && x < WIDTH - 1 && y < HEIGHT - 1),
-    rng
+    rng,
+    getPositions(cells, (cell, x, y) => overwrite.includes(cell) && x > 0 && y > 0 && x < WIDTH - 1 && y < HEIGHT - 1)
   );
 
   options.slice(0, count).forEach(([x, y]) => {
@@ -290,7 +279,7 @@ function placeEnemies(cells, node, rng) {
 
   const [partyStart] = node.tacticalLayout?.partyPositions ?? DEFAULT_PARTY_POSITIONS;
   const { enemyTiles, enemyArea = { minX: 10, maxX: WIDTH - 1, minY: 0, maxY: 9 } } = node.tacticalLayout ?? {};
-  const candidates = shuffle(getFreePositions(cells), rng)
+  const candidates = shuffle(rng, getFreePositions(cells))
     .filter(([x, y]) => !enemyTiles || enemyTiles.includes(cells[y][x]))
     .filter(([x, y]) => x >= enemyArea.minX && x <= enemyArea.maxX && y >= enemyArea.minY && y <= enemyArea.maxY)
     .filter(position => distance(position, partyStart) >= 8);
@@ -347,14 +336,14 @@ function placeTrapFeature(cells, node, rng) {
   const afterCount = getPositions(cells, (cell) => threatMarkers.includes(cell)).length;
   if (afterCount > beforeCount) return;
 
-  const fallback = shuffle(getFreePositions(cells), rng)
+  const fallback = shuffle(rng, getFreePositions(cells))
     .find((position) => distance(position, [x, y]) <= 4) || getFreePositions(cells)[0];
   if (fallback) cells[fallback[1]][fallback[0]] = "trap";
 }
 
 function findObjectivePosition(cells, rng) {
   const center = getThreatCenter(cells);
-  const candidates = shuffle(getFreePositions(cells), rng)
+  const candidates = shuffle(rng, getFreePositions(cells))
     .filter((position) => distance(position, center) <= 6)
     .sort((first, second) => distance(first, center) - distance(second, center));
   return candidates[0] || getFreePositions(cells)[0];

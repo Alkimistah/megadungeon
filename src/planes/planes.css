@@ -247,32 +247,6 @@
   cursor: not-allowed;
 }
 
-.planes-floor-placeholder {
-  max-width: 900px;
-  margin: 24px auto;
-  padding: 0 18px 88px;
-  color: #f3eee6;
-}
-
-.planes-floor-placeholder h2 {
-  margin: 0 0 12px;
-  font-size: 22px;
-}
-
-.planes-floor-placeholder ul {
-  display: grid;
-  gap: 10px;
-  padding: 0;
-  list-style: none;
-}
-
-.planes-floor-placeholder li {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .planes-hall-open,
   .planes-hall-shut {

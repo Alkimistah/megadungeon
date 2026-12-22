@@ -2,6 +2,8 @@ import { assetUrl } from "../assetUrl.js";
 import { DISTRICTS, HOUSE_TYPES, PORTES, ROOMS, STARTS } from "./houseData.js";
 import { allowedTypes, createHouse, startCost } from "./houseRules.js";
 import { roomMarkup } from "./houseArt.js";
+import { createElement as el } from "../dom.js";
+import { formatTs } from "../format.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const START_MAP = new Map(STARTS.map((s) => [s.id, s]));
@@ -22,17 +24,6 @@ const START_SUBTITLES = {
   comum: "Mínima · sem cômodos",
   casarao: "Borda Viva · Modesta · 3 vagas vazias",
 };
-
-function formatTs(value) {
-  return `T$ ${value.toLocaleString("pt-BR")}`;
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function svgEl(tag, attrs = {}) {
   const node = document.createElementNS(SVG_NS, tag);

@@ -8,15 +8,7 @@ import { getEncounterMissionMatches } from "./missionEncounterIntegration.js";
 import { createMissionTacticalMap } from "./missionTacticalMap.js";
 import { createArchipelagoHuntEncounter } from "./archipelagoMissionEncounter.js";
 import { getMissionDestinationLabel } from "./missionDestinationLabel.js";
-
-function createElement(tagName, className = null, text = null) {
-  const element = document.createElement(tagName);
-
-  if (className) element.className = className;
-  if (text !== null) element.textContent = text;
-
-  return element;
-}
+import { createElement } from "../dom.js";
 
 function createMissionMeta(mission, unknownPaths = false) {
   return [

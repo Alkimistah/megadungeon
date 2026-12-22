@@ -61,6 +61,16 @@ export function randomInt(rng, min, max) {
   return Math.floor(rng() * (max - min + 1)) + min;
 }
 
+// Cópia embaralhada (Fisher-Yates). Gasta um sorteio por item, do último ao segundo.
+export function shuffle(rng, items) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const target = randomInt(rng, 0, index);
+    [copy[index], copy[target]] = [copy[target], copy[index]];
+  }
+  return copy;
+}
+
 export function pick(rng, array) {
   return array[randomInt(rng, 0, array.length - 1)];
 }

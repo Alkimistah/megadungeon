@@ -716,10 +716,6 @@ export function getTrapsByChallengeRating(challengeRating) {
   return trapCatalog.filter((trapEntry) => trapEntry.challengeRating === challengeRating);
 }
 
-export function getTrapsBySource(sourceId) {
-  return trapCatalog.filter((trapEntry) => trapEntry.source.id === sourceId);
-}
-
 export function pickReplacementTrap(trapEntry, profile, rng) {
   const rules = getTrapRules(profile);
   const allowedSources = rules.sources ?? Object.keys(TRAP_SOURCES);

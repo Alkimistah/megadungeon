@@ -1,7 +1,3 @@
-export const DAMAGE_TYPE_SOURCE = {
-  book: "Livro Básico",
-  section: "Tipos de Dano"
-};
 
 export const DAMAGE_TYPES = {
   acid: {

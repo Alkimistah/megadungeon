@@ -14,6 +14,7 @@ import {
   getFeatureAutotileClasses,
   getTerrainTileClasses
 } from "./tacticalTerrain.js";
+import { createElement } from "./dom.js";
 
 const PIECE_LABELS = { party: "Grupo", boss: "Chefe", enemy: "Inimigo", extra: "Peça temporária" };
 const SIDE_LABELS = { ally: "Aliado", party: "Aliado", enemy: "Inimigo" };
@@ -29,15 +30,6 @@ export const TACTICAL_LEGEND_ORDER = [
   "slope", "trench", "wind", "air-bubble", "quicksand", "concealment", "difficult", "polished-crystal", "crystal-shards", "mechanism",
   "objective", "door", "advantage", "obstacle", "reinforcement"
 ];
-
-function createElement(tagName, className = null, text = null) {
-  const element = document.createElement(tagName);
-
-  if (className) element.className = className;
-  if (text !== null) element.textContent = text;
-
-  return element;
-}
 
 function createButton(label, className, onClick) {
   const button = createElement("button", className, label);
@@ -332,10 +324,6 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
   return { grid: frame, unsubscribe, areaTool, moveTool };
 }
 
-export function createTacticalGrid(tacticalMap, { state } = {}) {
-  return renderTacticalGrid(readScene(tacticalMap), state).grid;
-}
-
 function updateTacticalLegend(legend, scene, pieces) {
   const appendEntry = (label, swatch) => {
     const item = createElement("span", "tactical-legend-item");
@@ -368,13 +356,6 @@ function updateTacticalLegend(legend, scene, pieces) {
     drawPieceSwatch(swatch, piece);
     appendEntry(label, swatch);
   }
-}
-
-export function createTacticalLegend(tacticalMap) {
-  const legend = createElement("div", "tactical-legend");
-  const scene = readScene(tacticalMap);
-  if (scene) updateTacticalLegend(legend, scene, scene.pieces);
-  return legend;
 }
 
 function createPieceControls(state, onSelectionChange) {

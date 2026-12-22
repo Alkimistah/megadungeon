@@ -6,6 +6,8 @@ import { EMPTY_COLLECTION, loadHouses, parseHousesFile, saveHouses, serializeHou
 import { renderHouse } from "./houseView.js";
 import { renderNewHouse } from "./newHouseScreen.js";
 import { renderAction } from "./houseActions.js";
+import { createElement as el } from "../dom.js";
+import { formatTs } from "../format.js";
 
 const DISTRICT_MAP = new Map(DISTRICTS.map((d) => [d.id, d]));
 const TYPE_MAP = new Map(HOUSE_TYPES.map((t) => [t.id, t]));
@@ -23,17 +25,6 @@ const TYPE_SHORT = {
 };
 
 const MAX_UNDO = 20;
-
-function formatTs(value) {
-  return `T$ ${value.toLocaleString("pt-BR")}`;
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function buildCloseButton(onClose) {
   const close = el("button", "icon-button");

@@ -1,14 +1,6 @@
 import { calculateCombatND } from "./challenge.js";
 import { canUseEcologyQuantity, getCreatureEcologyWeight, getEcologyGroupWeight, pickEcologyWeighted } from "./encounterEcology.js";
-import { pick, randomInt } from "./random.js";
-
-function shuffleCounts(rng, values) {
-  for (let index = values.length - 1; index > 0; index--) {
-    const other = randomInt(rng, 0, index);
-    [values[index], values[other]] = [values[other], values[index]];
-  }
-  return values;
-}
+import { pick, shuffle } from "./random.js";
 
 // O ND de grupo do livro depende de quais ND foram escolhidos, não da soma:
 // a memória usa o multiconjunto ordenado. Acrescentar ameaça nunca reduz o ND,
@@ -126,8 +118,8 @@ export function pickEncounterGroupComposition({ catalog, target, type, ecology, 
     if (!buckets.has(rating)) buckets.set(rating, []);
     buckets.get(rating).push(creature);
   }
-  const counts = shuffleCounts(rng, [2, 3, 4, 5, 6]);
-  if (accepts && rng() < 0.25) counts.unshift(...shuffleCounts(rng, [7, 8, 9, 10, 11, 12]));
+  const counts = shuffle(rng, [2, 3, 4, 5, 6]);
+  if (accepts && rng() < 0.25) counts.unshift(...shuffle(rng, [7, 8, 9, 10, 11, 12]));
   for (const count of counts) {
     const ratings = selectRatings(buckets, count, target, rng);
     if (!ratings) continue;

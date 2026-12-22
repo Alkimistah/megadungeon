@@ -1,12 +1,6 @@
 import { formatPieceName } from "./tacticalAreaTool.js";
 import { DEFAULT_MOVE, MOVE_SPEEDS, MOVE_TYPES, formatSpeed, getReachableSquares } from "./tacticalMovement.js";
-
-function createElement(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text != null) element.textContent = text;
-  return element;
-}
+import { createElement } from "./dom.js";
 
 function createButton(text, onClick) {
   const button = createElement("button", "extended-action is-compact", text);
