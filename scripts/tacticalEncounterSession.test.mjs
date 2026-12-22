@@ -148,3 +148,16 @@ test("a sigla da peça ignora o artigo do nome", () => {
     ["KJ", "DM", "MF", "OR", "A1", "A"]
   );
 });
+
+test("syncPieces troca as peças e soma o trecho da selecionada", () => {
+  const state = createStandaloneTacticalState(scene, 1);
+  state.selectPiece("p1");
+  state.saveArea({ shape: "emanation", ownerId: "e1" });
+  state.syncPieces([{ ...player, x: 3 }, enemy]);
+  assert.deepEqual([state.pieces[0].x, state.movementSquares, state.areas.length], [3, 2, 1]);
+  state.syncPieces([enemy].map(piece => ({ ...piece, id: "outra" })));
+  assert.deepEqual([state.selectedId, state.movementSquares, state.areas.length], [null, 0, 0]);
+  assert.equal(state.playerSight, null);
+  state.setPlayerSight(1);
+  assert.equal(state.playerSight, 1);
+});

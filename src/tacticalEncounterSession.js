@@ -170,6 +170,7 @@ function createState(initialScene, initialParty) {
   let nextId = 0;
   let nextAreaId = 0;
   let areas = [];
+  let playerSight = null;
   const listeners = new Set();
 
   function notify() {
@@ -199,6 +200,14 @@ function createState(initialScene, initialParty) {
     get pieces() { return pieces; },
     get selectedId() { return selectedId; },
     get areas() { return areas; },
+    get scene() { return scene; },
+    /** Visão dos jogadores escolhida pelo mestre neste mapa; null segue o padrão do mapa. */
+    get playerSight() { return playerSight; },
+
+    setPlayerSight(squares) {
+      playerSight = squares;
+      notify();
+    },
 
     subscribe(listener) {
       listeners.add(listener);
@@ -249,6 +258,18 @@ function createState(initialScene, initialParty) {
       if (id === selectedId) movementSquares += movementCost(scene, pieces, pieces[index], next);
       moved.set(id, pieces[index].kind === "party" ? pieces[index].character : true);
       pieces = pieces.map(piece => piece.id === id ? next : piece);
+      notify();
+    },
+
+    /** Troca todas as peças pelas recebidas ao vivo. O trecho andado pela peça selecionada entra na conta. */
+    syncPieces(nextPieces) {
+      const before = pieces.find(piece => piece.id === selectedId);
+      const after = nextPieces.find(piece => piece.id === selectedId);
+      if (before && after) movementSquares += movementCost(scene, pieces, before, after);
+      else setSelection(null);
+      pieces = nextPieces.map(piece => ({ ...piece }));
+      const pieceIds = new Set(pieces.map(piece => piece.id));
+      areas = areas.filter(area => area.shape !== "emanation" || pieceIds.has(area.ownerId));
       notify();
     },
 

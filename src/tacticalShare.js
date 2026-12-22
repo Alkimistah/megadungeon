@@ -1,6 +1,7 @@
 import { CHARACTER_IDS } from "./party.js";
 import { isEnemyArt } from "./tacticalEnemyArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
+import { SIGHT_OPTIONS } from "./tacticalSight.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_HIDDEN_FEATURES, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
 import { isValidTacticalTheme, readTacticalTheme } from "./tacticalThemes.js";
 
@@ -31,16 +32,22 @@ export function cellName(x, y) {
   return `${columnName(x)}${y + 1}`;
 }
 
-export function toPlayerScene(tacticalMap, pieces) {
-  const scene = readLegacyTacticalScene(tacticalMap);
-  if (!scene) throw new Error("Mapa tático inválido.");
-
-  const sourcePieces = pieces ?? scene.pieces ?? [];
-  const hiddenIds = new Set(
+/** Peças marcadas como criatura escondida no mapa do mestre. */
+export function getHiddenPieceIds(scene) {
+  return new Set(
     (scene.markers ?? [])
       .filter((marker) => marker.type === "hidden" && marker.pieceId)
       .map((marker) => marker.pieceId)
   );
+}
+
+/** `sight` é a visão dos jogadores em quadrados (`tacticalSight.js`). Sem ela, quem abre usa o padrão do tema. */
+export function toPlayerScene(tacticalMap, pieces, { sight } = {}) {
+  const scene = readLegacyTacticalScene(tacticalMap);
+  if (!scene) throw new Error("Mapa tático inválido.");
+
+  const sourcePieces = pieces ?? scene.pieces ?? [];
+  const hiddenIds = getHiddenPieceIds(scene);
 
   let allyCount = 0;
   let enemyCount = 0;
@@ -121,6 +128,7 @@ export function toPlayerScene(tacticalMap, pieces) {
     ...readTacticalTheme(tacticalMap),
     width: scene.width,
     height: scene.height,
+    ...(sight === undefined ? {} : { sight }),
     terrain: [...scene.terrain],
     ...(scene.terrainBase?.some(Boolean) ? { terrainBase: [...scene.terrainBase] } : {}),
     features,
@@ -213,8 +221,9 @@ function isValidPiece(piece, width, height) {
     && Number.isInteger(piece.y) && piece.y >= 0 && piece.y + piece.height <= height;
 }
 
-function isValidPlayerScene(data) {
+export function isValidPlayerScene(data) {
   if (!isGridSide(data.width) || !isGridSide(data.height)) return false;
+  if (data.sight !== undefined && !SIGHT_OPTIONS.some(({ value }) => value === data.sight)) return false;
   const cellCount = data.width * data.height;
   return isValidTacticalTheme(data)
     && Array.isArray(data.terrain)

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "../src/tacticalSight.js";
+import { getPlayerSight, getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "../src/tacticalSight.js";
 
 const piece = (id, side, x, y, size = 1, kind = side === "ally" ? "party" : "enemy") => ({ id, side, kind, x, y, width: size, height: size });
 const scene = (width, height, walls = [], type = "wall") => {
@@ -46,4 +46,27 @@ test("o inimigo aparece quando um quadrado dele está à vista", () => {
   assert.equal(shown(piece("i", "enemy", 3, 2, 1, "boss")), true);
   assert.equal(shown(piece("i", "enemy", 9, 2, 1, "boss")), false);
   assert.equal(shown(piece("i", "enemy", 9, 2, 1, "extra")), true, "peça posta pelos jogadores");
+});
+
+test("a visão padrão vem do tema e da neblina, e o mestre pode trocar", () => {
+  const climate = (entry) => ({ scene: { climate: [entry] } });
+  assert.equal(getPlayerSight({ theme: "trevas" }), 2);
+  assert.equal(getPlayerSight(climate({ name: "Neblina" })), 1);
+  assert.equal(getPlayerSight(climate({ name: "Bruma cerrada", rule: "Neblina" })), 1);
+  assert.equal(getPlayerSight(climate({ name: "Chuva" })), 0);
+  assert.equal(getPlayerSight({ theme: "trevas" }, 0), 0);
+  assert.equal(getPlayerSight({}, 2), 2);
+});
+
+test("em 1,5 m, vê os oito quadrados em volta, mas não por trás da quina de duas paredes", () => {
+  assert.equal(getSeenCells([piece("a", "ally", 3, 3)], scene(7, 7), 1).size, 9);
+  assert.equal(getSeenCells([piece("a", "ally", 0, 0)], scene(7, 7), 1).size, 4);
+  assert.equal(getSeenCells([piece("a", "ally", 2, 2, 2)], scene(7, 7), 1).size, 16);
+  const corner = cells(getSeenCells([piece("a", "ally", 1, 1)], scene(5, 5, [[2, 1], [1, 2]]), 1), 5);
+  assert.ok(corner.includes("2,1") && corner.includes("1,2") && !corner.includes("2,2"));
+});
+
+test("no ao vivo, a peça inimiga posta pelo mestre também some", () => {
+  const extra = piece("i", "enemy", 9, 2, 1, "extra");
+  assert.deepEqual(getVisiblePieces([piece("a", "ally", 1, 2), extra], scene(12, 5), 2, { hideExtras: true }).map(({ id }) => id), ["a"]);
 });

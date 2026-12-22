@@ -53,6 +53,6 @@ export function getIslandClimate(rules, { byFloor, knownFloors }, { floor, theme
 /** O clima só aparece no mapa: não entra na seed, no elenco nem na posição das peças. */
 export function withMapClimate(tacticalMap, climate) {
   if (!tacticalMap || !climate) return tacticalMap;
-  const entries = [{ name: climate.name, effect: climate.effect }];
+  const entries = [{ name: climate.name, rule: climate.rule, effect: climate.effect }];
   return { ...tacticalMap, climate: entries, ...(tacticalMap.scene ? { scene: { ...tacticalMap.scene, climate: entries } } : {}) };
 }

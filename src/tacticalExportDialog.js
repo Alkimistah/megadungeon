@@ -1,5 +1,7 @@
 import qrcode from "./vendor/qrcode.js";
 import { createActionButton, createElement } from "./dom.js";
+import { getPlayerSight } from "./tacticalSight.js";
+import { createSightField } from "./tacticalSightField.js";
 import { buildPlayerLink, packPlayerScene, toPlayerScene } from "./tacticalShare.js";
 
 const MAX_QR_LINK_LENGTH = 2000;
@@ -18,8 +20,8 @@ async function copyText(text, statusNode, successMessage) {
   }
 }
 
-export async function openExportDialog({ tacticalMap, pieces, trigger } = {}) {
-  const playerScene = toPlayerScene(tacticalMap, pieces);
+export async function openExportDialog({ tacticalMap, pieces, state, trigger } = {}) {
+  const playerScene = toPlayerScene(tacticalMap, pieces, { sight: getPlayerSight(tacticalMap, state?.playerSight) });
   const code = await packPlayerScene(playerScene);
   const link = buildPlayerLink(code, window.location);
 
@@ -52,6 +54,14 @@ export async function openExportDialog({ tacticalMap, pieces, trigger } = {}) {
         `Aponte a câmera do celular. Código com ${code.length} caracteres (link: ${link.length}).`
       )
     );
+  }
+
+  if (state) {
+    // A visão vai dentro do código: trocar refaz o QR.
+    panel.appendChild(createSightField(tacticalMap, state, () => {
+      close();
+      void openExportDialog({ tacticalMap, pieces, state, trigger });
+    }));
   }
 
   const statusNode = createElement("p", "tactical-share-status");

@@ -21,6 +21,7 @@
 | ND, clima ou terreno | [ND e ambiente](docs/arquitetura/nd-e-ambiente.md) | `src/challenge.js`, `src/environment.js` e os pesos no perfil |
 | Missões | [Missões](docs/arquitetura/missoes.md) | `src/missions/` |
 | Grade tática, peças, áreas ou mapa dos jogadores | [Grade tática](docs/arquitetura/grade-tatica.md) | `src/tacticalMapRenderer.js` e os módulos `tactical` |
+| Mapa ao vivo (sala, sincronização, o que os jogadores recebem) | [Grade tática](docs/arquitetura/grade-tatica.md), "Mapa ao vivo", e [API](api/README.md) | `src/tacticalLive*.js` e `api/`; testes em `npm run test:live-map` e `npm run qa:live-map` |
 | Tesouros e cristais | [Tesouros](docs/arquitetura/tesouros.md) | `src/treasure/`, `src/economy/crystalValues.js` |
 | Tela inicial, modais, rodapé ou fim de faixa | [Tela inicial](docs/arquitetura/tela-inicial.md) | `index.html`, `src/main.js`, `src/savedExpedition.js`, `src/quickTools.js`, `src/styles.css` |
 | Tempo entre aventuras | [Tempo entre aventuras](docs/arquitetura/tempo-entre-aventuras.md) | `src/downtime/` |
@@ -38,7 +39,7 @@ Cada assunto tem um `npm run test:<assunto>` e, quando há tela, um `npm run qa:
 
 ## Tecnologia
 
-JavaScript puro com ES Modules, Vite 6, CSS com variáveis, mapas em SVG gerado no DOM e PWA. Não há framework de interface, dependência em produção nem backend. A expedição fica no IndexedDB do navegador e pode ser exportada como arquivo de sessão (`.txt`).
+JavaScript puro com ES Modules, Vite 6, CSS com variáveis, mapas em SVG gerado no DOM e PWA. Não há framework de interface nem dependência em produção. O app não depende de servidor: só o mapa ao vivo, opcional, usa uma API pequena (`api/`). A expedição fica no IndexedDB do navegador e pode ser exportada como arquivo de sessão (`.txt`).
 
 ## Fluxo
 

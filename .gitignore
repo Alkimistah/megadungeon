@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .vite/
+.wrangler/
 tmp/*
 !tmp/LEIA-ME.md
 .DS_Store

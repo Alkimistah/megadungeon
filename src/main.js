@@ -22,6 +22,7 @@ import { createSavedExpedition, downloadSession } from "./savedExpedition.js";
 import { buildSession, restoreModeState } from "./sessionSnapshot.js";
 import { validateSession } from "./sessionValidation.js";
 import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
+import { readLiveCode } from "./tacticalLiveClient.js";
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 import { TIME_TRACKER_LABELS } from "./timeTrackerLabels.js";
 
@@ -743,16 +744,26 @@ function boot() {
     focusHomeTitle();
     // Também com um link de mapa: o aparelho pode ser o do mestre e ter uma expedição salva.
     void savedExpedition.offer();
-    if (readPlayerCode(window.location.hash)) await openPlayerMapFromHash();
+    await openPlayerMapFromHash();
     // Um segundo link de mapa aberto na mesma aba só muda o hash: abre sem recarregar.
     window.addEventListener("hashchange", () => {
-      if (readPlayerCode(window.location.hash)) void openPlayerMapFromHash();
+      void openPlayerMapFromHash();
     });
     prefetchTreasureModule();
   });
 }
 
 async function openPlayerMapFromHash() {
+  const liveCode = window.location.hash.startsWith("#aovivo=") ? readLiveCode(window.location.hash) : null;
+  if (liveCode) {
+    try {
+      (await import("./tacticalLivePlayer.js")).openLivePlayer(liveCode);
+    } catch (error) {
+      console.error("Falha ao abrir o mapa ao vivo", error);
+      showLoadError("playerMapLoadError", "Não foi possível abrir o mapa ao vivo. Recarregue a página.");
+    }
+    return;
+  }
   const playerCode = readPlayerCode(window.location.hash);
   if (!playerCode) return;
   try {

@@ -1,10 +1,12 @@
 import { assetUrl } from "./assetUrl.js";
 import { createTacticalAreaTool } from "./tacticalAreaTool.js";
+import { createLiveButton } from "./tacticalLiveButton.js";
+import { liveMaster } from "./tacticalLiveMaster.js";
 import { createTacticalMoveTool } from "./tacticalMoveTool.js";
 import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
-import { getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "./tacticalSight.js";
+import { getSeenCells, getVisiblePieces, MIST_SIGHT, PLAYER_SIGHT } from "./tacticalSight.js";
 import { cellName, columnName } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 import {
@@ -66,6 +68,7 @@ function pieceColor(piece) {
 
 function installPieceInteractions(token, state, pieceId, layer, scene, showMovement, recordTap) {
   const currentPiece = () => state.pieces.find((piece) => piece.id === pieceId);
+  const canMove = (piece) => state.canMove?.(piece) ?? true;
   let drag = null;
   let tapOrigin = null;
 
@@ -84,7 +87,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("keydown", (event) => {
     const direction = DIRECTIONS[event.key];
     const piece = currentPiece();
-    if (!direction || !piece) return;
+    if (!direction || !piece || !canMove(piece)) return;
     event.preventDefault();
     state.selectPiece(pieceId);
     state.movePiece(pieceId, piece.x + direction[0], piece.y + direction[1]);
@@ -101,7 +104,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("pointerdown", (event) => {
     if (drag || event.button !== 0 || !event.isPrimary) return;
     const piece = currentPiece();
-    if (!piece) return;
+    if (!piece || !canMove(piece)) return;
     if (recordTap) tapOrigin = { x: piece.x, y: piece.y };
     const bounds = layer.getBoundingClientRect();
     const origin = createElement("span", "tactical-piece tactical-drag-origin", "×");
@@ -156,7 +159,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0 } = {}) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, getUnseenIds } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -185,16 +188,22 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
   grid.style.setProperty("--tactical-fit-ratio", String(scene.width / scene.height));
   grid.style.setProperty("--tactical-max-width", `${scene.width * 40}px`);
 
-  const tiles = scene.terrain.map((type, index) => {
+  const tiles = scene.terrain.map(() => grid.appendChild(createElement("span")));
+  const attachedMarkers = new Map();
+  let paintedTerrain = null;
+  let canopyLayer = null;
+
+  function paintTile(tile, index) {
+    const type = scene.terrain[index];
     const base = scene.terrainBase?.[index] ?? null;
-    const tile = createElement("span", `tactical-cell tactical-sprite is-${base ?? type}`);
+    tile.className = `tactical-cell tactical-sprite is-${base ?? type}`;
+    tile.replaceChildren();
     if (base) tile.classList.add("has-item", `item-${type}`);
     const x = index % scene.width;
     const y = Math.floor(index / scene.width);
     tile.title = `${cellName(x, y)} · ${TACTICAL_TERRAIN_LABELS[type] || type}`;
     tile.classList.add(...getTerrainTileClasses(scene.terrain, scene.width, index, scene.terrainBase));
     if (WATER_TILES.has(type)) {
-      const x = index % scene.width;
       const neighbors = {
         top: index >= scene.width ? index - scene.width : -1,
         right: x < scene.width - 1 ? index + 1 : -1,
@@ -205,11 +214,9 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
         if (neighbor >= 0 && !WATER_TILES.has(scene.terrain[neighbor])) tile.classList.add(`shore-${side}`);
       }
     }
-    grid.appendChild(tile);
-    return tile;
-  });
-  const attachedMarkers = new Map();
-  const addOverlay = (entry, layer) => {
+  }
+
+  function addOverlay(entry, layer) {
     for (const index of entry.indices || []) {
       const tile = tiles[index];
       if (!tile) continue;
@@ -217,26 +224,55 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       tile.title += ` · ${overlay.title}`;
       tile.appendChild(overlay);
     }
-  };
-  scene.features.filter((entry) => entry.type !== "canopy").forEach((entry) => addOverlay(entry, "feature"));
-  scene.markers.forEach((entry) => {
-    if (!entry.pieceId) {
-      addOverlay(entry, "marker");
-      return;
-    }
-    if (!attachedMarkers.has(entry.pieceId)) attachedMarkers.set(entry.pieceId, []);
-    attachedMarkers.get(entry.pieceId).push(entry);
-  });
+  }
 
-  // Escuridão na tela dos jogadores: cobre o que o grupo não enxerga.
-  const fog = sight ? tiles.map((_, index) => {
+  // Toldo: desenhado por cima das peças (sem capturar cliques), com contorno único por feature.
+  function paintCanopy() {
+    canopyLayer?.remove();
+    canopyLayer = null;
+    const cells = scene.features.filter((entry) => entry.type === "canopy").flatMap((entry) =>
+      (entry.indices || []).map((index) => {
+        const cell = createElement("span", "tactical-canopy-cell is-canopy");
+        cell.classList.add(...getFeatureAutotileClasses("canopy", entry.indices, scene.width, index));
+        cell.style.gridColumn = String(index % scene.width + 1);
+        cell.style.gridRow = String(Math.floor(index / scene.width) + 1);
+        cell.title = entry.label || TACTICAL_FEATURE_LABELS.canopy || "canopy";
+        return cell;
+      }));
+    if (!cells.length) return;
+    canopyLayer = createElement("div", "tactical-canopy-layer");
+    canopyLayer.append(...cells);
+    grid.appendChild(canopyLayer);
+  }
+
+  // Ao vivo no escuro, o terreno chega aos poucos: a mesma grade é pintada de novo.
+  function paintTerrain() {
+    if (paintedTerrain === scene.terrain) return;
+    paintedTerrain = scene.terrain;
+    tiles.forEach(paintTile);
+    scene.features.filter((entry) => entry.type !== "canopy").forEach((entry) => addOverlay(entry, "feature"));
+    attachedMarkers.clear();
+    scene.markers.forEach((entry) => {
+      if (!entry.pieceId) {
+        addOverlay(entry, "marker");
+        return;
+      }
+      if (!attachedMarkers.has(entry.pieceId)) attachedMarkers.set(entry.pieceId, []);
+      attachedMarkers.get(entry.pieceId).push(entry);
+    });
+    paintCanopy();
+  }
+
+  // Escuridão ou neblina na tela dos jogadores: cobre o que o grupo não enxerga. Ao vivo, quem diz é o mestre.
+  const isLive = Boolean(state?.unseenCells);
+  const fogLayer = sight || isLive ? createElement("div", "tactical-fog-layer") : null;
+  const fog = fogLayer ? tiles.map((_, index) => {
     const cell = createElement("span", "tactical-fog-cell");
     cell.style.gridColumn = String(index % scene.width + 1);
     cell.style.gridRow = String(Math.floor(index / scene.width) + 1);
     return cell;
   }) : [];
-  if (sight) {
-    const fogLayer = createElement("div", "tactical-fog-layer");
+  if (fogLayer) {
     fogLayer.append(...fog);
     grid.appendChild(fogLayer);
   }
@@ -271,29 +307,16 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     previousTap = tap;
   }
 
-  // Toldo: desenhado por cima das peças (sem capturar cliques), com contorno único por feature.
-  const canopyCells = scene.features.filter((entry) => entry.type === "canopy").flatMap((entry) =>
-    (entry.indices || []).map((index) => {
-      const cell = createElement("span", "tactical-canopy-cell is-canopy");
-      cell.classList.add(...getFeatureAutotileClasses("canopy", entry.indices, scene.width, index));
-      cell.style.gridColumn = String(index % scene.width + 1);
-      cell.style.gridRow = String(Math.floor(index / scene.width) + 1);
-      cell.title = entry.label || TACTICAL_FEATURE_LABELS.canopy || "canopy";
-      return cell;
-    }));
-  if (canopyCells.length) {
-    const canopyLayer = createElement("div", "tactical-canopy-layer");
-    canopyLayer.append(...canopyCells);
-    grid.appendChild(canopyLayer);
-  }
-
   function update() {
     const allPieces = state?.pieces ?? scene.pieces;
     const pieces = visiblePieces(allPieces);
-    if (sight) {
-      const seen = getSeenCells(allPieces, scene, sight);
-      fog.forEach((cell, index) => { cell.hidden = seen.has(index); });
+    paintTerrain();
+    if (fogLayer) {
+      const seen = isLive ? null : getSeenCells(allPieces, scene, sight);
+      fog.forEach((cell, index) => { cell.hidden = isLive ? !state.unseenCells.has(index) : seen.has(index); });
+      fogLayer.classList.toggle("is-mist", (isLive ? state.sight : sight) === MIST_SIGHT);
     }
+    const outOfSight = getUnseenIds?.();
     const ids = new Set(pieces.map((piece) => piece.id));
     for (const [id, token] of tokens) {
       if (!ids.has(id)) {
@@ -321,9 +344,10 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       token.dataset.pieceId = piece.id;
       token.dataset.side = piece.side;
       token.classList.toggle("is-selected", isSelected);
+      token.classList.toggle("is-out-of-sight", Boolean(outOfSight?.has(piece.id)));
       const color = pieceColor(piece);
       for (const name of ["is-ally", "is-enemy", "is-boss"]) token.classList.toggle(name, color === name);
-      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}`;
+      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${outOfSight?.has(piece.id) ? " · os jogadores não veem" : ""}`;
       token.setAttribute("aria-label", piece.name);
       if (state) token.setAttribute("aria-pressed", String(isSelected));
       token.style.setProperty("--piece-width", String(piece.width));
@@ -343,7 +367,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     else unsubscribe();
   });
   frame.append(colsRuler, rowsRuler, grid);
-  return { grid: frame, unsubscribe, areaTool, moveTool };
+  return { grid: frame, unsubscribe, areaTool, moveTool, update };
 }
 
 function updateTacticalLegend(legend, scene, pieces) {
@@ -436,6 +460,8 @@ function createPieceControls(state, onSelectionChange) {
     event.preventDefault();
     addPiece();
   });
+  // Ao vivo, só o mestre põe e tira peças.
+  trigger.hidden = Boolean(state.fixedPieces);
   const actions = createElement("div", "tactical-piece-dialog-actions");
   actions.append(
     createButton("Cancelar", "extended-action is-compact", () => editor.close()),
@@ -454,7 +480,7 @@ function createPieceControls(state, onSelectionChange) {
   return { addControl, buttons, update(piece, squares) {
     const label = piece ? `${piece.name} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
     if (selection.textContent !== label) selection.textContent = label;
-    remove.hidden = !piece;
+    remove.hidden = !piece || Boolean(state.fixedPieces);
     onSelectionChange?.(piece ? label : null);
   } };
 }
@@ -538,6 +564,7 @@ function createExportButton(tacticalMap, state) {
       await openExportDialog({
         tacticalMap,
         pieces: state?.pieces ?? readScene(tacticalMap).pieces,
+        state,
         trigger: button
       });
     } catch (error) {
@@ -579,8 +606,9 @@ function createTacticalPanelToggle(overlay, environmentPanel, cards, updateTitle
   return toggle;
 }
 
-export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" } = {}) {
-  if (!tacticalMap) return;
+/** `statusNode` e `onClose` são da tela dos jogadores ao vivo. Devolve `{ close }`. */
+export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master", statusNode, onClose } = {}) {
+  if (!tacticalMap) return null;
   const isPlayers = mode === "players";
   const overlay = createElement("dialog", "tactical-fullscreen tactical-map-fullscreen");
   const { theme, ground, flow } = readTacticalTheme(tacticalMap);
@@ -602,7 +630,8 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   }
   const board = createBoardContents(tacticalMap, state, {
     areaInteractive: true,
-    sight: isPlayers ? PLAYER_SIGHT[theme] ?? 0 : 0,
+    sight: isPlayers && !state?.unseenCells ? tacticalMap.sight ?? PLAYER_SIGHT[theme] ?? 0 : 0,
+    getUnseenIds: !isPlayers && state ? () => liveMaster.getUnseenIds(state, tacticalMap) : null,
     onSelectionChange(label) {
       selectionLabel = label;
       updateTitle();
@@ -628,13 +657,21 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   });
   overlay.addEventListener("close", () => {
     board.unsubscribe?.();
+    live?.unsubscribe();
+    unsubscribeLive?.();
     overlay.remove();
+    onClose?.();
     if (isPlayers && window.location.hash.startsWith("#mapa=")) {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
     }
   });
 
   const headerActions = createElement("div", "tactical-map-actions");
+  const live = !isPlayers && state ? createLiveButton(tacticalMap, state) : null;
+  // Mostrar o mapa ou encerrar a sala muda quem aparece como fora da visão.
+  const unsubscribeLive = live ? liveMaster.subscribe(board.update) : null;
+  if (statusNode) headerActions.appendChild(statusNode);
+  if (live) headerActions.appendChild(live.button);
   if (!isPlayers) headerActions.appendChild(createExportButton(tacticalMap, state));
   headerActions.appendChild(createButton("Fechar", "extended-action is-compact", close));
 
@@ -653,6 +690,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
   overlay.showModal();
+  return { close };
 }
 
 export function createTacticalMapPanel(tacticalMap, {

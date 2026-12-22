@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { sanitizeMove, sanitizeRequestIds, sanitizeScene } from "../api/src/protocol.js";
+
+const piece = (id, kind, side, x, y) => ({ id, name: id, glyph: "1", side, kind, x, y, width: 1, height: 1 });
+const scene = (changes = {}) => ({
+  v: 1, width: 4, height: 2, sight: 2, terrain: ["floor", "wall", null, null, "floor", "floor", null, null],
+  features: [{ type: "web", indices: [0] }], markers: [], climate: [{ name: "Neblina", effect: "Camuflagem." }], info: null,
+  pieces: [{ ...piece("ally-1", "party", "ally", 0, 0), character: "azul" }, piece("enemy-1", "enemy", "enemy", 1, 1)],
+  ...changes
+});
+
+test("a cena passa inteira, sem os campos que a API não conhece", () => {
+  assert.deepEqual(sanitizeScene(scene()), scene());
+  const leaked = scene({ segredo: "x", pieces: [{ ...piece("enemy-1", "enemy", "enemy", 1, 1), creatureId: "segredo", hp: 9 }] });
+  leaked.features[0].label = "segredo";
+  leaked.climate[0].rule = "segredo";
+  assert.ok(!/segredo|hp/.test(JSON.stringify(sanitizeScene(leaked))));
+});
+
+test("cena malformada é recusada", () => {
+  const twice = piece("ally-1", "party", "ally", 0, 0);
+  for (const changes of [
+    { v: 2 }, { width: 5 }, { width: 100 }, { sight: "2" }, { terrain: Array(8).fill("<img>") }, { features: null }, { theme: "A B" },
+    { features: [{ type: "web", indices: [8] }] }, { markers: [{ type: "hidden", indices: [0] }] }, { info: "x" }, { climate: [null] },
+    { pieces: [twice, twice] }, { pieces: [piece("ally-1", "party", "ally", 4, 0)] }
+  ]) assert.equal(sanitizeScene(scene(changes)), null, JSON.stringify(changes));
+  assert.equal(sanitizeScene(null), null);
+});
+
+test("o jogador só move peça do grupo, dentro do mapa", () => {
+  const move = (changes) => sanitizeMove({ pieceId: "ally-1", x: 2, y: 1, requestId: "m-1", ...changes }, scene());
+  assert.deepEqual(move(), { pieceId: "ally-1", x: 2, y: 1, requestId: "m-1" });
+  for (const changes of [{ pieceId: "enemy-1" }, { pieceId: "outra" }, { x: 4 }, { y: -1 }, { x: 1.5 }, { requestId: "" }]) {
+    assert.equal(move(changes), null, JSON.stringify(changes));
+  }
+  assert.equal(sanitizeMove({ pieceId: "ally-1", x: 0, y: 0, requestId: "m-1" }, undefined), null);
+  assert.deepEqual(sanitizeRequestIds(["m-1", 3, "<b>"]), ["m-1"]);
+});

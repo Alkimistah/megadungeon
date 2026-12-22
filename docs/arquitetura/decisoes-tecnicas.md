@@ -4,7 +4,7 @@
 
 ## Decisão atual sobre framework
 
-O projeto deve continuar em JavaScript vanilla com ES Modules e Vite nesta etapa. Seu destino principal é uma aplicação estática no GitHub Pages, instalada ou aberta como PWA em um tablet, sem backend e sem necessidade atual de roteamento entre páginas. Adicionar React, Vue ou outro runtime não resolveria os principais pontos de pressão existentes e aumentaria o custo e o risco de uma reescrita.
+O projeto deve continuar em JavaScript vanilla com ES Modules e Vite nesta etapa. Seu destino principal é uma aplicação estática no GitHub Pages, instalada ou aberta como PWA em um tablet, sem servidor próprio (só o mapa ao vivo, opcional, usa a API de `api/`) e sem necessidade atual de roteamento entre páginas. Adicionar React, Vue ou outro runtime não resolveria os principais pontos de pressão existentes e aumentaria o custo e o risco de uma reescrita.
 
 O alerta de chunk acima de 500 kB também não justifica uma migração. Nos arquivos-fonte medidos, `creatureCatalog/` representa aproximadamente 1,0 MB de cerca de 1,55 MB de JavaScript e `creatureCatalog/index.js` importa todos os tipos antecipadamente. Portanto, a primeira investigação de carregamento deve tratar dados e imports antecipados; trocar a camada de UI não reduziria esse conteúdo.
 

@@ -29,6 +29,7 @@ Gerador procedural de exploração e encontros para a megamasmorra de Práxis, e
 - Áreas de efeito na grade (cone, linha, círculo, quadrado e emanação), mostrando quem foi atingido.
 - Dano aplicado de uma vez em várias criaturas do encontro.
 - **Mapa para os jogadores:** o mestre exporta a cena por QR code, link ou código. O aparelho dos jogadores abre uma tela própria, sem armadilhas, criaturas escondidas nem nomes reais de inimigos.
+- **Mapa ao vivo:** com internet, o mestre abre uma sala, e os movimentos aparecem na hora nos dois lados. No escuro e na neblina, os jogadores só recebem o que o grupo enxerga.
 
 **Tela inicial e ferramentas rápidas.**
 
@@ -40,7 +41,7 @@ Gerador procedural de exploração e encontros para a megamasmorra de Práxis, e
 - **Casas em Práxis**, para criar e acompanhar as bases do grupo em corte, cômodos, mobílias e manutenção.
 - **Importar mapa**, para abrir no aparelho dos jogadores um mapa enviado pelo mestre.
 
-**Salvamento.** A expedição é salva automaticamente no navegador e pode ser exportada e importada como arquivo de sessão (`.txt`), sem conta e sem backend. O app funciona offline e pode ser instalado como PWA.
+**Salvamento.** A expedição é salva automaticamente no navegador e pode ser exportada e importada como arquivo de sessão (`.txt`), sem conta e sem servidor. Só o mapa ao vivo, opcional, usa internet (veja `api/README.md`). O app funciona offline e pode ser instalado como PWA.
 
 O app é pensado para o tablet do mestre na mesa, com até seis jogadores. Iniciativa, turnos e condições ficam com a mesa.
 

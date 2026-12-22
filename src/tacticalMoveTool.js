@@ -40,9 +40,13 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
   let reachable = new Map();
   let gesture = null;
 
+  // Ao vivo, o jogador só move as peças do grupo.
+  const movablePieces = () => state.pieces.filter(piece => state.canMove?.(piece) ?? true);
+
   function initialPiece() {
-    return state.pieces.find(piece => piece.id === state.selectedId) ??
-      state.pieces.find(piece => piece.side === "ally") ?? state.pieces[0];
+    const pieces = movablePieces();
+    return pieces.find(piece => piece.id === state.selectedId) ??
+      pieces.find(piece => piece.side === "ally") ?? pieces[0];
   }
 
   function setCardOpen(open) {
@@ -64,7 +68,7 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
   }
 
   function openFor(id) {
-    if (!state.pieces.some(piece => piece.id === id)) return;
+    if (!movablePieces().some(piece => piece.id === id)) return;
     onOpen?.();
     pieceId = id;
     setCardOpen(true);
@@ -120,7 +124,7 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
   }
 
   function update() {
-    trigger.disabled = state.pieces.length === 0;
+    trigger.disabled = movablePieces().length === 0;
     const ids = new Set(state.pieces.map(piece => piece.id));
     for (const id of settingsByPiece.keys()) {
       if (!ids.has(id)) settingsByPiece.delete(id);
@@ -140,7 +144,7 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
 
     // A ferramenta de área também sincroniza a camada de peças nas atualizações do mapa.
     pieceLayer.inert = true;
-    const entries = state.pieces.map(piece => [piece.id, formatPieceName(piece)]);
+    const entries = movablePieces().map(piece => [piece.id, formatPieceName(piece)]);
     const nextOptionsKey = JSON.stringify(entries);
     if (optionsKey !== nextOptionsKey) {
       pieceSelect.replaceChildren(...entries.map(([id, label]) => new Option(label, id)));

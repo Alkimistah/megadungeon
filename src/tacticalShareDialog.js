@@ -1,5 +1,6 @@
 import { createActionButton, createElement } from "./dom.js";
 import { createStandaloneTacticalState } from "./tacticalEncounterSession.js";
+import { readLiveCode } from "./tacticalLiveClient.js";
 import { openTacticalMapFullscreen } from "./tacticalMapRenderer.js";
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
@@ -7,6 +8,7 @@ import { readTacticalTheme } from "./tacticalThemes.js";
 export function openPlayerMap(playerScene) {
   const tacticalMap = {
     ...readTacticalTheme(playerScene),
+    sight: playerScene.sight,
     scene: {
       width: playerScene.width,
       height: playerScene.height,
@@ -36,7 +38,7 @@ export function openImportDialog({ trigger } = {}) {
   const panel = createElement("div", "tactical-share-panel");
   const title = createElement("h2", null, "Importar mapa");
 
-  const label = createElement("label", "tactical-share-label", "Cole o código ou o link recebido:");
+  const label = createElement("label", "tactical-share-label", "Cole o código ou o link recebido, ou digite o código da sala ao vivo:");
   label.htmlFor = "tacticalImportInput";
 
   const textarea = createElement("textarea", "tactical-share-textarea");
@@ -52,6 +54,14 @@ export function openImportDialog({ trigger } = {}) {
 
   let opened = false;
   const openButton = createActionButton("Abrir mapa", "extended-action is-compact", async () => {
+    const liveCode = readLiveCode(textarea.value);
+    if (liveCode) {
+      const { openLivePlayer } = await import("./tacticalLivePlayer.js");
+      opened = true;
+      close();
+      openLivePlayer(liveCode);
+      return;
+    }
     const code = readPlayerCode(textarea.value);
     if (!code) {
       errorNode.textContent = "Não foi possível ler este mapa. Confira se o código foi copiado inteiro.";

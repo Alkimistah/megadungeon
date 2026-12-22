@@ -1,0 +1,60 @@
+/* Mapa ao vivo e visão dos jogadores. */
+.tactical-fog-layer.is-mist .tactical-fog-cell { background: #8f999b; }
+
+.tactical-piece.is-out-of-sight .tactical-piece-disc { opacity: 0.6; }
+.tactical-piece.is-out-of-sight { outline: 2px dashed #fff7e8; outline-offset: -3px; }
+
+.tactical-live-button.is-live::before,
+.tactical-live-status::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #6fd08a;
+}
+
+.tactical-live-status {
+  align-self: center;
+  font-size: 13px;
+  color: #fff7e8;
+}
+
+.tactical-live-status:not(.is-live)::before { background: #e0a63a; }
+
+.tactical-live-code {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #d6c5ad;
+  text-align: center;
+}
+
+.tactical-live-code strong {
+  display: block;
+  font-family: monospace;
+  font-size: 22px;
+  letter-spacing: 0.12em;
+  color: #fff7e8;
+}
+
+.tactical-sight-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #d6c5ad;
+}
+
+.tactical-sight-field select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--header-border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: #fff7e8;
+  font: inherit;
+}

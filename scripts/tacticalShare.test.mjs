@@ -377,3 +377,11 @@ test("tema da terra leva o chão, e o que é só do mestre não vai para os joga
   await rejects(data => { data.theme = "terra"; data.ground = "neve"; });
   await rejects(data => { data.theme = "terra"; data.flow = "up"; });
 });
+
+test("a visão dos jogadores vai no código e só aceita os valores do app", async () => {
+  const map = { scene: { width: 2, height: 1, terrain: ["floor", "floor"], features: [], markers: [], pieces: [], climate: [] } };
+  const read = async (options) => (await unpackPlayerScene(await packPlayerScene(toPlayerScene(map, [], options)))).sight;
+  assert.equal(await read({ sight: 1 }), 1);
+  assert.equal(await read({}), undefined, "código antigo segue o padrão do tema");
+  await assert.rejects(read({ sight: 7 }));
+});

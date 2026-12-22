@@ -1,6 +1,22 @@
 // Alcance da visão na tela dos jogadores, em quadrados, nos temas em que ninguém vê longe.
 // Plano das Trevas: 3 m. O mestre continua vendo o mapa inteiro.
 export const PLAYER_SIGHT = { trevas: 2 };
+// Neblina: "camuflagem total a criaturas a mais de 1,5 m".
+export const MIST_SIGHT = 1;
+
+export const SIGHT_OPTIONS = [
+  { value: 0, label: "O mapa inteiro" },
+  { value: 2, label: "Só 3 m em volta do grupo" },
+  { value: MIST_SIGHT, label: "Só 1,5 m em volta do grupo" }
+];
+
+/** Visão dos jogadores num mapa: a escolha do mestre ou, sem ela, o padrão do tema e do clima. 0 é o mapa inteiro. */
+export function getPlayerSight(tacticalMap, choice = null) {
+  if (choice !== null) return choice;
+  const climate = tacticalMap.scene?.climate ?? tacticalMap.climate ?? [];
+  const hasMist = climate.some(({ name, rule }) => (rule ?? name) === "Neblina");
+  return PLAYER_SIGHT[tacticalMap.theme] ?? (hasMist ? MIST_SIGHT : 0);
+}
 
 // A parede e a porta aparecem, mas escondem o que está atrás.
 const OPAQUE = new Set(["wall", "door"]);
@@ -31,16 +47,30 @@ export function getSeenCells(pieces, { width, height, terrain }, squares) {
       }
       edge = next;
     }
+    // Em 1,5 m valem os oito quadrados em volta, os mesmos do corpo a corpo. A quina entre duas paredes não deixa ver.
+    if (squares === 1) {
+      for (let y = piece.y - 1; y <= piece.y + piece.height; y += piece.height + 1) {
+        for (let x = piece.x - 1; x <= piece.x + piece.width; x += piece.width + 1) {
+          if (x < 0 || y < 0 || x >= width || y >= height) continue;
+          const inX = x < piece.x ? x + 1 : x - 1;
+          const inY = y < piece.y ? y + 1 : y - 1;
+          if (!OPAQUE.has(terrain[y * width + inX]) || !OPAQUE.has(terrain[inY * width + x])) reached.add(y * width + x);
+        }
+      }
+    }
     for (const index of reached) seen.add(index);
   }
   return seen;
 }
 
-/** Aliados, peças postas pelos jogadores e inimigos com algum quadrado à vista. */
-export function getVisiblePieces(pieces, scene, squares) {
+/**
+ * Aliados e inimigos com algum quadrado à vista. Na tela dos jogadores, o inimigo avulso foi posto por eles e
+ * aparece sempre; no ao vivo, quem o põe é o mestre, e `hideExtras` o esconde como os outros.
+ */
+export function getVisiblePieces(pieces, scene, squares, { hideExtras = false } = {}) {
   const seen = getSeenCells(pieces, scene, squares);
   return pieces.filter((piece) => {
-    if (piece.side !== "enemy" || piece.kind === "extra") return true;
+    if (piece.side !== "enemy" || (piece.kind === "extra" && !hideExtras)) return true;
     for (let y = piece.y; y < piece.y + piece.height; y += 1) {
       for (let x = piece.x; x < piece.x + piece.width; x += 1) {
         if (seen.has(y * scene.width + x)) return true;
