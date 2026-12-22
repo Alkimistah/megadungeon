@@ -11,13 +11,13 @@ import { packPlayerScene, toPlayerScene, unpackPlayerScene } from "../src/tactic
 
 // nome → [desenho normal, desenho espelhado, com lados trocados e Vendaval]
 const APPROVED = [
-  ["Ilhas em corrente", "94a0013c225e236c", "820c2e6f7428e8fc"],
-  ["Ponte dos ventos", "75ef77af2f5c1768", "c91073c12ca126b7"],
+  ["Ilhas à deriva", "c3c4cf6d34ae18b8", "b014171a99f4ce30"],
+  ["Ponte dos ventos", "f546412aca22a4eb", "02450677343464f4"],
   ["Ilha dos ninhos", "9f92f4e33a9cc146", "349d81f3a8e20513"],
   ["Templo sem teto", "eaca223bae058d3e", "f1196d3290ba4d9e"],
   ["Escadaria das nuvens", "564c55a309c4d027", "39451ab81cd8e00f"],
-  ["Jardim suspenso", "41cf23a6c5edf07e", "658a1c315d368985"],
-  [35, "0ac2ffdc1ba4efe2", "0ac2ffdc1ba4efe2"],
+  ["Jardim suspenso", "b2ad0fb6cb47a5a5", "806ff60f7e8def3a"],
+  [35, "7789fdfc1c0b8877", "7789fdfc1c0b8877"],
   [40, "f082244917015985", "f082244917015985"],
   [45, "263c4403a7dcc1a2", "263c4403a7dcc1a2"],
   [50, "aa3ed5e7ef6e6cdd", "aa3ed5e7ef6e6cdd"]
@@ -167,6 +167,21 @@ test("todo mapa do ar explica o vazio, e a nuvem só cobre a escadaria", () => {
   }
 });
 
+test("em metade dos lugares, e no 35 e no 50, só se chega ao inimigo voando", () => {
+  const needsFlight = new Set(["Ilhas à deriva", "Ponte dos ventos", "Jardim suspenso", 35]);
+  for (const [key] of APPROVED) {
+    for (const swap of typeof key === "number" ? [false] : [false, true]) {
+      const layout = getAirLayout(key, { swap });
+      const onFoot = { ...layout, terrain: layout.terrain.map((tile) => tile === "abyss" ? "wall" : tile) };
+      const walkable = reachable(onFoot, layout.party.map(([x, y]) => ({ x, y })));
+      const [ax, ay, aw, ah] = layout.area ?? [...layout.boss, 6, 6];
+      const met = [...walkable].some((at) => at % layout.width >= ax && at % layout.width < ax + aw
+        && Math.floor(at / layout.width) >= ay && Math.floor(at / layout.width) < ay + ah);
+      assert.equal(met, !needsFlight.has(key) && key !== 50, String(key));
+    }
+  }
+});
+
 test("os chefes do ar e quem luta com eles começam nos lugares aprovados", () => {
   for (const floor of AIR_BOSS_FLOORS) {
     const event = bossEvent(floor);
@@ -193,7 +208,7 @@ test("os chefes do ar e quem luta com eles começam nos lugares aprovados", () =
 test("o piso e o tema chegam ao mapa", () => {
   const ground = Object.fromEntries(APPROVED.map(([key]) => [key, getAirLayout(key).ground ?? null]));
   assert.deepEqual(ground, {
-    "Ilhas em corrente": null, "Ponte dos ventos": "ponte", "Ilha dos ninhos": "ninhos", "Templo sem teto": "templo",
+    "Ilhas à deriva": null, "Ponte dos ventos": "ponte", "Ilha dos ninhos": "ninhos", "Templo sem teto": "templo",
     "Escadaria das nuvens": "nuvens", "Jardim suspenso": "jardim", 35: "ninhos", 40: "ninhos", 45: "duelo", 50: "tempestade"
   });
   assert.equal(createAirTacticalMap(combatEvent("Templo sem teto"), { seed: "tema" }).theme, "ar");

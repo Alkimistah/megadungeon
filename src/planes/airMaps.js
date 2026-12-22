@@ -17,31 +17,31 @@ const HIGH = "Quem está em cima recebe +2 nos ataques contra quem está embaixo
 const SLOPE = "Inclinação: subir custa o dobro do deslocamento, sem teste. Quem voa não paga.";
 
 const PLACES = {
-  "Ilhas em corrente": () => {
+  "Ilhas à deriva": () => {
     const b = fromRows([
       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       "AAAAAAAAAAAA......AAAAAAAAAAAA",
       "AAAAAAAAAAA........AAAAAAAAAAA",
-      "AA....AAAA=....O...===AAAAAAAA",
-      "A.......A=A.......AAAA=.....AA",
-      "A.......==AA.....AAAAA.......A",
-      "....O....AAAAA=AAAAAA...O.....",
-      "..........AAAA=AAAAA..........",
-      "..........AAAA=AAAAA.....:....",
-      ".......:..AAA...AAAA..........",
-      "..........===.O.====......O...",
-      "..........AAA...AAAA..........",
-      "...O.....AAAAA=AAAAAA.........",
-      "A........AAAAA=AAAAAA........A",
-      "A.......==AA.....AAAAA.......A",
-      "AA.....AA=A.......AAAA=.....AA",
-      "AAA..AAAAA=...O....===AAAAAAAA",
+      "AA....AAAAA....O...AAAAAAAAAAA",
+      "A.......AAA.......AAAAAA....AA",
+      "A.......AAAA.....AAAAA.......A",
+      "....O....AAAAAAAAAAAA...O.....",
+      ".........AAAAAAAAAAAA.........",
+      ".........AAAAA...AAAA....:....",
+      ".......:.AAAA.....AAA.........",
+      ".........AAAA..O..AAA.....O...",
+      ".........AAAAA...AAAA.........",
+      "...O.....AAAAAAAAAAAA.........",
+      "A........AAAAAAAAAAAA........A",
+      "A.......AAAA.....AAAAA.......A",
+      "AA.....AAAA.......AAAAA.....AA",
+      "AAA..AAAAAA...O....AAAAAAAAAAA",
       "AAAAAAAAAAA........AAAAAAAAAAA",
       "AAAAAAAAAAAA......AAAAAAAAAAAA",
       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     ]);
-    return { ...b, party: cols(2, 3, [7, 8, 10, 11]), area: [20, 3, 10, 14], name: "Ilhas em corrente", effect: "Cinco ilhas presas umas às outras por correntes grossas como árvores. Há três caminhos para o outro lado, e o vazio entre eles.", features: [
-      VOID, ["Correntes", "Um quadrado de largura. Dá para atravessar andando, com o deslocamento inteiro."], ["Pedras e argolas", "Obstáculo. Dão cobertura."], ["Cascalho solto", "Terreno difícil."]] };
+    return { ...b, party: cols(2, 3, [7, 8, 10, 11]), area: [20, 3, 10, 14], name: "Ilhas à deriva", effect: "Cinco ilhas soltas, sem nada que ligue uma à outra. Só se passa voando, e as três do meio servem de pouso.", features: [
+      VOID, ["Ilhas do meio", "Dá para pousar nelas e fazer a travessia em dois trechos curtos."], ["Pedras", "Obstáculo. Dão cobertura."], ["Cascalho solto", "Terreno difícil."]] };
   },
   "Ponte dos ventos": () => {
     const b = fromRows([
@@ -52,10 +52,10 @@ const PLACES = {
       "......AAAAA.O..AAAA.......",
       "......AAAAAA..AAAAA.......",
       ".......AAAAAAAAAAAA...O...",
-      "........==========........",
-      "....:...==O====O==........",
-      "........====O=====...:....",
-      "........==========........",
+      "........===AAAA===........",
+      "....:...==OAAAA===........",
+      "........===AAAAO==...:....",
+      "........==AAAAA===........",
       ".......AAAAAAAAAAAA.......",
       "...O...AAAAA...AAAAA......",
       "......AAAAA.....AAAA...O..",
@@ -64,8 +64,8 @@ const PLACES = {
       "......AAAAAAAAAAAAAA......",
       ".....AAAAAAAAAAAAAAAA....."
     ]);
-    return { ...b, party: cols(2, 3, [6, 7, 9, 10]), area: [19, 1, 7, 16], ground: "ponte", name: "Ponte dos ventos", effect: "Uma ponte larga e sem parapeito liga dois penhascos. Quem voa pode pousar nas duas pedras soltas ao lado dela.", features: [
-      VOID, ["Ponte", "Quatro quadrados de largura, sem parapeito. Dá para atravessar andando, com o deslocamento inteiro."], ["Pedras soltas no ar", "Só se chega nelas voando."], ["Estátuas e pilares", "Obstáculo. Dão cobertura."], ["Entulho", "Terreno difícil."]] };
+    return { ...b, party: cols(2, 3, [6, 7, 9, 10]), area: [19, 1, 7, 16], ground: "ponte", name: "Ponte dos ventos", effect: "Uma ponte larga entre dois penhascos, partida no meio. O resto da travessia é voando, direto ou pelas duas pedras soltas ao lado.", features: [
+      VOID, ["Ponte", "Quatro quadrados de largura, sem parapeito. Faltam 6m no meio."], ["Pedras soltas no ar", "Só se chega nelas voando. Servem de pouso."], ["Estátuas e pilares", "Obstáculo. Dão cobertura."], ["Entulho", "Terreno difícil."]] };
   },
   "Ilha dos ninhos": () => {
     const b = fromRows([
@@ -140,31 +140,31 @@ const PLACES = {
   },
   "Jardim suspenso": () => {
     const b = fromRows([
-      "AAAA...f...AAAA...fAAAAA",
-      "AA...T......==..f...T.AA",
-      "A....ff.....==......f..A",
-      "...........AAA..T.......",
-      ".f......T.AAAAA.........",
-      ".........AAAAAAA..ff....",
-      ".........AA..AAA..fT....",
-      "........==.O..==........",
-      "........==...O==........",
-      "....Tf...AA..AAA........",
-      "....ff...AAAAAAA.....T..",
+      "AAAA..f.AAAAAAAA.fAAAAAA",
+      "AA...T...AAAAAA...f.T.AA",
+      "A....ff..AAAAAA.....f..A",
+      ".........AAAAAA.T.......",
+      ".f......TAAAAAA.........",
+      ".........AA..AAA..ff....",
+      ".........A....AA..fT....",
+      ".........A.O..AA........",
+      ".........A...OAA........",
+      "....Tf...A....AA........",
+      "....ff...AA..AAA.....T..",
       ".........AAAAAA..T......",
-      "...T.......AAA.......f..",
-      "A......f....==..ff.....A",
-      "AA....T.....==...T....AA",
-      "AAAA...f...AAAA....AAAAA"
+      "...T.....AAAAAA......f..",
+      "A......f.AAAAAA..ff....A",
+      "AA....T..AAAAAA..T....AA",
+      "AAAA...fAAAAAAAA...AAAAA"
     ]);
-    return { ...b, party: cols(1, 2, [6, 7, 8, 9]), area: [16, 1, 7, 14], ground: "jardim", name: "Jardim suspenso", effect: "Dois canteiros enormes flutuam lado a lado, ligados por pontes de raiz. As flores se viram para quem passa.", features: [
-      VOID, ["Pontes de raiz", "Dois quadrados de largura. Dá para atravessar andando, com o deslocamento inteiro."], ["Árvores", "Dão cobertura. Dá para subir nelas."], ["Moitas floridas", "Terreno difícil. Dão camuflagem leve."], ["Fontes secas", "Obstáculo. Dão cobertura."]] };
+    return { ...b, party: cols(1, 2, [6, 7, 8, 9]), area: [16, 1, 7, 14], ground: "jardim", name: "Jardim suspenso", effect: "Dois canteiros enormes flutuam lado a lado, com um menor entre eles. As flores se viram para quem passa voando.", features: [
+      VOID, ["Canteiro do meio", "Só se chega nele voando. Serve de pouso e tem alguma cobertura."], ["Árvores", "Dão cobertura. Dá para subir nelas."], ["Moitas floridas", "Terreno difícil. Dão camuflagem leve."], ["Fontes secas", "Obstáculo. Dão cobertura."]] };
   }
 };
 
 /** Lados trocados: onde o grupo começa e a área dos inimigos. */
 const SWAPS = {
-  "Ilhas em corrente": { party: cols(26, 27, [7, 8, 11, 12]), area: [0, 3, 10, 14] },
+  "Ilhas à deriva": { party: cols(26, 27, [7, 8, 11, 12]), area: [0, 3, 10, 14] },
   "Ponte dos ventos": { party: cols(22, 23, [7, 8, 9, 10]), area: [0, 1, 7, 16] },
   "Ilha dos ninhos": { party: cols(23, 24, [6, 7, 9, 10]), area: [1, 1, 12, 16] },
   "Templo sem teto": { party: cols(16, 17, [5, 6, 7, 8]), area: [1, 1, 7, 12] },
@@ -181,13 +181,13 @@ const BOSSES = {
       "A.....AAAAA....::OO::......A",
       "A.....AAAA....:^^^^^^:.....A",
       "AA...AAAAA...:^^^^^^^^:....A",
-      "AAA==AAAA...O^^^^^^^^^^:....",
-      ".....==.....:^^^^^^^^^^O....",
-      "............:^^^^^^^^^^:....",
-      "............O^^^^^^^^^^:....",
-      "............:^^^^^^^^^^O....",
-      ".....==.....O^^^^^^^^^^:....",
-      "AAA==AAAA....:^^^^^^^^:....A",
+      "AAAAAAAAA...O^^^^^^^^^^:....",
+      "......AAAA..:^^^^^^^^^^O....",
+      "......AAAA..:^^^^^^^^^^:....",
+      "......AAAA..O^^^^^^^^^^:....",
+      "......AAAA..:^^^^^^^^^^O....",
+      "......AAAA..O^^^^^^^^^^:....",
+      "AAAAAAAAA....:^^^^^^^^:....A",
       "AA...AAAAA....:^^^^^^:.....A",
       "A.....AAAA.....::OO::......A",
       "A.....AAAAA...............AA",
@@ -196,7 +196,7 @@ const BOSSES = {
     ]);
     return { ...b, party: cols(1, 2, [7, 8, 9, 10]), boss: [15, 6], ground: "ninhos", name: "Ninho da roca", effect: "Uma ilha inteira virou ninho, feito de troncos, carroças e cascos de barco. A roca desce sobre ele.", features: [
       ["Vantagem da roca", "O céu é todo dela: ela voa 36m, muito mais que o grupo, e mergulha do alto do ninho sobre qualquer ponto da ilha."],
-      VOID, ["Ninho", HIGH], ["Borda de troncos", "Terreno difícil. É por onde se sobe no ninho andando."], ["Carroças e cascos de barco", "Obstáculo. Dão cobertura."], ["Ilhotas", "Longe do ninho, uma de cada lado da entrada."]] };
+      VOID, ["Ninho", HIGH], ["Borda de troncos", "Terreno difícil. É por onde se sobe no ninho andando."], ["Carroças e cascos de barco", "Obstáculo. Dão cobertura."], ["Ilhotas", "O grupo começa numa delas. Até o ninho são 6m de vazio, e só se chega voando."]] };
   },
   40: () => {
     const b = fromRows([

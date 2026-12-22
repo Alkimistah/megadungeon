@@ -65,16 +65,9 @@
 /* na primeira linha do mapa não há ilha acima: sem a rocha */
 [data-map-theme="ar"] :is(.tactical-grid[style*="--tactical-width: 20"] > :nth-child(-n+20),.tactical-grid[style*="--tactical-width: 24"] > :nth-child(-n+24),.tactical-grid[style*="--tactical-width: 26"] > :nth-child(-n+26),.tactical-grid[style*="--tactical-width: 28"] > :nth-child(-n+28),.tactical-grid[style*="--tactical-width: 30"] > :nth-child(-n+30)).is-abyss.is-auto { --e-top: none; }
 
-/* pontes e correntes */
-[data-map-theme="ar"] .tactical-cell.tactical-sprite.is-bridge,
-[data-map-theme="ar"] .tactical-swatch.is-bridge {
-  background: radial-gradient(ellipse at center,transparent 0 22%,#3a3f46 23% 40%,transparent 41%),#8e949b;
-}
+/* ponte de pedra */
 [data-map-theme="ar"][data-map-ground="ponte"] :is(.tactical-cell.tactical-sprite.is-bridge,.tactical-swatch.is-bridge) {
   background: linear-gradient(#6d747c,#6d747c) 50% 0/2px 100% no-repeat,linear-gradient(#6d747c,#6d747c) 0 50%/100% 2px no-repeat,#c0c0b8;
-}
-[data-map-theme="ar"][data-map-ground="jardim"] :is(.tactical-cell.tactical-sprite.is-bridge,.tactical-swatch.is-bridge) {
-  background: repeating-linear-gradient(20deg,#8a6a44 0 18%,#5f4529 18% 26%,#7a5b38 26% 40%);
 }
 
 /* alto, rampas e paredões */
