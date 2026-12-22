@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite",
+    "dev:tablet": "vite --host 0.0.0.0",
     "build": "vite build",
     "build:islands": "node scripts/buildIslands.mjs",
     "build:praxis-map": "node scripts/buildPraxisMap.mjs",
@@ -61,6 +62,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
-    "vite": "^6.0.0"
+    "vite": "^6.4.6"
   }
 }

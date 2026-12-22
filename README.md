@@ -48,7 +48,8 @@ O app é pensado para o tablet do mestre na mesa, com até seis jogadores. Inici
 
 ```bash
 npm install       # dependências
-npm run dev       # servidor local (aberto na rede, para testar no tablet)
+npm run dev       # servidor local, só neste computador
+npm run dev:tablet # servidor aberto na rede, para testar no tablet (só em rede de confiança)
 npm run build     # versão de produção em dist/
 npm run preview   # serve o build localmente
 ```
