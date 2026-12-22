@@ -21,8 +21,7 @@ export function buildSession({ profile, tacticalParty, states, ...context }) {
       ...context,
       profile,
       missions: states.missions.exportSessionState(),
-      state: states[mode.stateKey],
-      unknownPaths: states.nodeMap.isUnknownPathsEnabled()
+      state: states[mode.stateKey]
     })
   };
 }

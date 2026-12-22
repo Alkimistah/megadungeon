@@ -18,7 +18,7 @@ import { createRangeEndActions } from "../rangeEndActions.js";
 
 export function createNodeMapScreen(app) {
   const { elements } = app;
-  const state = createExplorationState();
+  const state = createExplorationState({ getUnknownPaths: app.getUnknownPaths });
   // Expedição da Floresta com os dez andares prontos; nula em mapa avulso ou sessão antiga.
   let forestExpedition = null;
   let drawnFloor = null;

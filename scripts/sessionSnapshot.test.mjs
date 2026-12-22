@@ -49,6 +49,7 @@ const contextOf = (mode, extra = {}) => ({
   tacticalParty,
   mapSeed: SEED,
   disabledCreatureBooks: [],
+  unknownPaths: true,
   nodeMapSettings: null,
   forestExpedition: null,
   states: createStates(),
@@ -62,7 +63,10 @@ test("Masmorra, Arquipélago e Planos voltam iguais do salvamento", () => {
 
   const islands = contextOf("archipelago");
   islands.states.archipelago.initialize(islands.profile, createRng(SEED));
-  assert.equal(roundTrip(islands).session.floor, 21);
+  const { session } = roundTrip(islands);
+  assert.equal(session.floor, 21);
+  // A chave vem do app, não do estado de outra faixa.
+  assert.equal(session.unknownPaths, true);
 
   const planes = contextOf("planes");
   planes.states.planes.initialize({ seed: SEED, party: tacticalParty });

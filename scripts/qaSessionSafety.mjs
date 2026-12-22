@@ -164,13 +164,13 @@ try {
     const first = await openApp(context, []);
     const second = await openApp(context, []);
     await importAndEnter(first, createSession("qa-antiga"));
-    await second.reload();
-    await second.locator("#resumeExpedition").click();
-    await second.locator("#rangeDialog").waitFor({ state: "hidden" });
+    // Na segunda aba, o grupo já perdeu para o guardião: a tela oferece encerrar.
+    const ended = createSession("qa-encerrada");
+    ended.archipelagoState.islands[21].defeated = true;
+    await importAndEnter(second, ended);
+    await second.getByRole("button", { name: "Encerrar expedição" }).first().click();
+    await second.locator("#rangeDialog[open]").waitFor();
     await second.waitForTimeout(200);
-
-    // Como a segunda aba deixa o salvamento ao encerrar a expedição: sem sessão, com ela como dona.
-    await second.evaluate(async (address) => (await import(address)).clearAutosave(), new URL("src/sessionAutosave.js", APP_URL).href);
     assert(await readRecord(second, "current") === undefined, "encerrar deveria apagar a expedição salva");
 
     await first.locator("#unknownPathsInput").evaluate((input) => input.click());

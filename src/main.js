@@ -121,6 +121,8 @@ let disabledCreatureBooks = [];
 let activeFloorRange = FLOOR_RANGES[0];
 let currentMapSeed = createRandomSeed();
 let infoMessageTimeout = null;
+// "Caminhos desconhecidos" vale para as faixas com `unknownPathsHint`; nenhuma delas é dona da chave.
+let unknownPaths = false;
 const missionState = createMissionState();
 const savedExpedition = createSavedExpedition({
   elements,
@@ -142,7 +144,7 @@ const app = {
   getProfile: () => activeFloorRange,
   getRangeEnd,
   getSeed: () => currentMapSeed,
-  getUnknownPaths: () => nodeMapState.isUnknownPathsEnabled(),
+  getUnknownPaths: () => unknownPaths,
   isCurrentMode: (id) => currentMode().id === id,
   materializeMissions,
   openMission: openMissionById,
@@ -161,8 +163,6 @@ const sessionStates = {
   missions: missionState,
   ...Object.fromEntries(Object.values(MODES).map(({ id, stateKey }) => [stateKey, screens[id].state]))
 };
-// A chave "Caminhos desconhecidos" mora no estado do mapa em nodos e vale também para o Arquipélago.
-const nodeMapState = sessionStates.nodeMap;
 
 function currentMode() {
   return getMode(activeFloorRange);
@@ -339,6 +339,7 @@ function getCurrentSession() {
     tacticalParty,
     mapSeed: currentMapSeed,
     disabledCreatureBooks,
+    unknownPaths,
     states: sessionStates,
     ...currentScreen().getSessionContext?.()
   });
@@ -577,7 +578,7 @@ function setLegendOpen(isOpen) {
 }
 
 function setUnknownPathsMode(isEnabled) {
-  nodeMapState.setUnknownPathsEnabled(isEnabled);
+  unknownPaths = isEnabled;
   elements.unknownPathsInput.checked = isEnabled;
   elements.initialUnknownPathsInput.checked = isEnabled;
   document.body.classList.toggle("unknown-paths", isEnabled);

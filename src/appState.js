@@ -37,7 +37,8 @@ export function getRecordedExplorationMinutes(levels, sessionState) {
   return travelMinutes + sceneExtraMinutes + scouting.size * DISCOVERY_MINUTES + rested.size * REST_MINUTES;
 }
 
-export function createExplorationState() {
+/** `getUnknownPaths` diz se "Caminhos desconhecidos" está ligado; a chave é do app e vale para mais de uma faixa. */
+export function createExplorationState({ getUnknownPaths = () => false } = {}) {
   let levels = [];
   let activeNodeIds = new Set();
   let chosenNodeIds = new Set();
@@ -51,7 +52,6 @@ export function createExplorationState() {
   let elapsedMinutes = 0;
   let totalElapsedMinutes = 0;
   let totalElapsedPartial = false;
-  let unknownPathsEnabled = false;
 
   function setLevels(nextLevels, { resetTime = false, clearMarks = false } = {}) {
     levels = nextLevels;
@@ -168,14 +168,6 @@ export function createExplorationState() {
     return true;
   }
 
-  function isUnknownPathsEnabled() {
-    return unknownPathsEnabled;
-  }
-
-  function setUnknownPathsEnabled(isEnabled) {
-    unknownPathsEnabled = isEnabled;
-  }
-
   function isNodeChosen(node) {
     return chosenNodeIds.has(node.id);
   }
@@ -217,11 +209,11 @@ export function createExplorationState() {
   function isNodeRevealed(node) {
     if (node.shortcut) return true;
     if (node.requiresCompletion && node.type === "unknown" && !isNodeChosen(node)) return false;
-    return !unknownPathsEnabled || isNodeExplored(node) || isNodeChosen(node);
+    return !getUnknownPaths() || isNodeExplored(node) || isNodeChosen(node);
   }
 
   function isNodeVisibleOnMap(node) {
-    if (node.shortcut || !unknownPathsEnabled) return true;
+    if (node.shortcut || !getUnknownPaths()) return true;
     return isNodeActive(node) || isNodeChosen(node);
   }
 
@@ -252,14 +244,15 @@ export function createExplorationState() {
     const routeLink = isNodeChosen(source) && isNodeActive(target);
     const traversedLink = isNodeChosen(source) && isNodeChosen(target);
     const pendingChoiceLink = isNodeActive(source) && !sourceLevelHasChoice;
-    const visible = unknownPathsEnabled
+    const unknownPaths = getUnknownPaths();
+    const visible = unknownPaths
       ? routeLink || traversedLink
       : routeLink || traversedLink || pendingChoiceLink;
 
     return {
       route: traversedLink,
       dimmed: !visible,
-      hidden: unknownPathsEnabled && !visible
+      hidden: unknownPaths && !visible
     };
   }
 
@@ -375,12 +368,10 @@ export function createExplorationState() {
     isNodeExplored,
     isNodeRevealed,
     isNodeRested,
-    isUnknownPathsEnabled,
     markAttempted,
     markExplored,
     recordSceneOutcome,
     restAtNode,
-    setLevels,
-    setUnknownPathsEnabled
+    setLevels
   };
 }

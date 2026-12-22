@@ -471,9 +471,8 @@ for (const [floor, completedCount] of [[15, 1], [18, 2]]) {
 
 test("unknown paths keep the entire shortcut revealed without opening locked nodes", () => {
   const levels = generateForestFloor(15, "shortcut-unknown-paths");
-  const state = createExplorationState();
+  const state = createExplorationState({ getUnknownPaths: () => true });
   state.setLevels(levels);
-  state.setUnknownPathsEnabled(true);
   const [entrance, next] = levels.flat().filter(isShortcutNode);
   const regular = levels[0].find(node => !isShortcutNode(node));
   const laterRegular = levels[1].find(node => !isShortcutNode(node));

@@ -31,7 +31,7 @@ O estado e o desenho continuam nos arquivos da própria faixa (`src/planes/`, `s
 | `label`, `generateLabel` | Rótulo da área de jogo e do botão de gerar |
 | `bodyClass`, `stageClass` | Classe do `body` e do palco com a faixa aberta, ou `null`. Sem `stageClass`, a tela é o SVG do mapa em nodos |
 | `hasMissions`, `hasLegend` | Se a faixa oferece missões e se usa a legenda do mapa |
-| `unknownPathsHint` | Texto da chave "Caminhos desconhecidos", ou `null` se a faixa não a usa |
+| `unknownPathsHint` | Texto da chave "Caminhos desconhecidos", ou `null` se a faixa não a usa. A chave mora em `main.js`; a tela a lê em `app.getUnknownPaths()` |
 | `acceptsFloor(floor, floors)` | Opcional. Aceita no salvamento um andar fora da lista do perfil |
 | `createState(profile, seed)` | Devolve um estado novo do modo. `sessionValidation.js` usa para ensaiar a restauração |
 | `saveSession(context)` | Devolve os campos do modo para o salvamento. Os comuns (`v`, `mode`, `profile`, grupo) entram em `sessionSnapshot.js` |
