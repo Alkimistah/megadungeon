@@ -18,7 +18,21 @@ npx wrangler@4 login
 npx wrangler@4 deploy
 ```
 
-O endereço publicado precisa ser o de `LIVE_API`, em `src/tacticalLiveClient.js`. Enviar o app ao GitHub não publica a API: depois de mudar algo em `api/`, rode o `deploy` de novo.
+O endereço publicado precisa ser o de `LIVE_API`, em `src/tacticalLiveClient.js`. A primeira publicação é sempre por aqui.
+
+### Publicar junto com o push
+
+Enviar o app ao GitHub só publica a API se o repositório estiver ligado a ela no painel da Cloudflare. Sem isso, rode o `deploy` de novo depois de mudar algo em `api/`.
+
+Em **Workers & Pages > megadungeon-ao-vivo > Settings > Builds**, toque em **Connect**, escolha este repositório e preencha:
+
+- Branch: `main`
+- Build command: vazio
+- Deploy command: `npx wrangler@4 deploy`
+- Root directory: `api`
+- Build watch paths: `api/*`, para publicar só quando a API muda
+
+A Cloudflare cria a própria credencial. Nenhum token vai para o GitHub.
 
 ## Testar no computador
 
