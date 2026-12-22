@@ -6,6 +6,7 @@ import { creatureCatalog, creaturesByType, getAutomaticCreatureCatalog, getCreat
 import { getAirVariants } from "../src/creatureCatalog/airVariants.js";
 import { getDarkVariants } from "../src/creatureCatalog/darkVariants.js";
 import { getEarthVariants } from "../src/creatureCatalog/earthVariants.js";
+import { getLightVariants } from "../src/creatureCatalog/lightVariants.js";
 import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { parseCreatureDefenses } from "../src/creatureDefenses.js";
 import { FLOOR_RANGES } from "../src/floorRanges.js";
@@ -45,7 +46,8 @@ const BASE_ORDER = {
 
 const PRAXIS = { book: "Masmorra de Práxis" };
 const airIds = new Set(Object.keys(APPROVED));
-const darkIds = new Set(creatureCatalog.flatMap(getDarkVariants).map(({ id }) => id));
+// Formas dos planos abertos depois do Ar.
+const laterIds = new Set([...creatureCatalog.flatMap(getDarkVariants), ...creatureCatalog.flatMap(getLightVariants)].map(({ id }) => id));
 const earthIds = new Set(creatureCatalog.flatMap(getEarthVariants).map(({ id }) => id));
 const waterIds = new Set(creatureCatalog.flatMap(getWaterVariants).map(({ id }) => id));
 
@@ -132,7 +134,7 @@ test("as formas do ar ficam fora do sorteio das outras faixas", () => {
     assert.ok(getAutomaticCreatureCatalog(profile).every(({ id }) => !airIds.has(id)), profile?.id);
   }
   for (const [type, creatures] of Object.entries(creaturesByType)) {
-    const ids = creatures.map(({ id }) => id).filter((id) => !darkIds.has(id));
+    const ids = creatures.map(({ id }) => id).filter((id) => !laterIds.has(id));
     const water = ids.filter((id) => waterIds.has(id));
     const earth = ids.filter((id) => earthIds.has(id));
     const air = ids.filter((id) => airIds.has(id));

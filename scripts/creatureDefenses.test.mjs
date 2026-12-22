@@ -203,7 +203,7 @@ test("calculateCreatureDamage aplica regras de dano, imunidade, vulnerabilidade,
 });
 
 test("parseCreatureDefenses cobre todo o catálogo com os números esperados", () => {
-  assert.equal(creatureCatalog.length, 889);
+  assert.equal(creatureCatalog.length, 909);
 
   let immuneCount = 0;
   let vulnerableCount = 0;
@@ -224,12 +224,12 @@ test("parseCreatureDefenses cobre todo o catálogo com os números esperados", (
     if (parsed.review.length > 0) reviewIds.push(creature.id);
   }
 
-  assert.equal(immuneCount, 225);
+  assert.equal(immuneCount, 228);
   assert.equal(vulnerableCount, 95);
-  assert.equal(reductionCount, 398);
+  assert.equal(reductionCount, 409);
   assert.equal(incorporealCount, 23);
   assert.equal(undeadCount, 105);
-  assert.equal(unknownReductionCount, 19);
+  assert.equal(unknownReductionCount, 20);
   assert.deepEqual(reviewIds.sort(), [
     "enxame-taturana",
     "gigante-maximo",

@@ -6,6 +6,7 @@ import { creatureCatalog, creaturesByType, getAutomaticCreatureCatalog, getCreat
 import { getAirVariants } from "../src/creatureCatalog/airVariants.js";
 import { getDarkVariants } from "../src/creatureCatalog/darkVariants.js";
 import { getEarthVariants } from "../src/creatureCatalog/earthVariants.js";
+import { getLightVariants } from "../src/creatureCatalog/lightVariants.js";
 import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { parseCreatureDefenses } from "../src/creatureDefenses.js";
 import { FLOOR_RANGES } from "../src/floorRanges.js";
@@ -50,7 +51,7 @@ const BASE_ORDER = {
 const PRAXIS = { book: "Masmorra de Práxis" };
 const earthIds = new Set(Object.keys(APPROVED));
 // Formas dos planos abertos depois da Terra.
-const laterIds = new Set([...creatureCatalog.flatMap(getAirVariants), ...creatureCatalog.flatMap(getDarkVariants)].map(({ id }) => id));
+const laterIds = new Set([...creatureCatalog.flatMap(getAirVariants), ...creatureCatalog.flatMap(getDarkVariants), ...creatureCatalog.flatMap(getLightVariants)].map(({ id }) => id));
 const waterIds = new Set(creatureCatalog.flatMap(getWaterVariants).map(({ id }) => id));
 
 function canonical(value) {

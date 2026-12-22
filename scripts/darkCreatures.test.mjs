@@ -6,6 +6,7 @@ import { creatureCatalog, creaturesByType, getAutomaticCreatureCatalog, getCreat
 import { getAirVariants } from "../src/creatureCatalog/airVariants.js";
 import { getDarkVariants } from "../src/creatureCatalog/darkVariants.js";
 import { getEarthVariants } from "../src/creatureCatalog/earthVariants.js";
+import { getLightVariants } from "../src/creatureCatalog/lightVariants.js";
 import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { parseCreatureDefenses } from "../src/creatureDefenses.js";
 import { FLOOR_RANGES } from "../src/floorRanges.js";
@@ -45,6 +46,7 @@ const PRAXIS = { book: "Masmorra de Práxis" };
 const darkIds = new Set(Object.keys(APPROVED));
 const airIds = new Set(creatureCatalog.flatMap(getAirVariants).map(({ id }) => id));
 const earthIds = new Set(creatureCatalog.flatMap(getEarthVariants).map(({ id }) => id));
+const lightIds = new Set(creatureCatalog.flatMap(getLightVariants).map(({ id }) => id));
 const waterIds = new Set(creatureCatalog.flatMap(getWaterVariants).map(({ id }) => id));
 
 function canonical(value) {
@@ -119,7 +121,7 @@ test("as formas das trevas ficam fora do sorteio das outras faixas", () => {
   }
   const planes = [waterIds, earthIds, airIds, darkIds];
   for (const [type, creatures] of Object.entries(creaturesByType)) {
-    const ids = creatures.map(({ id }) => id);
+    const ids = creatures.map(({ id }) => id).filter((id) => !lightIds.has(id));
     const old = ids.filter((id) => planes.every((forms) => !forms.has(id)));
     assert.equal(hash(old), BASE_ORDER[type], type);
     assert.deepEqual(ids, [...old, ...planes.flatMap((forms) => ids.filter((id) => forms.has(id)))], type);

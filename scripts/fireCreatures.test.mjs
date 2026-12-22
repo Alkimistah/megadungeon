@@ -7,6 +7,7 @@ import { getWaterVariants } from "../src/creatureCatalog/waterVariants.js";
 import { getAirVariants } from "../src/creatureCatalog/airVariants.js";
 import { getDarkVariants } from "../src/creatureCatalog/darkVariants.js";
 import { getEarthVariants } from "../src/creatureCatalog/earthVariants.js";
+import { getLightVariants } from "../src/creatureCatalog/lightVariants.js";
 import { FLOOR_RANGES } from "../src/floorRanges.js";
 import { getThreatRole } from "../src/threatCreationRules.js";
 
@@ -36,7 +37,7 @@ const BASE_ORDER = {
 };
 
 const fireIds = new Set([...Object.keys(APPROVED), "hidra-nd-9", "hidra-nd-11"]);
-const waterIds = new Set([...creatureCatalog.flatMap(getWaterVariants), ...creatureCatalog.flatMap(getEarthVariants), ...creatureCatalog.flatMap(getAirVariants), ...creatureCatalog.flatMap(getDarkVariants)].map(({ id }) => id));
+const waterIds = new Set([...creatureCatalog.flatMap(getWaterVariants), ...creatureCatalog.flatMap(getEarthVariants), ...creatureCatalog.flatMap(getAirVariants), ...creatureCatalog.flatMap(getDarkVariants), ...creatureCatalog.flatMap(getLightVariants)].map(({ id }) => id));
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);

@@ -15,6 +15,7 @@ import { getWaterVariants } from "./waterVariants.js";
 import { getEarthVariants } from "./earthVariants.js";
 import { getAirVariants } from "./airVariants.js";
 import { getDarkVariants } from "./darkVariants.js";
+import { getLightVariants } from "./lightVariants.js";
 import { ecologyByCreatureId } from "./ecology.js";
 import { NEUTRAL_ECOLOGY, validateEcology } from "./ecologyVocabulary.js";
 import { inferThreatRole, getThreatRole } from "../threatCreationRules.js";
@@ -133,7 +134,8 @@ export const creaturesByType = Object.fromEntries(
     const earthVariants = catalog.flatMap(getEarthVariants);
     const airVariants = catalog.flatMap(getAirVariants);
     const darkVariants = catalog.flatMap(getDarkVariants);
-    return [type, [...catalog, ...crystalVariants, ...volcanicVariants, ...iceVariants, ...fireVariants, ...waterVariants, ...earthVariants, ...airVariants, ...darkVariants].map(withEcology)];
+    const lightVariants = [...catalog, ...crystalVariants].flatMap(getLightVariants);
+    return [type, [...catalog, ...crystalVariants, ...volcanicVariants, ...iceVariants, ...fireVariants, ...waterVariants, ...earthVariants, ...airVariants, ...darkVariants, ...lightVariants].map(withEcology)];
   })
 );
 

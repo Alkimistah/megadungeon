@@ -16,6 +16,7 @@ import { getWaterVariants } from "../../src/creatureCatalog/waterVariants.js";
 import { getEarthVariants } from "../../src/creatureCatalog/earthVariants.js";
 import { getAirVariants } from "../../src/creatureCatalog/airVariants.js";
 import { getDarkVariants } from "../../src/creatureCatalog/darkVariants.js";
+import { getLightVariants } from "../../src/creatureCatalog/lightVariants.js";
 import { bestiaryCreatures } from "../../src/creatureCatalog/bestiary.js";
 
 // As fichas existentes precedem as inclusões do Bestiário.
@@ -26,7 +27,9 @@ export function rawCreatures() {
   }
   for (const creature of [...seen.values()]) {
     for (const variant of [getCrystalVariant(creature), getVolcanicVariant(creature)]) {
-      if (variant) seen.set(variant.id, variant);
+      if (!variant) continue;
+      seen.set(variant.id, variant);
+      for (const lightVariant of getLightVariants(variant)) seen.set(lightVariant.id, lightVariant);
     }
     for (const variant of getIceVariants(creature)) {
       seen.set(variant.id, variant);
@@ -37,6 +40,7 @@ export function rawCreatures() {
     for (const variant of getEarthVariants(creature)) seen.set(variant.id, variant);
     for (const variant of getAirVariants(creature)) seen.set(variant.id, variant);
     for (const variant of getDarkVariants(creature)) seen.set(variant.id, variant);
+    for (const variant of getLightVariants(creature)) seen.set(variant.id, variant);
   }
   return seen;
 }
