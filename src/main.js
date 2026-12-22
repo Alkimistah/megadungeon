@@ -28,7 +28,8 @@ import { withCreatureReinforcement } from "./creatureReinforcement.js";
 import { createNodeDialogController } from "./nodeDialog.js";
 import { decodeSessionCode, encodeSessionCode } from "./sessionCode.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
-import { clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js";
+import { AutosaveConflictError, clearAutosave, loadAutosave, saveAutosave } from "./sessionAutosave.js";
+import { validateSession } from "./sessionValidation.js";
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
 import { createPlanesState } from "./planes/planesState.js";
 import { createPlanesRenderer } from "./planes/planesRenderer.js";
@@ -141,6 +142,12 @@ let renderedNodeMapSettings = null;
 let forestExpedition = null;
 let autosaveActive = false;
 let savedExpedition;
+// Conteúdo do salvamento automático que o app não conseguiu ler; só é substituído com confirmação.
+let unreadableAutosave = null;
+// Expedição de versão antiga que o app já avisou não poder continuar; substituí-la não pede confirmação.
+let obsoleteAutosave = null;
+// Verdadeiro na tela inicial: a próxima expedição iniciada ou continuada assume o salvamento para esta aba.
+let claimAutosave = true;
 
 function adjustMissionProgress(missionId, delta, eventKey = null) {
   if (eventKey) missionState.recordEncounterProgress(missionId, eventKey, delta);
@@ -304,6 +311,7 @@ function closeOpenDialogs() {
 
 async function finishExpedition() {
   autosaveActive = false;
+  claimAutosave = true;
   try {
     await clearAutosave();
   } catch {
@@ -672,6 +680,7 @@ const planesRenderer = createPlanesRenderer({
   },
   onFinish: () => {
     autosaveActive = false;
+    claimAutosave = true;
     savedExpedition = null;
     elements.resumeSection.hidden = true;
     void clearAutosave().catch(() => {});
@@ -810,10 +819,17 @@ function getCurrentSession() {
 }
 
 async function saveCurrentExpedition() {
+  const claim = claimAutosave;
+  claimAutosave = false;
   try {
-    await saveAutosave(getCurrentSession());
+    await saveAutosave(getCurrentSession(), { claim });
+    unreadableAutosave = null;
     elements.autosaveError.hidden = true;
-  } catch {
+  } catch (error) {
+    if (claim) claimAutosave = true;
+    elements.autosaveError.textContent = error instanceof AutosaveConflictError
+      ? "Outra aba assumiu esta expedição, e esta aba parou de salvar. Exporte a sessão se quiser guardar o que fez aqui, ou recarregue a página para continuar a expedição salva."
+      : "O progresso recente não foi salvo no aplicativo. Exporte a sessão para guardar uma cópia.";
     elements.autosaveError.hidden = false;
   }
 }
@@ -823,8 +839,47 @@ function showSessionStatus(message) {
   elements.sessionStatus.hidden = false;
 }
 
+function showUnreadableAutosave() {
+  savedExpedition = null;
+  elements.resumeSection.hidden = true;
+  showSessionStatus("Não foi possível ler o salvamento automático. Você pode importar o arquivo de sessão.");
+  if (!unreadableAutosave) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "home-status-action";
+  button.textContent = "Baixar cópia do salvamento";
+  button.addEventListener("click", () => downloadSession(unreadableAutosave, "mega-dungeon-salvamento-ilegivel.txt"));
+  elements.sessionStatus.append(" ", button);
+}
+
+// Lê o salvamento de novo: outra aba pode ter gravado desde que esta foi aberta.
+async function refreshSavedExpedition() {
+  let stored;
+  try {
+    stored = await loadAutosave();
+  } catch {
+    unreadableAutosave = null;
+    showUnreadableAutosave();
+    return;
+  }
+  if (stored && JSON.stringify(stored) === obsoleteAutosave) stored = null;
+  savedExpedition = stored ?? null;
+  unreadableAutosave = null;
+  if (!stored) return;
+  try {
+    validateSession(stored, FLOOR_RANGES);
+  } catch {
+    unreadableAutosave = stored;
+    showUnreadableAutosave();
+  }
+}
+
 // Verdadeiro quando não há expedição salva ou o usuário aceita substituí-la.
-function confirmReplaceExpedition() {
+async function confirmReplaceExpedition() {
+  await refreshSavedExpedition();
+  if (unreadableAutosave) {
+    return window.confirm("Há um salvamento que o app não conseguiu ler, e ele será substituído. Baixe a cópia antes, se quiser guardá-lo. Continuar?");
+  }
   if (!savedExpedition) return true;
   const profile = FLOOR_RANGES.find(({ id }) => id === savedExpedition.profile);
   return window.confirm(`A expedição em andamento (${profile.card.name}, Andar ${savedExpedition.floor}) será substituída. Continuar?`);
@@ -834,22 +889,38 @@ async function offerSavedExpedition() {
   elements.rangeConfirm.disabled = true;
   elements.importSessionFile.disabled = true;
   try {
-    savedExpedition = await loadAutosave();
+    await refreshSavedExpedition();
     if (!savedExpedition) return;
     const profile = FLOOR_RANGES.find(({ id }) => id === savedExpedition.profile);
-    if (savedExpedition.v !== 1 || !profile?.floors.includes(savedExpedition.floor)) {
-      throw new Error("Sessão incompatível.");
-    }
     const { floors, card } = profile;
     elements.resumeDetail.textContent = `${card.name} · Andares ${floors[0]}–${floors[floors.length - 1]} · parado no Andar ${savedExpedition.floor}`;
     elements.resumeSection.hidden = false;
     selectRange(profile.id);
-  } catch {
-    savedExpedition = null;
-    showSessionStatus("Não foi possível ler o salvamento automático. Você pode importar o arquivo de sessão.");
   } finally {
     elements.rangeConfirm.disabled = false;
     elements.importSessionFile.disabled = false;
+  }
+}
+
+async function resumeSavedExpedition() {
+  await refreshSavedExpedition();
+  if (!savedExpedition) {
+    elements.resumeSection.hidden = true;
+    if (!unreadableAutosave) showSessionStatus("A expedição salva não está mais neste navegador.");
+    return;
+  }
+  try {
+    restoreSession(savedExpedition);
+    elements.rangeDialog.close();
+  } catch (error) {
+    if (error?.code === "PLANES_OLD_SESSION") {
+      obsoleteAutosave = JSON.stringify(savedExpedition);
+      savedExpedition = null;
+      elements.resumeSection.hidden = true;
+      showSessionStatus("Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.");
+    } else {
+      showSessionStatus("Não foi possível continuar a expedição salva. Você pode importar o arquivo de sessão.");
+    }
   }
 }
 
@@ -875,13 +946,12 @@ function showInfoMessage(message) {
   }, 1800);
 }
 
-function exportCurrentSession() {
-  const session = getCurrentSession();
+function downloadSession(session, fileName) {
   const file = new Blob([encodeSessionCode(session)], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `mega-dungeon-andar-${session.floor}.txt`;
+  link.download = fileName;
   document.body.appendChild(link);
   try {
     link.click();
@@ -889,6 +959,11 @@ function exportCurrentSession() {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+}
+
+function exportCurrentSession() {
+  const session = getCurrentSession();
+  downloadSession(session, `mega-dungeon-andar-${session.floor}.txt`);
   showInfoMessage("Download do arquivo de sessão solicitado.");
 }
 
@@ -972,9 +1047,7 @@ function setTacticalParty(value) {
 }
 
 function restoreSession(session) {
-  if (!session || !FLOOR_RANGES.some((range) => range.id === session.profile)) {
-    throw new Error("Sessão incompatível.");
-  }
+  validateSession(session, FLOOR_RANGES);
   tacticalEncounterSession.reset();
   setTacticalParty(session.tacticalParty ?? session.tacticalPartySize);
   const savedBooks = Array.isArray(session.disabledCreatureBooks) ? session.disabledCreatureBooks : [];
@@ -1063,12 +1136,15 @@ async function importSessionFile() {
   const [file] = elements.sessionFile.files;
   if (!file) return;
 
+  // A leitura começa já: o arquivo pode mudar ou sumir enquanto a confirmação está aberta.
+  const reading = file.text();
+  reading.catch(() => {});
   elements.sessionFile.value = "";
-  if (!confirmReplaceExpedition()) return;
+  if (!await confirmReplaceExpedition()) return;
   elements.importSessionFile.disabled = true;
   elements.sessionStatus.hidden = true;
   try {
-    const code = await file.text();
+    const code = await reading;
     if (!elements.rangeDialog.open) return;
     restoreSession(decodeSessionCode(code));
     elements.rangeDialog.close();
@@ -1652,25 +1728,16 @@ function bindEvents() {
     if (event.key === "Escape") event.preventDefault();
   });
 
-  elements.resumeExpedition.addEventListener("click", () => {
-    try {
-      restoreSession(savedExpedition);
-      elements.rangeDialog.close();
-    } catch (error) {
-      if (error?.code === "PLANES_OLD_SESSION") {
-        savedExpedition = null;
-        elements.resumeSection.hidden = true;
-        showSessionStatus("Esta expedição de teste é de uma versão anterior dos Planos e não pode ser continuada. Comece uma nova.");
-      } else {
-        showSessionStatus("Não foi possível continuar a expedição salva. Você pode importar o arquivo de sessão.");
-      }
-    }
-  });
+  elements.resumeExpedition.addEventListener("click", () => void resumeSavedExpedition());
 
-  elements.rangeConfirm.addEventListener("click", (event) => {
+  elements.rangeConfirm.addEventListener("click", async (event) => {
     event.preventDefault();
-    if (!confirmReplaceExpedition()) return;
-    startNewExpedition(getSelectedRangeId());
+    elements.rangeConfirm.disabled = true;
+    try {
+      if (await confirmReplaceExpedition()) startNewExpedition(getSelectedRangeId());
+    } finally {
+      elements.rangeConfirm.disabled = false;
+    }
   });
 
   document.addEventListener("click", (event) => {
@@ -1733,8 +1800,9 @@ function boot() {
   window.addEventListener("load", async () => {
     elements.rangeDialog.showModal();
     focusHomeTitle();
+    // Também com um link de mapa: o aparelho pode ser o do mestre e ter uma expedição salva.
+    void offerSavedExpedition();
     if (readPlayerCode(window.location.hash)) await openPlayerMapFromHash();
-    else void offerSavedExpedition();
     // Um segundo link de mapa aberto na mesma aba só muda o hash: abre sem recarregar.
     window.addEventListener("hashchange", () => {
       if (readPlayerCode(window.location.hash)) void openPlayerMapFromHash();

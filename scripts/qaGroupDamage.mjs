@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
@@ -14,6 +13,7 @@ import { prepareForestExpedition, serializeForestExpedition } from "../src/fores
 import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
 import { createRng } from "../src/random.js";
 import { decodeSessionCode, encodeSessionCode } from "../src/sessionCode.js";
+import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const SHOT_DIR = "tmp/previas/dano-em-grupo/depois";
@@ -86,14 +86,7 @@ async function openPage(browser, viewport, sessionCode = null) {
   await page.goto(APP_URL);
   await page.locator("#rangeDialog[open]").waitFor();
   if (sessionCode) {
-    const dir = await mkdtemp(join(tmpdir(), "md-group-damage-"));
-    const file = join(dir, "sessao.txt");
-    await writeFile(file, sessionCode);
-    try {
-      await page.locator("#sessionFile").setInputFiles(file);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    await chooseSessionFile(page, sessionCode);
     await page.locator("#rangeDialog").waitFor({ state: "hidden" });
   }
   return page;

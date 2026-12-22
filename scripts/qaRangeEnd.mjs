@@ -1,6 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdir } from "node:fs/promises";
 
 import { chromium } from "@playwright/test";
 
@@ -11,6 +9,7 @@ import { createArchipelagoState } from "../src/archipelagoState.js";
 import { prepareForestExpedition, serializeForestExpedition } from "../src/forestExpedition.js";
 import { createRng } from "../src/random.js";
 import { encodeSessionCode } from "../src/sessionCode.js";
+import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const APP_URL = process.env.QA_APP_URL || (process.argv.includes("--production") ? "http://localhost:4173/megadungeon/" : "http://localhost:5173/megadungeon/");
 const SHOT_DIR = ".playwright-mcp/fim-de-faixa";
@@ -96,14 +95,7 @@ async function openWithSession(browser, code) {
   page.on("dialog", async (dialog) => { dialogs.push(dialog.message()); await dialog.dismiss(); });
   await page.goto(APP_URL);
   await page.locator("#rangeDialog[open]").waitFor();
-  const dir = await mkdtemp(join(tmpdir(), "md-session-"));
-  const file = join(dir, "sessao.txt");
-  await writeFile(file, code);
-  try {
-    await page.locator("#sessionFile").setInputFiles(file);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  await chooseSessionFile(page, code);
   await page.locator("#rangeDialog").waitFor({ state: "hidden" });
   await page.waitForFunction(() => true);
   return { page, dialogs, context };

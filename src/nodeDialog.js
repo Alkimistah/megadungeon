@@ -5,6 +5,7 @@ import { CREATURE_REINFORCEMENT_BONUSES, getCreatureReinforcement } from "./crea
 import { createCreatureHealthControls, createGroupHealthControls } from "./encounterCreatureHealthView.js";
 import { formatCreatureCatalogName, getCreatureById } from "./creatureCatalog/index.js";
 import { getDamageType } from "./damageTypes.js";
+import { escapeHtml } from "./escapeHtml.js";
 import { getEncounterRerollLabel, getEncounterTabs } from "./encounterTabs.js";
 import { buildTreasureSceneView } from "./forestTreasureSceneView.js";
 import * as forestTreasureData from "./forestTreasureScenes.js";
@@ -288,12 +289,12 @@ function formatForestChallengePart(label, challengeRating) {
   const nd = formatChallengeRating(challengeRating)
     .replace("1/4", "¼").replace("1/2", "½").replace("3/4", "¾");
   const xp = Number.isFinite(challengeRating) ? ` · ${xpNumberFormat.format(challengeRating * 1000)}&nbsp;XP` : "";
-  return `<strong>${label}</strong> · ND ${nd}${xp}`;
+  return `<strong>${label}</strong> · ND ${escapeHtml(nd)}${xp}`;
 }
 
 function setNodeDialogMeta(element, checkText, explorationText, challenge, parts) {
-  const check = checkText ? `<strong>Teste de descoberta:</strong> ${checkText} | ` : "";
-  const exploration = `${check}<strong>Exploração:</strong> ${explorationText}`;
+  const check = checkText ? `<strong>Teste de descoberta:</strong> ${escapeHtml(checkText)} | ` : "";
+  const exploration = `${check}<strong>Exploração:</strong> ${escapeHtml(explorationText)}`;
   if (parts) {
     const challengeParts = [formatForestChallengePart("Ambiente", parts.environment)];
     if (parts.creatures) challengeParts.push(formatForestChallengePart("Criaturas", parts.creatures));
@@ -302,7 +303,7 @@ function setNodeDialogMeta(element, checkText, explorationText, challenge, parts
     return;
   }
 
-  const challengeText = challenge ? `ND ${formatChallengeRating(challenge.total)}` : "Desconhecido";
+  const challengeText = challenge ? `ND ${escapeHtml(formatChallengeRating(challenge.total))}` : "Desconhecido";
   const xpText = challenge && Number.isFinite(challenge.encounter) && Number.isFinite(challenge.total)
     ? ` | Com clima e terreno: ${xpNumberFormat.format(challenge.total * 1000)} XP · Sem clima e terreno: ${xpNumberFormat.format(challenge.encounter * 1000)} XP`
     : "";

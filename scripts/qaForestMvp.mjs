@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import { REST_MINUTES } from "../src/appState.js";
 import { forest11to20Profile as profile } from "../src/floorProfiles/forest11to20.js";
@@ -12,6 +10,7 @@ import { calculateCombatND, getForestChallengeParts } from "../src/challenge.js"
 import { getCreatureUnits } from "../src/encounterCreatureHealth.js";
 import { canRerollNodeCreatures, canRerollNodeEscort, canRerollNodeTrap, resolveNodeEncounter } from "../src/encounterResolver.js";
 import { formatCreatureCatalogName, getCreatureById } from "../src/creatureCatalog/index.js";
+import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const production = process.argv.includes("--production");
 const url = process.env.QA_APP_URL || (production ? "http://localhost:4173/megadungeon/" : "http://localhost:5173/megadungeon/");
@@ -59,14 +58,7 @@ async function pageFor(code = null, viewport = { width: 1024, height: 768 }) {
   await page.goto(url);
   await page.locator("#rangeDialog[open]").waitFor();
   if (code) {
-    const dir = await mkdtemp(join(tmpdir(), "md-session-"));
-    const file = join(dir, "sessao.txt");
-    await writeFile(file, code);
-    try {
-      await page.locator("#sessionFile").setInputFiles(file);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    await chooseSessionFile(page, code);
     await page.locator("#rangeDialog").waitFor({ state: "hidden" });
   }
   return page;

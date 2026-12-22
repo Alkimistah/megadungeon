@@ -250,17 +250,13 @@ try {
     await page.locator('button.range-card[data-range="dungeon-1-10"]').click();
     await page.locator("#rangeConfirm").click();
     const missionBtn = page.getByRole("button", { name: "Continuar sem missões" });
-    if (await missionBtn.isVisible().catch(() => false)) {
-      await missionBtn.click();
-    }
+    await missionBtn.click();
     await page.locator("#reloadAppButton").click();
     await page.locator("#rangeDialog[open]").waitFor();
     page.once("dialog", (d) => d.accept());
     await page.locator('button.range-card[data-range="dungeon-1-10"]').click();
     await page.locator("#rangeConfirm").click();
-    if (await missionBtn.isVisible().catch(() => false)) {
-      await missionBtn.click();
-    }
+    await missionBtn.click();
     await page.locator("#reloadAppButton").click();
     await page.locator("#rangeDialog[open]").waitFor();
     await page.locator("#quickHouses").click();

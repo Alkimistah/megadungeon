@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
@@ -16,6 +15,7 @@ import { prepareForestExpedition, serializeForestExpedition } from "../src/fores
 import { getCreatureById } from "../src/creatureCatalog/index.js";
 import { checkDoneDoors, checkWaterFloors } from "./qaPlanesWater.mjs";
 import { checkEarthFloors } from "./qaPlanesEarth.mjs";
+import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
 const PREVIEW_URL = APP_URL.includes("?") ? `${APP_URL}&planos=1` : `${APP_URL}?planos=1`;
@@ -138,14 +138,7 @@ async function openFreshContext(browser, options = {}) {
 }
 
 async function importSessionViaFile(page, code) {
-  const dir = await mkdtemp(join(tmpdir(), "md-qa-planes-"));
-  const file = join(dir, "sessao.txt");
-  await writeFile(file, code);
-  try {
-    await page.locator("#sessionFile").setInputFiles(file);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  await chooseSessionFile(page, code);
 }
 
 async function checkRangeCardSymbols(page) {

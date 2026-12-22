@@ -1,12 +1,11 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdir } from "node:fs/promises";
 
 import { chromium } from "@playwright/test";
 
 import { dungeon1to10Profile } from "../src/floorProfiles/dungeon1to10.js";
 import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
 import { encodeSessionCode } from "../src/sessionCode.js";
+import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const APP_URL = process.env.QA_APP_URL || (process.argv.includes("--production") ? "http://localhost:4173/megadungeon/" : "http://localhost:5173/megadungeon/");
 const OUTPUT_DIR = "tmp/floors-1-10-qa";
@@ -57,14 +56,7 @@ function findFloorOneMission() {
 }
 
 async function importSessionCode(page, sessionCode) {
-  const dir = await mkdtemp(join(tmpdir(), "md-session-"));
-  const file = join(dir, "sessao.txt");
-  await writeFile(file, sessionCode);
-  try {
-    await page.locator("#sessionFile").setInputFiles(file);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  await chooseSessionFile(page, sessionCode);
 }
 
 async function loadSession(page, sessionCode) {

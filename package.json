@@ -31,6 +31,7 @@
     "test:forest-scenes": "node --test scripts/forestScenes.test.mjs",
     "test:forest-shortcut": "node --test scripts/forestShortcut.test.mjs",
     "test:forest-boss": "node --test scripts/forestBossArena.test.mjs",
+    "test:session": "node --test scripts/sessionValidation.test.mjs scripts/sessionAutosave.test.mjs",
     "test:sw": "node --test scripts/swPrecache.test.mjs",
     "test:ranges": "node --test scripts/floorRanges.test.mjs",
     "test:planes": "node --test scripts/planesState.test.mjs scripts/fireMaps.test.mjs scripts/fireCreatures.test.mjs scripts/planesGolden.test.mjs scripts/waterPlane.test.mjs scripts/waterCreatures.test.mjs scripts/earthCreatures.test.mjs scripts/waterMaps.test.mjs scripts/earthMaps.test.mjs scripts/earthPlane.test.mjs scripts/waterExpedition.test.mjs scripts/planesDoors.test.mjs",
@@ -58,6 +59,7 @@
     "qa:treasure": "node scripts/qaTreasure.mjs",
     "qa:treasure-offline": "node scripts/qaTreasureOffline.mjs",
     "qa:planes": "node scripts/qaPlanes.mjs",
+    "qa:session": "node scripts/qaSessionSafety.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {

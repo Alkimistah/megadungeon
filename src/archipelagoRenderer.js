@@ -3,6 +3,7 @@ import { withIslandTacticalLayout } from "./archipelagoTacticalMap.js";
 import { canRerollNodeCreatures } from "./encounterResolver.js";
 import { canRerollBoatAmbush } from "./archipelagoBoatAmbush.js";
 import { assetUrl } from "./assetUrl.js";
+import { escapeHtml } from "./escapeHtml.js";
 import { createEncounterCombatPage } from "./nodeDialog.js";
 import { createNodeTacticalMap } from "./nodeTacticalMap.js";
 import { createRng, randomInt } from "./random.js";
@@ -296,10 +297,10 @@ export function createArchipelagoRenderer({
     button.setAttribute("aria-disabled", String(!revealed && !island.available));
     button.classList.add("has-island-art");
     button.innerHTML = `
-      <span class="archipelago-island-floor">${island.floor}</span>
-      <img class="archipelago-island-icon" src="${assetUrl(revealed && island.icon ? island.icon : UNEXPLORED_ISLAND_ICON)}" alt="" />
-      <strong>${getIslandDisplayName(island, unknownPaths)}</strong>
-      <span>${getIslandDisplayStatus(island, revealed)}</span>
+      <span class="archipelago-island-floor">${escapeHtml(island.floor)}</span>
+      <img class="archipelago-island-icon" src="${escapeHtml(assetUrl(revealed && island.icon ? island.icon : UNEXPLORED_ISLAND_ICON))}" alt="" />
+      <strong>${escapeHtml(getIslandDisplayName(island, unknownPaths))}</strong>
+      <span>${escapeHtml(getIslandDisplayStatus(island, revealed))}</span>
       ${hasMissions ? `<span class="mission-island-badge">Missão</span>` : ""}
     `;
     if (boatIcon) {
@@ -411,10 +412,10 @@ export function createArchipelagoRenderer({
 
       item.innerHTML = `
         <div>
-          <strong>${objective.title}</strong>
-          <span>${objective.type}${showChallenge ? ` | ND ${objective.challenge}` : ""}</span>
+          <strong>${escapeHtml(objective.title)}</strong>
+          <span>${escapeHtml(objective.type)}${showChallenge ? ` | ND ${escapeHtml(objective.challenge)}` : ""}</span>
         </div>
-        <p>${objective.description}</p>
+        <p>${escapeHtml(objective.description)}</p>
       `;
       if (canResolve && objective.scene) {
         if (objective.scene.resolvedEncounter) item.appendChild(createIslandMapButton(objective.scene));
@@ -689,12 +690,12 @@ export function createArchipelagoRenderer({
     const revealed = isIslandRevealed(island, unknownPaths);
     panel.innerHTML = `
       <header class="archipelago-detail-header">
-        ${revealed ? `<p>${getDifficultyLabel(island.difficulty)} | ND base ${island.baseChallenge}</p>` : ""}
-        <h2>${island.floor} - ${getIslandDisplayName(island, unknownPaths)}</h2>
-        <span>${getIslandDisplayStatus(island, revealed)}</span>
+        ${revealed ? `<p>${escapeHtml(getDifficultyLabel(island.difficulty))} | ND base ${escapeHtml(island.baseChallenge)}</p>` : ""}
+        <h2>${escapeHtml(island.floor)} - ${escapeHtml(getIslandDisplayName(island, unknownPaths))}</h2>
+        <span>${escapeHtml(getIslandDisplayStatus(island, revealed))}</span>
       </header>
       <div class="archipelago-island-body">
-        <p class="archipelago-detail-copy">${getIslandModalCopy(island, unknownPaths)}</p>
+        <p class="archipelago-detail-copy">${escapeHtml(getIslandModalCopy(island, unknownPaths))}</p>
       </div>
     `;
 
@@ -773,7 +774,7 @@ export function createArchipelagoRenderer({
       </div>
       <div class="archipelago-summary-log">
         <span>Registro</span>
-        <strong>${latestLog}</strong>
+        <strong>${escapeHtml(latestLog)}</strong>
       </div>
     `;
     return summary;
