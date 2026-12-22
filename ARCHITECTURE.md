@@ -9,11 +9,11 @@
 | Geração do mapa de nodos, rotas, tempo e descanso da Floresta | [Floresta](docs/arquitetura/floresta.md) e [requisitos 11–20](REQUISITOS_ANDARES_11_A_20.md) | `src/generator.js`, `src/appState.js`, `src/floorProfiles/forest11to20.js` |
 | Ações, eventos d100 e encontros finais dos andares 1–10 | [Masmorra](docs/arquitetura/masmorra.md) | `src/floorProfiles/dungeon1to10.js`, `src/floorProfiles/dungeon1to10FinalEncounters.js`, `src/extendedExplorationState.js` |
 | Ilhas, setores, guardiões e fragmentos | [Arquipélago](docs/arquitetura/arquipelago.md) | `src/archipelagoPilot.js`, `src/archipelagoCreatureRules.js` e o arquivo da ilha |
-| Emboscada na liburna (chance, ND, composição, mapa) | [Arquipélago](docs/arquitetura/arquipelago.md) | `src/archipelagoBoatAmbush.js`; teste em `scripts/archipelagoState.test.mjs` |
+| Emboscada na liburna (chance, ND, composição, mapa) | [Arquipélago](docs/arquitetura/arquipelago.md) | `src/archipelagoBoatAmbush.js`; teste em `scripts/archipelagoState.test.mjs`; valores também nos [requisitos 21–30](REQUISITOS_ANDARES_21_A_30.md) (busque "emboscada noturna") |
 | Fenômenos, desafios, elenco ou chefe de um plano (31–50) | [Planos](docs/arquitetura/planos.md) | `src/planes/firePlane.js`, `src/planes/waterPlane.js` ou `src/planes/earthPlane.js` |
-| Poder do chefe do andar 50 por pressão | [Planos](docs/arquitetura/planos.md) | `src/planes/fireBoss.js`, `src/planes/waterBoss.js` ou `src/planes/earthBoss.js`; comum em `src/planes/planeBoss.js` |
+| Poder do chefe do andar 50 por pressão | [Planos](docs/arquitetura/planos.md) | `src/planes/fireBoss.js`, `src/planes/waterBoss.js` ou `src/planes/earthBoss.js`; comum em `src/planes/planeBoss.js`; testes em `scripts/planesState.test.mjs`, `scripts/planesGolden.test.mjs` e `scripts/qaPlanes.mjs` |
 | Abrir um plano novo | [Planos](docs/arquitetura/planos.md), "Contrato de um plano" | `src/planes/planesContent.js`, `src/planes/planesRegistry.js` e um arquivo de dados, chefe, mapas e fichas do plano |
-| Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | `src/sessionSnapshot.js`, o estado do modo e `src/sessionValidation.js` |
+| Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | `src/sessionSnapshot.js`, o estado do modo e `src/sessionValidation.js`; testes em `npm run test:session` |
 | Ficha de criatura, etiqueta de ecologia ou livro | [Criaturas](docs/arquitetura/criaturas.md) | `src/creatureCatalog/` |
 | Armadilha | [Criaturas](docs/arquitetura/criaturas.md) | `src/traps.js` e `trapRules` no perfil |
 | ND, clima ou terreno | [ND e ambiente](docs/arquitetura/nd-e-ambiente.md) | `src/challenge.js`, `src/environment.js` e os pesos no perfil |
