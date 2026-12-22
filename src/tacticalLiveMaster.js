@@ -1,5 +1,5 @@
 import { createLiveClient, createRoom } from "./tacticalLiveClient.js";
-import { createPublicIds, getLivePieces, toLiveScene } from "./tacticalLiveScene.js";
+import { createPublicIds, getLivePieces, isValidPlayerArea, MAX_AREAS, toLiveScene } from "./tacticalLiveScene.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getPlayerSight } from "./tacticalSight.js";
 
@@ -83,15 +83,34 @@ function createLiveMaster() {
     publishTimer ||= setTimeout(publish, Math.max(0, lastPublish + PUBLISH_EVERY - Date.now()));
   }
 
-  function applyMove({ pieceId, x, y, requestId }) {
-    done.push(requestId);
-    if (shown) {
-      const { state, signature } = shown;
-      const id = publicIdsByState.get(state).findPieceId(pieceId);
-      const piece = state.pieces.find((item) => item.id === id);
-      if (piece?.kind === "party" && signatureOf(state.scene) === signature) state.movePiece(id, x, y);
+  function applyMove(state, publicIds, { pieceId, x, y }) {
+    const id = publicIds.findPieceId(pieceId);
+    if (state.pieces.find((piece) => piece.id === id)?.side === "ally") state.movePiece(id, x, y);
+  }
+
+  /** Os jogadores só mexem nas áreas deles. */
+  function applyArea(state, publicIds, { areaId, area }) {
+    const current = state.areas.find(({ id }) => id === areaId);
+    if (current && !current.fromPlayers) return;
+    if (!area) {
+      state.removeArea(areaId);
+      return;
     }
-    // Também quando nada mudou: a resposta devolve a peça ao lugar certo na tela do jogador.
+    if (!isValidPlayerArea(area, state.scene)) return;
+    if (!current && state.areas.filter(({ fromPlayers }) => fromPlayers).length >= MAX_AREAS) return;
+    const ownerId = publicIds.findPieceId(area.ownerId);
+    if (area.shape === "emanation" && !state.pieces.some(({ id }) => id === ownerId)) return;
+    // O nome que o mestre pôs por cima fica, até o jogador trocar o dele.
+    const name = current && current.playerName === area.name ? current.name : area.name;
+    state.putArea({ ...area, ownerId, name, playerName: area.name, fromPlayers: true });
+  }
+
+  function applyRequest(message, apply) {
+    done.push(message.requestId);
+    if (shown && signatureOf(shown.state.scene) === shown.signature) {
+      apply(shown.state, publicIdsByState.get(shown.state), message);
+    }
+    // Também quando nada mudou: a resposta desfaz o pedido na tela do jogador.
     publish();
   }
 
@@ -102,7 +121,8 @@ function createLiveMaster() {
     } else if (message.type === "presence") {
       players = message.players;
       notify();
-    } else if (message.type === "move") applyMove(message);
+    } else if (message.type === "move") applyRequest(message, applyMove);
+    else if (message.type === "area") applyRequest(message, applyArea);
   }
 
   function detach() {

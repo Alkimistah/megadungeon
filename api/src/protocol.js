@@ -59,6 +59,26 @@ function area({ label, color, indices: covered }, count) {
   return { label, color, indices: indices(covered, count) };
 }
 
+/** Área fixada por um jogador: vai com a forma, para o mestre e os outros jogadores poderem mexer nela. */
+function playerArea(entry, boardWidth, boardHeight) {
+  const { id, shape, size, color, name, ownerId, anchor, offset, vector, pinned, x, y } = entry;
+  const isPair = (value, valid) => Array.isArray(value) && value.length === 2 && value.every(valid);
+  check(isId(id) && isSlug(shape) && Number.isFinite(size) && size > 0 && size <= 100);
+  check(isIntegerIn(color, 0, MAX_COLORS - 1) && isText(name, 40) && (ownerId === null || isId(ownerId)));
+  check(isPair(offset, (value) => isIntegerIn(value, -1, 12)) && typeof pinned === "boolean");
+  check(isPair(vector, (value) => Number.isFinite(value) && Math.abs(value) <= 1));
+  check(isIntegerIn(x, 0, boardWidth) && isIntegerIn(y, 0, boardHeight));
+  check(anchor === null || (isObject(anchor)
+    && isIntegerIn(anchor.width, 1, 12) && isIntegerIn(anchor.height, 1, 12)
+    && isIntegerIn(anchor.x, 0, boardWidth - anchor.width) && isIntegerIn(anchor.y, 0, boardHeight - anchor.height)));
+  return {
+    id, shape, size, color, name, ownerId, pinned, x, y,
+    anchor: anchor && { x: anchor.x, y: anchor.y, width: anchor.width, height: anchor.height },
+    offset: [...offset],
+    vector: [...vector]
+  };
+}
+
 function piece(entry, boardWidth, boardHeight) {
   const { id, name, glyph, side, kind, x, y, width, height, character, art } = entry;
   check(isId(id) && isText(name, 80) && isText(glyph, 8) && (side === "ally" || side === "enemy") && KINDS.has(kind));
@@ -100,6 +120,9 @@ export function sanitizeScene(scene) {
       }),
       markers: list(scene.markers, (entry) => marker(entry, count)),
       ...(scene.areas === undefined ? {} : { areas: list(scene.areas, (entry) => area(entry, count), MAX_AREAS) }),
+      ...(scene.playerAreas === undefined ? {} : {
+        playerAreas: list(scene.playerAreas, (entry) => playerArea(entry, width, height), MAX_AREAS)
+      }),
       climate: list(scene.climate, namedEffect),
       info: info === null ? null : {
         ...namedEffect(info),
@@ -113,13 +136,27 @@ export function sanitizeScene(scene) {
   }
 }
 
-/** Pedido de movimento de um jogador: só peça do grupo, dentro do mapa. */
+/** Pedido de movimento de um jogador: só peça do grupo ou aliada, dentro do mapa. */
 export function sanitizeMove(message, scene) {
   const target = scene?.pieces.find(({ id }) => id === message.pieceId);
-  if (!target || target.kind !== "party" || !isId(message.requestId)) return null;
+  if (!target || target.side !== "ally" || !isId(message.requestId)) return null;
   if (!isIntegerIn(message.x, 0, scene.width - target.width)) return null;
   if (!isIntegerIn(message.y, 0, scene.height - target.height)) return null;
   return { pieceId: target.id, x: message.x, y: message.y, requestId: message.requestId };
+}
+
+/** Pedido de um jogador para fixar ou mudar uma área dos jogadores; `area: null` remove. */
+export function sanitizeAreaRequest(message, scene) {
+  if (!scene || !isId(message.requestId) || !isId(message.areaId)) return null;
+  const base = { areaId: message.areaId, requestId: message.requestId };
+  if (message.area === null) return { ...base, area: null };
+  if (!isObject(message.area) || message.area.id !== message.areaId) return null;
+  try {
+    return { ...base, area: playerArea(message.area, scene.width, scene.height) };
+  } catch (error) {
+    if (error === INVALID) return null;
+    throw error;
+  }
 }
 
 export function sanitizeRequestIds(value) {

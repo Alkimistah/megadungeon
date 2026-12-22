@@ -1,7 +1,8 @@
 import { createActionButton, createElement } from "./dom.js";
+import { anchorArea } from "./tacticalAreas.js";
 import { createStandaloneTacticalState } from "./tacticalEncounterSession.js";
 import { createLiveClient } from "./tacticalLiveClient.js";
-import { readLiveScene } from "./tacticalLiveScene.js";
+import { readLiveScene, toPlayerArea } from "./tacticalLiveScene.js";
 import { openTacticalMapFullscreen } from "./tacticalMapRenderer.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 
@@ -9,22 +10,25 @@ const CONFIRM_LIMIT = 4000;
 const NOTE_TIME = 5000;
 
 /**
- * Estado do mapa na tela do jogador. O movimento aparece na hora e fica à espera do mestre: ele confirma com
- * uma cena nova, ou a peça volta ao lugar.
+ * Estado do mapa na tela do jogador. O movimento e a área fixada aparecem na hora e ficam à espera do mestre: ele
+ * confirma com uma cena nova, ou a tela volta ao que era.
  */
-export function createLivePlayerState({ scene, unseenCells, areas, mist }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
+export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, mist }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
   const board = {
     width: scene.width, height: scene.height, terrain: scene.terrain, terrainBase: scene.terrainBase,
     features: scene.features, markers: scene.markers, pieces: scene.pieces, climate: scene.climate
   };
   const base = createStandaloneTacticalState(board);
   const pending = new Map();
+  const pendingAreas = new Map(); // por id da área; `area: null` é remoção
+  let confirmedAreas = playerAreas;
   let confirmed = scene.pieces;
   let hiddenCells = unseenCells;
   let sharedAreas = areas;
   let hasMist = mist;
   let terrainKey = "";
   let requestCount = 0;
+  const nextRequestId = () => `m-${Date.now().toString(36)}-${++requestCount}`;
 
   const terrainKeyOf = (next) => JSON.stringify([next.terrain, next.terrainBase, next.features, next.markers]);
 
@@ -48,13 +52,61 @@ export function createLivePlayerState({ scene, unseenCells, areas, mist }, { sen
     onReturn(reason);
   }
 
-  const canMove = (piece) => piece.kind === "party";
+  function settleArea(areaId) {
+    clearTimeout(pendingAreas.get(areaId)?.timer);
+    pendingAreas.delete(areaId);
+  }
+
+  function giveBackArea(areaId, reason) {
+    settleArea(areaId);
+    sync();
+    onReturn(reason);
+  }
+
+  function getAreas() {
+    const known = new Set(confirmedAreas.map(({ id }) => id));
+    const changed = confirmedAreas.map((area) => (pendingAreas.has(area.id) ? pendingAreas.get(area.id).area : area));
+    const added = [...pendingAreas].filter(([id]) => !known.has(id)).map(([, { area }]) => area);
+    return [...changed, ...added].filter(Boolean);
+  }
+
+  function requestArea(areaId, area) {
+    settleArea(areaId);
+    const requestId = nextRequestId();
+    if (!send({ type: "area", areaId, area, requestId })) {
+      giveBackArea(areaId, "Sem conexão: a área não mudou.");
+      return;
+    }
+    const timer = setTimeout(() => giveBackArea(areaId, "O mestre não respondeu: a área não mudou."), confirmLimit);
+    pendingAreas.set(areaId, { area, requestId, timer });
+    sync();
+  }
+
+  function changeArea(id, changes) {
+    const area = getAreas().find((item) => item.id === id);
+    if (area) requestArea(id, { ...area, ...changes });
+  }
+
+  // O grupo e os aliados que o mestre adiciona.
+  const canMove = (piece) => piece.side === "ally";
   const state = Object.create(base, {
     canMove: { value: canMove },
     fixedPieces: { value: true },
     unseenCells: { get: () => hiddenCells },
     mist: { get: () => hasMist },
-    /** Áreas fixadas pelo mestre. As do próprio jogador continuam em `areas`, só neste aparelho. */
+    /** As dos jogadores, em que qualquer um deles mexe. */
+    areas: { get: getAreas },
+    saveArea: {
+      value(area) {
+        const id = area.id || `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        const anchored = anchorArea({ ...area, id }, base.pieces);
+        requestArea(id, toPlayerArea(anchored, { name: (area.name ?? "").trim().slice(0, 40), ownerId: area.ownerId }));
+      }
+    },
+    renameArea: { value: (id, name) => changeArea(id, { name: (name ?? "").trim().slice(0, 40) }) },
+    recolorArea: { value: (id, color) => changeArea(id, { color }) },
+    removeArea: { value: (id) => requestArea(id, null) },
+    /** Áreas fixadas pelo mestre, só para ver. */
     sharedAreas: { get: () => sharedAreas },
     movePiece: {
       value(id, x, y) {
@@ -64,7 +116,7 @@ export function createLivePlayerState({ scene, unseenCells, areas, mist }, { sen
         const after = base.pieces.find((piece) => piece.id === id);
         if (after.x === before.x && after.y === before.y) return;
         settle(id);
-        const requestId = `m-${Date.now().toString(36)}-${++requestCount}`;
+        const requestId = nextRequestId();
         if (!send({ type: "move", pieceId: id, x: after.x, y: after.y, requestId })) {
           giveBack(id, "Sem conexão: a peça voltou.");
           return;
@@ -75,8 +127,10 @@ export function createLivePlayerState({ scene, unseenCells, areas, mist }, { sen
     },
     /** Cena nova do mesmo mapa. O tabuleiro é o mesmo objeto, então as ferramentas abertas continuam valendo. */
     receive: {
-      value({ scene: next, unseenCells: nextUnseen, areas: nextAreas, mist: nextMist }, done) {
+      value({ scene: next, unseenCells: nextUnseen, areas: nextAreas, playerAreas: nextPlayerAreas, mist: nextMist }, done) {
         for (const [pieceId, { requestId }] of pending) if (done.includes(requestId)) settle(pieceId);
+        for (const [areaId, { requestId }] of pendingAreas) if (done.includes(requestId)) settleArea(areaId);
+        confirmedAreas = nextPlayerAreas;
         const key = terrainKeyOf(next);
         if (key !== terrainKey) {
           terrainKey = key;
@@ -91,11 +145,17 @@ export function createLivePlayerState({ scene, unseenCells, areas, mist }, { sen
       }
     },
     reject: {
-      value(requestId, reason) {
+      value(requestId, reason, areaReason = reason) {
+        for (const [areaId, request] of pendingAreas) if (request.requestId === requestId) giveBackArea(areaId, areaReason);
         for (const [pieceId, move] of pending) if (move.requestId === requestId) giveBack(pieceId, reason);
       }
     },
-    dispose: { value: () => [...pending.keys()].forEach(settle) }
+    dispose: {
+      value() {
+        [...pending.keys()].forEach(settle);
+        [...pendingAreas.keys()].forEach(settleArea);
+      }
+    }
   });
   terrainKey = terrainKeyOf(scene);
   sync();
@@ -208,9 +268,10 @@ export function openLivePlayer(code) {
   function receive(message) {
     if (message.type === "scene") showScene(message.scene, message.done);
     else if (message.type === "rejected") {
-      current?.state.reject(message.requestId, message.reason === "no-gm"
-        ? "O mestre está sem conexão: a peça voltou."
-        : "Esse movimento não vale: a peça voltou.");
+      const [reason, areaReason] = message.reason === "no-gm"
+        ? ["O mestre está sem conexão: a peça voltou.", "O mestre está sem conexão: a área não mudou."]
+        : ["Esse movimento não vale: a peça voltou.", "Esta área não pôde ser fixada."];
+      current?.state.reject(message.requestId, reason, areaReason);
     } else if (message.type === "presence") {
       gmPresent = message.gm;
       updateStatus();

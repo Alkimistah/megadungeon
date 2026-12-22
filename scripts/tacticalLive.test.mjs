@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sanitizeScene } from "../api/src/protocol.js";
+import { sanitizeAreaRequest, sanitizeScene } from "../api/src/protocol.js";
 import { DARK_PLACE_NAMES, createDarkTacticalMap } from "../src/planes/darkMaps.js";
-import { createArea } from "../src/tacticalAreas.js";
+import { createArea, getAreaCells } from "../src/tacticalAreas.js";
 import { createStandaloneTacticalState } from "../src/tacticalEncounterSession.js";
 import { buildLiveLink, readLiveCode } from "../src/tacticalLiveClient.js";
 import { createLivePlayerState } from "../src/tacticalLivePlayer.js";
@@ -160,15 +160,44 @@ test("o jogador move a peça na hora, e a cena do mestre confirma", () => {
   assert.deepEqual([at("enemy-1"), sent.length], [[8, 1], 1], "inimigo não se move");
 });
 
-test("as áreas do mestre acompanham a cena, e as do jogador ficam no aparelho dele", () => {
-  const { state, sceneAt, sent } = createPlayer();
-  assert.deepEqual(state.sharedAreas, []);
-  state.saveArea(createArea("circle", { pieces: state.pieces }));
-  const shared = [{ label: "Cone de 9 m", color: 1, indices: [3, 4] }];
-  state.receive({ ...sceneAt(), areas: shared }, []);
-  assert.deepEqual([state.sharedAreas, state.areas.length, sent.length], [shared, 1, 0]);
+test("a área fixada por um jogador aparece na hora, vai ao mestre e volta para todos", async () => {
+  const { state, sceneAt, sent, returned } = createPlayer();
+  state.saveArea(createArea("cone", { pieces: state.pieces, selectedId: "ally-1", color: 4 }));
+  const [request] = sent;
+  assert.deepEqual([request.type, request.areaId, request.area.ownerId, request.area.anchor.x], ["area", state.areas[0].id, "ally-1", 1]);
+  assert.deepEqual(sanitizeAreaRequest(request, sceneAt().scene), { areaId: request.areaId, area: request.area, requestId: request.requestId });
   state.receive(sceneAt(), []);
-  assert.deepEqual([state.sharedAreas, state.areas.length], [[], 1]);
+  assert.equal(state.areas.length, 1, "outra cena não desfaz o que espera resposta");
+
+  const map = mapOf([]);
+  const mestre = createStandaloneTacticalState({ ...map.scene, pieces: [piece("azul", "ally", 1, 1, "extra")] }, []);
+  mestre.putArea({ ...request.area, ownerId: "azul", name: "Nome do mestre", playerName: "Leque", fromPlayers: true });
+  const shared = [{ label: "Cone de 9 m", color: 1, indices: [3, 4] }];
+  const next = travel(live(map, [piece("azul", "ally", 1, 1)], { sight: 2, areas: mestre.areas }));
+  state.receive({ ...next, areas: shared }, [request.requestId]);
+  assert.deepEqual([state.sharedAreas, state.areas], [shared, [{ ...request.area, name: "Leque" }]]);
+  assert.ok(getAreaCells(state.areas[0], state.pieces, map.scene).some((index) => next.unseenCells.has(index)), "inteira, mesmo no escuro");
+
+  state.recolorArea(request.areaId, 2);
+  assert.deepEqual([state.areas[0].color, sent[1].area.anchor], [2, request.area.anchor]);
+  state.removeArea(request.areaId);
+  assert.deepEqual([state.areas, sent[2].area], [[], null]);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.deepEqual([state.areas.length, returned.length], [1, 1], "sem resposta, volta ao que era");
+  state.dispose();
+});
+
+test("a área de jogador não mostra onde está um inimigo escondido", () => {
+  const map = mapOf([]);
+  const pieces = [piece("azul", "ally", 1, 1, "extra"), piece("orc", "enemy", 6, 1, "extra")];
+  const mestre = createStandaloneTacticalState({ ...map.scene, pieces }, []);
+  const made = (shape, ownerId) => ({ ...areaOf(shape, pieces, { ownerId }), fromPlayers: true, playerName: "" });
+  const published = (sight) => live(map, pieces, { sight, areas: mestre.areas });
+  mestre.putArea(made("emanation", "orc"));
+  assert.deepEqual([published(2).playerAreas.length, published(0).playerAreas.length], [0, 1]);
+  mestre.saveArea({ ...made("cone", "orc"), size: 4.5 });
+  assert.equal(mestre.areas[0].fromPlayers, false, "movida pelo mestre para sair do inimigo");
+  assert.deepEqual([published(2).playerAreas, published(2).areas], [[], []]);
 });
 
 test("em conflito, vale a posição do mestre", () => {
@@ -199,4 +228,13 @@ test("o link e o código digitado levam à mesma sala", () => {
   assert.equal(link, "https://x/megadungeon/#aovivo=ABCDEFGHJK");
   for (const text of [link, "#aovivo=ABCDEFGHJK", " abcdefghjk "]) assert.equal(readLiveCode(text), "ABCDEFGHJK");
   for (const text of ["", null, "ABC", "https://x/#mapa=ABCDEFGHJK", "ABCDEFGHJK0"]) assert.equal(readLiveCode(text), null);
+});
+
+test("o aliado que o mestre adiciona abre visão, e o inimigo avulso não", () => {
+  const map = mapOf([]);
+  const seen = (side) => {
+    const { terrain } = live(map, [piece("azul", "ally", 0, 0), piece("avulso", side, 8, 3, "extra")], { sight: 2 });
+    return terrain[38] !== null && terrain[18] !== null;
+  };
+  assert.deepEqual([seen("ally"), seen("enemy")], [true, false]);
 });

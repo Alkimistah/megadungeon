@@ -1,4 +1,4 @@
-import { getAreaCells, getAreaLabel } from "./tacticalAreas.js";
+import { AREA_SHAPES, getAreaCells, getAreaLabel } from "./tacticalAreas.js";
 import { getHiddenPieceIds, isValidPlayerScene, toPlayerScene } from "./tacticalShare.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getSeenCells, getVisiblePieces } from "./tacticalSight.js";
@@ -30,8 +30,8 @@ export function getLivePieces(scene, pieces, sight) {
   return sight ? getVisiblePieces(known, scene, sight, { hideExtras: true }) : known;
 }
 
-// A API recusa a cena que passa deste número.
-const MAX_AREAS = 40;
+// A API recusa a cena que passa deste número, em cada lista de áreas.
+export const MAX_AREAS = 40;
 
 /**
  * Áreas fixadas, já em quadrados e só onde os jogadores veem. O nome digitado pelo mestre não vai, e a
@@ -40,7 +40,7 @@ const MAX_AREAS = 40;
 function toLiveAreas(areas, pieces, scene, visible, seen) {
   const visibleIds = new Set(visible.map(({ id }) => id));
   return areas
-    .filter((area) => area.shape !== "emanation" || visibleIds.has(area.ownerId))
+    .filter((area) => !area.fromPlayers && (area.shape !== "emanation" || visibleIds.has(area.ownerId)))
     .map((area) => ({
       label: getAreaLabel({ ...area, name: "" }),
       color: area.color,
@@ -48,6 +48,32 @@ function toLiveAreas(areas, pieces, scene, visible, seen) {
     }))
     .filter(({ indices }) => indices.length)
     .slice(-MAX_AREAS);
+}
+
+/** Forma da área de um jogador, como trafega entre os aparelhos. */
+export function toPlayerArea(area, { name, ownerId }) {
+  const { id, shape, size, color, anchor, offset, pinned, x, y } = area;
+  // Só a direção importa, e o tamanho do vetor cresce a cada troca de origem.
+  const length = Math.max(...area.vector.map(Math.abs)) || 1;
+  return {
+    id, shape, size, color, name, pinned, x, y,
+    ownerId: AREA_SHAPES[shape].usesOwner ? ownerId : null,
+    anchor: anchor && { ...anchor },
+    offset: [...offset],
+    vector: area.vector.map((value) => value / length)
+  };
+}
+
+/**
+ * Áreas fixadas pelos jogadores, inteiras: foram eles que as criaram. A emanação presa a uma criatura que eles
+ * deixaram de ver não vai, porque andaria com ela.
+ */
+function toLivePlayerAreas(areas, visible, publicIds) {
+  return areas.filter((area) => area.fromPlayers).flatMap((area) => {
+    const owner = visible.find(({ id }) => id === area.ownerId);
+    if (area.shape === "emanation" && !owner) return [];
+    return [toPlayerArea(area, { name: area.playerName ?? "", ownerId: owner ? publicIds.of(owner).id : null })];
+  }).slice(-MAX_AREAS);
 }
 
 /**
@@ -71,22 +97,25 @@ export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [] 
     marker.pieceId ? { ...marker, pieceId: idByExport.get(marker.pieceId).id } : marker
   ));
   const seen = sight ? getSeenCells(pieces, scene, sight) : null;
-  const liveAreas = toLiveAreas(areas, pieces, scene, visible, seen);
-  if (!seen) return { ...playerScene, markers, areas: liveAreas, pieces: livePieces };
+  const liveAreas = {
+    areas: toLiveAreas(areas, pieces, scene, visible, seen),
+    playerAreas: toLivePlayerAreas(areas, visible, publicIds)
+  };
+  if (!seen) return { ...playerScene, markers, ...liveAreas, pieces: livePieces };
 
   const onlySeen = (cells) => cells.map((cell, index) => (seen.has(index) ? cell : null));
   const cutIndices = (entries) => entries
     .map((entry) => (entry.indices ? { ...entry, indices: entry.indices.filter((index) => seen.has(index)) } : entry))
     .filter((entry) => !entry.indices || entry.indices.length);
   // Na neblina, o terreno vai inteiro: os jogadores o veem esmaecido.
-  if (mist) return { ...playerScene, markers: cutIndices(markers), areas: liveAreas, pieces: livePieces };
+  if (mist) return { ...playerScene, markers: cutIndices(markers), ...liveAreas, pieces: livePieces };
   return {
     ...playerScene,
     terrain: onlySeen(playerScene.terrain),
     ...(playerScene.terrainBase ? { terrainBase: onlySeen(playerScene.terrainBase) } : {}),
     features: cutIndices(playerScene.features),
     markers: cutIndices(markers),
-    areas: liveAreas,
+    ...liveAreas,
     pieces: livePieces
   };
 }
@@ -95,6 +124,18 @@ function isValidArea(area, cellCount) {
   return typeof area?.label === "string" && Number.isInteger(area.color) && area.color >= 0
     && Array.isArray(area.indices)
     && area.indices.every((index) => Number.isInteger(index) && index >= 0 && index < cellCount);
+}
+
+/** Confere a área de um jogador, recebida pelo mestre ou por outro jogador. */
+export function isValidPlayerArea(area, { width, height }) {
+  const isPair = (value) => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+  return Object.hasOwn(AREA_SHAPES, area?.shape) && AREA_SHAPES[area.shape].sizes.includes(area.size)
+    && typeof area.id === "string" && typeof area.name === "string"
+    && Number.isInteger(area.color) && area.color >= 0
+    && isPair(area.offset) && isPair(area.vector)
+    && Number.isInteger(area.x) && area.x >= 0 && area.x <= width
+    && Number.isInteger(area.y) && area.y >= 0 && area.y <= height
+    && (area.anchor === null || ["x", "y", "width", "height"].every((key) => Number.isInteger(area.anchor?.[key])));
 }
 
 /**
@@ -109,10 +150,12 @@ export function readLiveScene(data) {
   const areas = data.areas ?? [];
   if (!isValidPlayerScene(scene) || !Array.isArray(areas)) return null;
   if (!areas.every((area) => isValidArea(area, scene.terrain.length))) return null;
+  const playerAreas = data.playerAreas ?? [];
+  if (!Array.isArray(playerAreas) || !playerAreas.every((area) => isValidPlayerArea(area, scene))) return null;
   const mist = Boolean(scene.sight) && !unseenCells.size;
   if (mist) {
     const seen = getSeenCells(scene.pieces, scene, scene.sight);
     scene.terrain.forEach((_, index) => { if (!seen.has(index)) unseenCells.add(index); });
   }
-  return { scene, unseenCells, areas, mist };
+  return { scene, unseenCells, areas, playerAreas, mist };
 }

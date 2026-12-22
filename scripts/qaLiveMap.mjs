@@ -132,14 +132,22 @@ try {
   await board(master).screenshot({ path: path.join(screenshotsDir, "mestre-area.png") });
   await board(player).getByRole("button", { name: "Área de efeito" }).click();
   await board(player).locator(".tactical-area-card").getByRole("button", { name: "Fixar" }).click();
-  await master.waitForTimeout(300);
-  assert.equal(await board(master).locator(".tactical-area-list button").count(), 1, "a área do jogador saiu do aparelho dele");
-  await board(master).locator(".tactical-area-list button").click();
+  const masterChips = board(master).locator(".tactical-area-list button");
+  const playerChips = board(player).locator(".tactical-area-list button");
+  await until(async () => await masterChips.count() === 2, "a área do jogador não chegou ao mestre");
+  // O jogador muda a cor da dele; o mestre a renomeia só para si e remove as duas.
+  await playerChips.first().click();
+  await board(player).locator(".tactical-area-card").getByRole("button", { name: "Verde" }).click();
+  await until(async () => await masterChips.nth(1).locator("i").evaluate((node) => node.style.background) === "rgb(126, 224, 122)", "a cor não chegou ao mestre");
+  await board(player).getByRole("button", { name: "Voltar" }).click();
+  await masterChips.nth(1).click();
+  await areaCard.getByRole("textbox").fill("Segredo do mestre");
+  await areaCard.getByRole("button", { name: "Remover área" }).click();
+  await until(async () => await playerChips.count() === 0, "o mestre não removeu a área do jogador");
+  await masterChips.click();
   await areaCard.getByRole("textbox").fill("Segredo do mestre");
   await areaCard.getByRole("button", { name: "Remover área" }).click();
   await until(async () => await board(player).locator(".tactical-area-shared").count() === 0, "a área removida ficou com o jogador");
-  await board(player).locator(".tactical-area-list button").click();
-  await board(player).getByRole("button", { name: "Remover área" }).click();
   assert.ok(!sent.join().includes("Segredo"), "o nome digitado da área saiu do aparelho");
 
   // 5. Conflito: os dois arrastam a mesma peça, e vale o mestre.
@@ -193,6 +201,41 @@ try {
   await until(async () => await playerAreas.count() > 0, "a área no escuro não chegou");
   assert.ok(await playerAreas.count() < await board(master).locator(".tactical-area-cell").count());
   await player.screenshot({ path: path.join(screenshotsDir, "jogador-area-trevas.png") });
+
+  // A do jogador chega inteira ao mestre e a outro jogador, mesmo no escuro.
+  const other = await openPage("outro jogador", { viewport: { width: 1180, height: 820 } });
+  await other.goto(link);
+  await board(other).waitFor();
+  await board(player).getByRole("button", { name: "Área de efeito" }).click();
+  await board(player).locator(".tactical-area-card").getByRole("button", { name: "Vermelho" }).click();
+  await board(player).locator(".tactical-area-card").getByRole("button", { name: "Fixar" }).click();
+  const redCells = (page) => board(page).locator(".tactical-area-cell").evaluateAll((nodes) =>
+    nodes.filter((node) => node.style.getPropertyValue("--area-color") === "#ff5a4f").length);
+  await until(async () => await redCells(master) > 0 && await redCells(other) > 0, "a área do jogador no escuro não chegou");
+  assert.deepEqual([await redCells(master), await redCells(other)], [await redCells(player), await redCells(player)]);
+  await other.screenshot({ path: path.join(screenshotsDir, "outro-jogador-area.png") });
+  await board(master).screenshot({ path: path.join(screenshotsDir, "mestre-area-do-jogador.png") });
+  await board(other).locator(".tactical-area-list button").click();
+  await board(other).getByRole("button", { name: "Remover área" }).click();
+  await until(async () => await redCells(master) === 0 && await redCells(player) === 0, "outro jogador não removeu a área");
+  await other.context().close();
+
+  // O mestre adiciona um aliado: ele abre visão, e o jogador o move, mas não o remove.
+  const fogCount = () => board(player).locator(".tactical-fog-cell:not([hidden])").count();
+  const covered = await fogCount();
+  const ally = await master.evaluate(() => {
+    const { state } = window.__qa;
+    const { id } = state.addPiece({ name: "Lobo aliado", size: "Médio", side: "ally" });
+    state.selectPiece(null);
+    state.movePiece(id, 7, 6);
+    return id;
+  });
+  await until(async () => await fogCount() < covered, "o aliado não abriu visão");
+  const allyId = await board(player).locator(".tactical-piece").evaluateAll((nodes) =>
+    nodes.find((node) => node.style.getPropertyValue("--piece-x") === "7" && node.style.getPropertyValue("--piece-y") === "6").dataset.pieceId);
+  await drag(player, allyId, 1, 0);
+  await until(async () => same(await masterPiece(master, ally), [8, 6]), "o jogador não moveu o aliado");
+  assert.equal(await board(player).getByRole("button", { name: "Remover peça" }).count(), 0);
 
   // 8. Queda de rede do jogador, recarga do mestre e volta à mesma sala.
   await player.context().setOffline(true);

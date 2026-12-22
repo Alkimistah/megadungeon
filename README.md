@@ -29,7 +29,7 @@ Gerador procedural de exploração e encontros para a megamasmorra de Práxis, e
 - Áreas de efeito na grade (cone, linha, círculo, quadrado e emanação), mostrando quem foi atingido.
 - Dano aplicado de uma vez em várias criaturas do encontro.
 - **Mapa para os jogadores:** o mestre exporta a cena por QR code, link ou código. O aparelho dos jogadores abre uma tela própria, sem armadilhas, criaturas escondidas nem nomes reais de inimigos.
-- **Mapa ao vivo:** com internet, o mestre abre uma sala, e os movimentos aparecem na hora nos dois lados, e as áreas fixadas pelo mestre, nas telas dos jogadores. No escuro e na neblina, os jogadores só recebem o que o grupo enxerga.
+- **Mapa ao vivo:** com internet, o mestre abre uma sala, e os movimentos aparecem na hora nos dois lados, assim como as áreas de efeito fixadas. No escuro e na neblina, os jogadores só recebem o que o grupo enxerga.
 
 **Tela inicial e ferramentas rápidas.**
 

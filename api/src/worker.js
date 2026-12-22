@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { MAX_MESSAGE_CHARS, sanitizeMove, sanitizeRequestIds, sanitizeScene } from "./protocol.js";
+import { MAX_MESSAGE_CHARS, sanitizeAreaRequest, sanitizeMove, sanitizeRequestIds, sanitizeScene } from "./protocol.js";
 
 // Sem 0/O, 1/I/L, para o código poder ser lido em voz alta.
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -89,7 +89,8 @@ export class Room extends DurableObject {
     const { role } = ws.deserializeAttachment();
     if (message?.type === "join" && !role) return this.join(ws, message);
     if (message?.type === "scene" && role === "gm") return this.publish(message);
-    if (message?.type === "move" && role === "player") return this.requestMove(ws, message);
+    if (message?.type === "move" && role === "player") return this.forward(ws, message, sanitizeMove);
+    if (message?.type === "area" && role === "player") return this.forward(ws, message, sanitizeAreaRequest);
     if (message?.type === "end" && role === "gm") return this.end();
   }
 
@@ -140,11 +141,12 @@ export class Room extends DurableObject {
     }
   }
 
-  async requestMove(ws, message) {
-    const move = sanitizeMove(message, await this.ctx.storage.get("scene"));
+  /** Leva ao mestre o pedido de um jogador. */
+  async forward(ws, message, sanitize) {
+    const request = sanitize(message, await this.ctx.storage.get("scene"));
     const [gm] = this.sockets("gm");
-    if (move && gm) this.send(gm, { type: "move", ...move });
-    else this.send(ws, { type: "rejected", requestId: String(message.requestId).slice(0, 40), reason: move ? "no-gm" : "invalid" });
+    if (request && gm) this.send(gm, { type: message.type, ...request });
+    else this.send(ws, { type: "rejected", requestId: String(message.requestId).slice(0, 40), reason: request ? "no-gm" : "invalid" });
   }
 
   async end() {

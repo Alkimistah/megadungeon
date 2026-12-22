@@ -174,6 +174,14 @@ export function changeOwner(area, piece) {
   };
 }
 
+/** Cone e linha fixados ficam onde estão, mesmo que a peça de origem ande. */
+export function anchorArea(area, pieces) {
+  if (area.shape !== "cone" && area.shape !== "line") return { ...area, anchor: null };
+  const owner = area.ownerId ? pieces.find((piece) => piece.id === area.ownerId) : null;
+  if (owner) return { ...area, anchor: { x: owner.x, y: owner.y, width: owner.width, height: owner.height } };
+  return { ...area, anchor: area.anchor ? { ...area.anchor } : null };
+}
+
 export function getAreaBase(area, pieces) {
   if (area.anchor) return area.anchor;
   if (!area.ownerId || !pieces) return null;

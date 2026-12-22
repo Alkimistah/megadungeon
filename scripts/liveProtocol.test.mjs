@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sanitizeMove, sanitizeRequestIds, sanitizeScene } from "../api/src/protocol.js";
+import { sanitizeAreaRequest, sanitizeMove, sanitizeRequestIds, sanitizeScene } from "../api/src/protocol.js";
 
 const piece = (id, kind, side, x, y) => ({ id, name: id, glyph: "1", side, kind, x, y, width: 1, height: 1 });
 const scene = (changes = {}) => ({
@@ -37,6 +37,23 @@ test("as áreas fixadas passam só com rótulo, cor e quadrados", () => {
   assert.equal(sanitizeScene(scene({ areas: Array(41).fill(area) })), null);
 });
 
+test("a área de um jogador passa inteira no pedido e na cena, sem campos a mais", () => {
+  const area = {
+    id: "p-1", shape: "cone", size: 9, color: 4, name: "Leque", ownerId: "ally-1", anchor: { x: 0, y: 0, width: 1, height: 1 },
+    offset: [1, 0], vector: [1, 0.5], pinned: false, x: 2, y: 1
+  };
+  const request = (changes, message) => sanitizeAreaRequest({ areaId: "p-1", requestId: "m-1", area: { ...area, ...changes }, ...message }, scene());
+  assert.deepEqual(request({ fromPlayers: false, segredo: "x" }), { areaId: "p-1", requestId: "m-1", area });
+  assert.deepEqual(request({}, { area: null }), { areaId: "p-1", requestId: "m-1", area: null });
+  assert.deepEqual(sanitizeScene(scene({ playerAreas: [area] })), scene({ playerAreas: [area] }));
+  for (const changes of [
+    { id: "p-2" }, { size: 1e9 }, { color: -1 }, { name: "x".repeat(41) }, { ownerId: 3 }, { offset: [99, 0] }, { vector: [9, 0] },
+    { vector: [1] }, { x: 9 }, { anchor: {} }, { anchor: { x: 4, y: 0, width: 1, height: 1 } }, { pinned: "x" }
+  ]) assert.equal(request(changes), null, JSON.stringify(changes));
+  assert.equal(request({}, { requestId: "" }), null);
+  assert.equal(request({}, { area: undefined }), null);
+});
+
 test("o jogador só move peça do grupo, dentro do mapa", () => {
   const move = (changes) => sanitizeMove({ pieceId: "ally-1", x: 2, y: 1, requestId: "m-1", ...changes }, scene());
   assert.deepEqual(move(), { pieceId: "ally-1", x: 2, y: 1, requestId: "m-1" });
@@ -45,4 +62,11 @@ test("o jogador só move peça do grupo, dentro do mapa", () => {
   }
   assert.equal(sanitizeMove({ pieceId: "ally-1", x: 0, y: 0, requestId: "m-1" }, undefined), null);
   assert.deepEqual(sanitizeRequestIds(["m-1", 3, "<b>"]), ["m-1"]);
+});
+
+test("o jogador move o aliado que o mestre adicionou, mas não o inimigo", () => {
+  const added = scene({ pieces: [piece("ally-2", "extra", "ally", 0, 0), piece("enemy-2", "extra", "enemy", 1, 1)] });
+  const move = (pieceId) => sanitizeMove({ pieceId, x: 2, y: 0, requestId: "m-1" }, added);
+  assert.equal(move("ally-2").pieceId, "ally-2");
+  assert.equal(move("enemy-2"), null);
 });

@@ -2,6 +2,7 @@ import { getCreatureById } from "./creatureCatalog/index.js";
 import { readParty } from "./party.js";
 import { MEEPLE_SPECS } from "./meeples.js";
 import { getEnemyArt } from "./tacticalEnemyArt.js";
+import { anchorArea, AREA_SHAPES } from "./tacticalAreas.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
 
@@ -307,16 +308,17 @@ function createState(initialScene, initialParty) {
     saveArea(area) {
       const id = area.id || `area:${++nextAreaId}`;
       const name = (area.name ?? "").trim().slice(0, 40);
-      const owner = area.ownerId ? pieces.find(piece => piece.id === area.ownerId) : null;
-      let anchor = null;
-      if (area.shape === "cone" || area.shape === "line") {
-        anchor = owner
-          ? { x: owner.x, y: owner.y, width: owner.width, height: owner.height }
-          : (area.anchor ? { ...area.anchor } : null);
-      }
-      const saved = { ...area, id, name, anchor };
-      areas = areas.some(item => item.id === id)
-        ? areas.map(item => item.id === id ? saved : item)
+      const saved = { ...anchorArea(area, pieces), id, name };
+      // Movida pelo mestre para sair de um inimigo, a área passa a ser dele: inteira, ela mostraria onde o inimigo está.
+      const owner = pieces.find(piece => piece.id === area.ownerId);
+      if (saved.fromPlayers && AREA_SHAPES[area.shape].usesOwner && owner?.side === "enemy") saved.fromPlayers = false;
+      return this.putArea(saved);
+    },
+
+    /** Guarda a área como veio, sem refazer a origem. */
+    putArea(saved) {
+      areas = areas.some(item => item.id === saved.id)
+        ? areas.map(item => item.id === saved.id ? saved : item)
         : [...areas, saved];
       notify();
       return saved;
