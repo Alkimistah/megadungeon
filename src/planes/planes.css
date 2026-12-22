@@ -423,6 +423,31 @@
   --sheet-btn: #2a3c57;
 }
 
+[data-plane="trevas"] {
+  --sel: #ffe08a;
+  --dnb: #4f8f63;
+  --dnbg: #17261f;
+  --dnt: #9be0b0;
+  --bg: #0f0d14;
+  --head: #1f152e;
+  --line: #8a62c4;
+  --soft: #594277;
+  --card: #17121f;
+  --hot: #c9a4fb;
+  --act: #6b3fa8;
+  --act-hover: #7d50bd;
+  --actb: #a07bd6;
+  --tx: #f5ebe4;
+  --tx2: #c6bcd4;
+  --btn: #2f2143;
+  --btn-hover: #3b2a54;
+  --off: #3f3153;
+  --selbg: #3d3426;
+  --note: #271b38;
+  --sheet: #130f1b;
+  --sheet-btn: #241932;
+}
+
 .planes-floor {
   --pc: color-mix(in srgb, var(--card) 84%, transparent);
 

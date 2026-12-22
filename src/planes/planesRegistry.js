@@ -2,13 +2,15 @@ import { firePlane } from "./firePlane.js";
 import { waterPlane } from "./waterPlane.js";
 import { earthPlane } from "./earthPlane.js";
 import { airPlane } from "./airPlane.js";
+import { darkPlane } from "./darkPlane.js";
 import { PLANE_DOORS } from "./planesContent.js";
 
 const PLANES_BY_ID = new Map([
   [firePlane.id, firePlane],
   [waterPlane.id, waterPlane],
   [earthPlane.id, earthPlane],
-  [airPlane.id, airPlane]
+  [airPlane.id, airPlane],
+  [darkPlane.id, darkPlane]
 ]);
 
 export function getPlane(planeId) {

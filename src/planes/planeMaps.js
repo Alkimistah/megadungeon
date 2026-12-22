@@ -2,10 +2,13 @@ import { getCreatureById } from "../creatureCatalog/index.js";
 import { createRng } from "../random.js";
 import { createTacticalScene } from "../tacticalScene.js";
 import { getTacticalEncounterUnits, getTacticalPartyPieces, placeTacticalEncounterUnits } from "../tacticalScenePieces.js";
+import { TACTICAL_FEATURE_LABELS } from "../tacticalTerrain.js";
 
 export function board(w, h, fill = "floor") {
   const t = Array(w * h).fill(fill);
   const smoke = [];
+  // Efeitos locais além da nuvem do plano: tipo → índices (luzes e teias das Trevas).
+  const marks = {};
   const inBounds = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
   const get = (x, y) => inBounds(x, y) ? t[y * w + x] : null;
   const set = (x, y, value) => {
@@ -17,7 +20,10 @@ export function board(w, h, fill = "floor") {
     }
   };
   return {
-    w, h, t, smoke, get, set, rect,
+    w, h, t, smoke, marks, get, set, rect,
+    mark(type, indices) {
+      marks[type] = [...new Set([...(marks[type] ?? []), ...indices])];
+    },
     many(value, rectangles) {
       rectangles.forEach(bounds => rect(value, ...bounds));
     },
@@ -143,6 +149,7 @@ export function createPlaneMaps({
       t: place.t.map((_, index) => place.t[mirror(index)]),
       smoke: place.smoke.map(mirror),
       shallow: place.shallow?.map(mirror),
+      marks: Object.fromEntries(Object.entries(place.marks).map(([type, indices]) => [type, indices.map(mirror)])),
       party: place.party.map(([x, y]) => at(x, y)),
       area: [flipH ? w - ax - aw : ax, flipV ? h - ay - ah : ay, aw, ah]
     };
@@ -156,13 +163,13 @@ export function createPlaneMaps({
     } else if (Object.hasOwn(places, key)) layout = getPlace(key, options);
     else return null;
 
-    const { w, h, t, shallow = [], smoke, party, area = null, boss = null, guards = [], ground, flow, name, effect, features } = layout;
+    const { w, h, t, shallow = [], smoke, marks, party, area = null, boss = null, guards = [], ground, flow, name, effect, features } = layout;
     const terrainBase = baseOf(layout);
     const terrain = [...t];
     for (const index of shallow) terrain[index] = shallowTile;
     return {
       width: w, height: h, terrain, terrainBase, smoke: [...new Set(smoke)].sort((a, b) => a - b),
-      party, area, boss, guards, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),
+      ...(Object.keys(marks).length ? { marks } : {}), party, area, boss, guards, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),
       name, effect, features: features.map(([name, effect, hidden]) => ({
         name, effect: typeof effect === "function" ? effect(flow) : effect, ...(hidden ? { hidden: true } : {})
       }))
@@ -314,7 +321,7 @@ export function createPlaneMaps({
     }
     if (!layout) return null;
 
-    const { width, height, terrain, terrainBase, party, boss, smoke, ground, flow, name, effect, features } = layout;
+    const { width, height, terrain, terrainBase, party, boss, smoke, marks = {}, ground, flow, name, effect, features } = layout;
     const allies = getTacticalPartyPieces(party);
     const bossCreatureId = isBoss ? encounter.items.find(item => item.kind === "creature")?.creatureId : undefined;
     const units = getTacticalEncounterUnits(encounter.items, { isBoss, bossCreatureId });
@@ -323,7 +330,10 @@ export function createPlaneMaps({
       : placeEnemies(layout, units, createRng(`${seed}:${event.id}:inimigos`), allies);
     const scene = createTacticalScene({
       width, height, terrain, terrainBase, pieces: [...allies, ...enemies],
-      features: smoke.length ? [{ type: cloud.type, label: cloud.label, indices: smoke }] : []
+      features: [
+        ...(smoke.length ? [{ type: cloud.type, label: cloud.label, indices: smoke }] : []),
+        ...Object.entries(marks).map(([type, indices]) => ({ type, label: TACTICAL_FEATURE_LABELS[type], indices }))
+      ]
     });
     return {
       theme, ...(ground ? { ground } : {}), ...(flow ? { flow } : {}),

@@ -19,7 +19,7 @@ Gerador procedural de exploração e encontros para a megamasmorra de Práxis, e
 
 **Andares 21 a 30.** Distribui nove ilhas em três fileiras (quatro iniciais, três intermediárias e duas avançadas) e a ilha final do Rei Tirano. As ilhas têm quatro, seis ou oito setores, mapas táticos, um guardião exclusivo no Centro e missões ligadas ao tema. No descanso na liburna, a chance e o ND da emboscada dependem dos fragmentos.
 
-**Andares 31 a 50.** O grupo parte do salão das seis portas, escolhe um plano e desce cinco andares até o chefe (35, 40, 45 e 50). Há envio de personagens para os eventos, exaustão, pressão crescente, fenômenos diários, cenas suspeitas e tesouros guardados. Cada plano só pode ser atravessado uma vez por expedição. **Fogo, Água, Terra e Ar** estão prontos; faltam Trevas e Luz. A faixa ainda está oculta: só aparece com `?planos=1` no endereço, que usa um salvamento separado e não mexe na expedição real.
+**Andares 31 a 50.** O grupo parte do salão das seis portas, escolhe um plano e desce cinco andares até o chefe (35, 40, 45 e 50). Há envio de personagens para os eventos, exaustão, pressão crescente, fenômenos diários, cenas suspeitas e tesouros guardados. Cada plano só pode ser atravessado uma vez por expedição. **Fogo, Água, Terra, Ar e Trevas** estão prontos; falta a Luz. A faixa ainda está oculta: só aparece com `?planos=1` no endereço, que usa um salvamento separado e não mexe na expedição real.
 
 **Mapas táticos (todas as faixas).**
 
@@ -120,7 +120,7 @@ Os demais `test:*` e os roteiros `qa:*` estão em [`package.json`](package.json)
 
 ## Próximos passos
 
-- Planos Elementais: abrir Trevas e Luz, um por vez. Depois, missões, entradas em 31/36/41/46 e liberação da faixa ao grupo (remover `preview: true`).
+- Planos Elementais: abrir a Luz. Depois, missões, entradas em 31/36/41/46 e liberação da faixa ao grupo (remover `preview: true`).
 - Validar a campanha completa em mesa.
 
 ### Desempenho do bundle

@@ -1,0 +1,127 @@
+/* Plano das Trevas (andares 31–50): cores e desenhos do mapa tático. */
+
+/* Pedra arroxeada e escura, com contraste bastante para o tablet. */
+[data-map-theme="trevas"] {
+  --page: #0f0d14; --header: #1f152e; --header-border: #8a62c4; --surface: #17121f; --surface-alt: #271b38; --panel: #0f0d14;
+  --border: #8a62c4; --border-soft: #594277; --action: #6b3fa8; --action-hover: #7d50bd;
+  --g: #57506a; --g1: #655d7a; --g2: #4a4459; --o: #9489ab; --o1: #b7acd0; --oe: #14101c;
+  --d: #2d2738; --d2: #887d9f; --k: #1c1726; --k1: #342b45; --up: #7a6d94; --up1: #a99cc6; --up2: #40364f;
+  --light: #ffd27a;
+}
+[data-map-theme="trevas"][data-map-ground="velas"] { --g: #5a4c5c; --g1: #6a5a6b; --g2: #4c404e; }
+[data-map-theme="trevas"][data-map-ground="teatro"] { --g: #573e4a; --g1: #644856; --g2: #4a343f; --up: #80644a; --up1: #b08d68; --up2: #453324; }
+[data-map-theme="trevas"][data-map-ground="bosque"] { --g: #474f4e; --g1: #55605d; --g2: #3b4241; }
+[data-map-theme="trevas"][data-map-ground="rua"] { --g: #505365; --g1: #5f6377; --g2: #434555; }
+[data-map-theme="trevas"][data-map-ground="covil"] { --g: #544d58; --g1: #625a66; --g2: #46404a; }
+[data-map-theme="trevas"][data-map-ground="lua"] { --g: #4a5470; --g1: #586485; --g2: #3e475f; --up: #7f8cb0; --up1: #b9c5e4; --up2: #3d4763; }
+[data-map-theme="trevas"][data-map-ground="contrato"] { --g: #5a4150; --g1: #694c5e; --g2: #4c3643; }
+
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-floor,
+[data-map-theme="trevas"] .tactical-swatch.is-floor {
+  background: radial-gradient(circle at 28% 34%,var(--g1) 0 7%,transparent 8%),radial-gradient(circle at 70% 68%,var(--g2) 0 8%,transparent 9%),var(--g);
+}
+/* lajes: cripta, salão do olho e salão do contrato */
+[data-map-theme="trevas"]:is([data-map-ground="cripta"],[data-map-ground="olho"],[data-map-ground="contrato"]) :is(.tactical-cell.tactical-sprite.is-floor,.tactical-swatch.is-floor) {
+  background: linear-gradient(135deg,var(--g1) 0 50%,var(--g) 50%);
+}
+
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-difficult,
+[data-map-theme="trevas"] .tactical-swatch.is-difficult {
+  background: radial-gradient(circle at 25% 30%,var(--d) 0 13%,transparent 14%),radial-gradient(circle at 68% 26%,var(--d2) 0 12%,transparent 13%),radial-gradient(circle at 45% 70%,var(--d) 0 15%,transparent 16%),radial-gradient(circle at 80% 72%,var(--d2) 0 10%,transparent 11%),var(--g);
+}
+/* poltronas do teatro */
+[data-map-theme="trevas"][data-map-ground="teatro"] :is(.tactical-cell.tactical-sprite.is-difficult,.tactical-swatch.is-difficult) {
+  background: linear-gradient(#c05a6e,#c05a6e) 50% 30%/62% 40% no-repeat,linear-gradient(#7c2f40,#7c2f40) 50% 82%/72% 26% no-repeat,var(--g);
+}
+
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-obstacle,
+[data-map-theme="trevas"] .tactical-swatch.is-obstacle,
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.has-item.item-obstacle::before {
+  background: linear-gradient(135deg,var(--o1) 0 46%,var(--o) 47%);
+  box-shadow: inset 0 0 0 2px var(--oe);
+}
+/* mesa e cadeiras de madeira */
+[data-map-theme="trevas"][data-map-ground="contrato"] :is(.tactical-cell.tactical-sprite.is-obstacle,.tactical-swatch.is-obstacle) {
+  background: linear-gradient(#5f3b22,#5f3b22) 0 50%/100% 6% no-repeat,#a87345;
+  box-shadow: none;
+}
+
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-wall,
+[data-map-theme="trevas"] .tactical-swatch.is-wall {
+  background: linear-gradient(var(--k1),var(--k1)) 0 50%/100% 2px no-repeat,linear-gradient(var(--k1),var(--k1)) 50% 0/2px 50% no-repeat,linear-gradient(var(--k1),var(--k1)) 0 100%/2px 50% no-repeat,var(--k);
+}
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-door.is-auto { background: var(--g); }
+
+/* troncos mortos */
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-tree,
+[data-map-theme="trevas"] .tactical-swatch.is-tree {
+  background: linear-gradient(35deg,transparent 46%,#b3a79a 46% 54%,transparent 54%),linear-gradient(-35deg,transparent 46%,#b3a79a 46% 54%,transparent 54%),linear-gradient(90deg,transparent 46%,#b3a79a 46% 54%,transparent 54%),radial-gradient(circle,#c9bdaf 0 20%,#6f665d 21% 32%,transparent 33%),var(--g);
+}
+
+/* fosso */
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-pit,
+[data-map-theme="trevas"] .tactical-swatch.is-pit { background: #08060c; }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-pit.edge-top { --e-top: linear-gradient(to bottom,var(--o) 0 10%,#322a40 10% 38%,transparent 38%); background-image: var(--e-top); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-pit.edge-bottom { --e-bottom: linear-gradient(to top,var(--o) 0 10%,transparent 10%); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-pit.edge-left { --e-left: linear-gradient(to right,var(--o) 0 8%,transparent 8%); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-pit.edge-right { --e-right: linear-gradient(to left,var(--o) 0 8%,transparent 8%); }
+
+/* passarela de tábuas */
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-bridge,
+[data-map-theme="trevas"] .tactical-swatch.is-bridge {
+  background: repeating-linear-gradient(to right,transparent 0 28%,#33281f 28% 33.3%),#94795c;
+}
+
+/* palco, pedra do meio e degraus */
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-advantage,
+[data-map-theme="trevas"] .tactical-swatch.is-advantage { background: linear-gradient(135deg,#ffffff24 0 30%,transparent 31%),var(--up); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-bottom { --e-bottom: linear-gradient(to top,var(--oe) 0 8%,var(--up2) 8% 26%,transparent 26%); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-top { --e-top: linear-gradient(to bottom,var(--up1) 0 10%,transparent 10%); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-left { --e-left: linear-gradient(to right,var(--up1) 0 9%,transparent 9%); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-advantage.edge-right { --e-right: linear-gradient(to left,var(--up2) 0 10%,transparent 10%); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-slope,
+[data-map-theme="trevas"] .tactical-swatch.is-slope { background: repeating-linear-gradient(to right,transparent 0 25%,var(--up2) 25% 33.3%),var(--up1); }
+[data-map-theme="trevas"] .tactical-cell.tactical-sprite.is-auto.is-slope { --e-top: none; --e-bottom: none; --e-left: none; --e-right: none; }
+
+/* luz de vela, lampião ou candelabro */
+[data-map-theme="trevas"] .tactical-feature-sprite.is-dim-light,
+[data-map-theme="trevas"] .tactical-swatch.is-dim-light {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  background: color-mix(in srgb,var(--light) 42%,transparent);
+}
+[data-map-theme="trevas"] .tactical-cell.is-obstacle .tactical-feature-sprite.is-dim-light {
+  background: radial-gradient(circle,#fff6da 0 16%,var(--light) 17% 34%,#7c4a1c 35% 44%,#ffd27a90 45%);
+}
+
+/* cortina preta */
+[data-map-theme="trevas"] .tactical-feature-sprite.is-concealment,
+[data-map-theme="trevas"] .tactical-swatch.is-concealment {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  background: repeating-linear-gradient(to right,#0b0810 0 16%,#392d4b 16% 25%);
+}
+
+/* teia de trevas escondida: só o mestre vê */
+[data-map-theme="trevas"] .tactical-feature-sprite.is-shadow-web,
+[data-map-theme="trevas"] .tactical-swatch.is-shadow-web {
+  inset: 0; width: auto; height: auto; opacity: 1;
+  background: linear-gradient(45deg,transparent 47%,#d9b8ff 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,#d9b8ff 47% 53%,transparent 53%),#b06bff40;
+  outline: 2px dashed #c9a4fb; outline-offset: -3px;
+}
+
+/* o que o grupo não enxerga, na tela dos jogadores */
+.tactical-fog-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--tactical-width), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--tactical-height), minmax(0, 1fr));
+}
+.tactical-fog-cell { background: #050308; }
+.tactical-fog-cell[hidden] { display: block; visibility: hidden; }
+
+[data-map-theme="trevas"] .tactical-piece.is-enemy,
+[data-map-theme="trevas"] .tactical-piece.is-enemy .tactical-piece-disc,
+[data-map-theme="trevas"] .tactical-piece .tactical-piece-disc.is-enemy,
+[data-map-theme="trevas"] .tactical-piece-disc.is-enemy:not(.tactical-swatch) {
+  font-size: min(30px,calc(46cqw/var(--tactical-width)*var(--piece-width,1)));
+}

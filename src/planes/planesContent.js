@@ -51,9 +51,9 @@ export const PLANE_DOORS = [
     sensation: "A luz das tochas se inclina para a porta e encolhe. Vozes baixas pedem para o grupo se aproximar.",
     rule: {
       title: "Ninguém vê longe",
-      text: "A visão de todos vai só até 3m. Quem ataca fica visível até o próximo turno."
+      text: "A visão de todos vai só até 3m. Quem ataca fica visível até o próximo turno. Petrificação e licantropia acabam no fim do dia."
     },
-    playable: false,
+    playable: true,
     region: [1018, 1272]
   },
   {

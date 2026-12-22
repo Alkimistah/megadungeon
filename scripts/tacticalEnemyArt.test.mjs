@@ -7,6 +7,7 @@ import { packPlayerScene, toPlayerScene, unpackPlayerScene } from "../src/tactic
 import { firePlane } from "../src/planes/firePlane.js";
 import { waterPlane } from "../src/planes/waterPlane.js";
 import { airPlane } from "../src/planes/airPlane.js";
+import { darkPlane } from "../src/planes/darkPlane.js";
 import { earthPlane } from "../src/planes/earthPlane.js";
 
 const enemy = (creatureId, kind = "enemy", x = 0) => ({
@@ -24,10 +25,10 @@ test("inimigos: toda criatura dos seis tipos tem boneco", () => {
   assert.deepEqual([...new Set(without)].sort(), ["???", "event"]);
 });
 
-test("chefes: os dezessete têm emblema próprio, só quando são o chefe", () => {
-  const ids = ["quimera", ...[firePlane, waterPlane, earthPlane, airPlane].flatMap(({ bosses }) => Object.values(bosses).map(({ creatureId }) => creatureId))];
+test("chefes: os vinte e um têm emblema próprio, só quando são o chefe", () => {
+  const ids = ["quimera", ...[firePlane, waterPlane, earthPlane, airPlane, darkPlane].flatMap(({ bosses }) => Object.values(bosses).map(({ creatureId }) => creatureId))];
   const emblems = ids.map((id) => artOf(id, "boss"));
-  assert.equal(new Set(emblems).size, 17);
+  assert.equal(new Set(emblems).size, 21);
   assert.deepEqual([...emblems].sort(), Object.keys(EMBLEM_PATHS).sort());
   for (const id of ids) assert.equal(artOf(id, "enemy"), getCreatureById(id).type, id);
   assert.equal(artOf("lobo", "boss"), "animal", "chefe sem emblema usa o boneco do tipo");

@@ -5,6 +5,7 @@
 @import "./tacticalWaterTheme.css";
 @import "./tacticalEarthTheme.css";
 @import "./tacticalAirTheme.css";
+@import "./tacticalDarkTheme.css";
 
 :root {
   --page: #111a13;

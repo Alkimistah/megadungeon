@@ -4,6 +4,7 @@ import { createTacticalMoveTool } from "./tacticalMoveTool.js";
 import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
+import { getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "./tacticalSight.js";
 import { cellName, columnName } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 import {
@@ -27,7 +28,7 @@ let environmentPanelId = 0;
 export const TACTICAL_LEGEND_ORDER = [
   "wall", "party", "boss", "enemy", "hidden", "trap", "pit", "web",
   "water", "current", "lava", "shallow-lava", "deck", "bridge", "canopy", "tree", "foliage", "swamp", "loose-earth", "rubble", "wet", "clearing",
-  "slope", "trench", "wind", "air-bubble", "quicksand", "concealment", "difficult", "polished-crystal", "crystal-shards", "mechanism",
+  "slope", "trench", "wind", "air-bubble", "quicksand", "dim-light", "shadow-web", "concealment", "difficult", "polished-crystal", "crystal-shards", "mechanism",
   "objective", "door", "advantage", "obstacle", "reinforcement"
 ];
 
@@ -155,7 +156,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false } = {}) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0 } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -227,19 +228,35 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     attachedMarkers.get(entry.pieceId).push(entry);
   });
 
+  // Escuridão na tela dos jogadores: cobre o que o grupo não enxerga.
+  const fog = sight ? tiles.map((_, index) => {
+    const cell = createElement("span", "tactical-fog-cell");
+    cell.style.gridColumn = String(index % scene.width + 1);
+    cell.style.gridRow = String(Math.floor(index / scene.width) + 1);
+    return cell;
+  }) : [];
+  if (sight) {
+    const fogLayer = createElement("div", "tactical-fog-layer");
+    fogLayer.append(...fog);
+    grid.appendChild(fogLayer);
+  }
+  const visiblePieces = (pieces) => sight ? getVisiblePieces(pieces, scene, sight) : pieces;
+  // As ferramentas de área e de movimento também só listam o que está à vista.
+  const toolState = sight && state ? Object.create(state, { pieces: { get: () => visiblePieces(state.pieces) } }) : state;
+
   const layer = createElement("div", "tactical-piece-layer");
   const tokens = new Map();
   let previousTap = null;
   grid.appendChild(layer);
   const areaTool = state ? createTacticalAreaTool({
-    grid, pieceLayer: layer, scene, state, interactive: areaInteractive,
+    grid, pieceLayer: layer, scene, state: toolState, interactive: areaInteractive,
     onOpen: () => {
       previousTap = null;
       moveTool?.close();
     }
   }) : null;
   const moveTool = state ? createTacticalMoveTool({
-    grid, pieceLayer: layer, scene, state, interactive: areaInteractive,
+    grid, pieceLayer: layer, scene, state: toolState, interactive: areaInteractive,
     onOpen: () => {
       previousTap = null;
       areaTool?.close();
@@ -271,7 +288,12 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
   }
 
   function update() {
-    const pieces = state?.pieces ?? scene.pieces;
+    const allPieces = state?.pieces ?? scene.pieces;
+    const pieces = visiblePieces(allPieces);
+    if (sight) {
+      const seen = getSeenCells(allPieces, scene, sight);
+      fog.forEach((cell, index) => { cell.hidden = seen.has(index); });
+    }
     const ids = new Set(pieces.map((piece) => piece.id));
     for (const [id, token] of tokens) {
       if (!ids.has(id)) {
@@ -580,6 +602,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master" 
   }
   const board = createBoardContents(tacticalMap, state, {
     areaInteractive: true,
+    sight: isPlayers ? PLAYER_SIGHT[theme] ?? 0 : 0,
     onSelectionChange(label) {
       selectionLabel = label;
       updateTitle();
