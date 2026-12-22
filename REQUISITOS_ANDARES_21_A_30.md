@@ -837,7 +837,7 @@ O ND abaixo é o do encontro inteiro. Setores e guardiões seguem os valores atu
 
 #### Por onde retomar
 
-A grade em camadas já cobre setores, arenas, convés da liburna e mapas de missão. Os mapas-base reutilizáveis ficaram para a próxima etapa da [grade tática compartilhada](ARCHITECTURE.md#grade-tática-compartilhada).
+A grade em camadas já cobre setores, arenas, convés da liburna e mapas de missão. Os mapas-base reutilizáveis ficaram para a próxima etapa da [grade tática compartilhada](docs/arquitetura/grade-tatica.md#grade-tática-compartilhada).
 
 A faixa está completa desde 29/11/2026: as 22 ilhas temáticas no formato atual, a Ilha dos Dinossauros e a revisão dos guardiões exclusivos. O único passo que resta é **validar a campanha completa em mesa**. Use como referência o grupo chegando no nível 7 e teste os marcos de nível 8, 9 e 10 aos 4, 7 e 9 fragmentos. Confira a duração das sessões, os recursos que sobram para o guardião, o XP, os tesouros, as reaberturas e as emboscadas. Inclua alguns dos oito guardiões trocados na revisão de 29/11. Teste o Rei Tirano com todos os bônus e com todos removidos, com atenção à CD 27 do Rugido Ensurdecedor e ao impacto de dois Deinonicos. Os ajustes que saírem da mesa devem ser pequenos.
 

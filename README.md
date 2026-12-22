@@ -80,7 +80,7 @@ src/
 └── random.js                # RNG com seed (cyrb128 + sfc32)
 ```
 
-A documentação técnica completa (arquitetura, sistemas, estrutura de dados, fluxo e pontos de extensão) está em [`ARCHITECTURE.md`](ARCHITECTURE.md).
+A documentação técnica começa em [`ARCHITECTURE.md`](ARCHITECTURE.md), que indica por tarefa qual arquivo de [`docs/arquitetura/`](docs/arquitetura/) ler.
 
 Outros documentos:
 
