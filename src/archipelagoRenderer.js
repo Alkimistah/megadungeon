@@ -7,6 +7,7 @@ import { assetUrl } from "./assetUrl.js";
 import { escapeHtml } from "./escapeHtml.js";
 import { FINAL_ISLAND_FLOOR } from "./floorProfiles/archipelago21to30.js";
 import { createEncounterCombatPage } from "./encounterCombatPage.js";
+import { createMapHealth } from "./encounterCreatureHealthMap.js";
 import { createNodeTacticalMap } from "./nodeTacticalMap.js";
 import { createRng, randomInt } from "./random.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
@@ -116,6 +117,9 @@ function createIconButton({ className, icon, label, text = "", onClick, type = "
   return button;
 }
 
+// Salva e redesenha a ficha à vista de cada cena; o mapa tático a usa ao lançar PV.
+const adjusterByScene = new WeakMap();
+
 function createIslandEncounter(scene, onEncounterAdjusted = () => {}, {
   readOnly = false, onReroll, canReroll = canRerollNodeCreatures
 } = {}) {
@@ -126,6 +130,11 @@ function createIslandEncounter(scene, onEncounterAdjusted = () => {}, {
   }
 
   function showSheet(selectedKey, status = "") {
+    const adjust = () => {
+      onEncounterAdjusted();
+      showSheet(selectedKey);
+    };
+    adjusterByScene.set(scene, readOnly ? null : adjust);
     const reroll = onReroll && canReroll(scene) ? {
       creature: {
         run: () => onReroll(),
@@ -140,10 +149,7 @@ function createIslandEncounter(scene, onEncounterAdjusted = () => {}, {
     sheet.replaceChildren(createEncounterCombatPage(scene, selectedKey, key => showSheet(key), [], null, {
       readOnly,
       reroll,
-      onEncounterAdjusted: () => {
-        onEncounterAdjusted();
-        showSheet(selectedKey);
-      }
+      onEncounterAdjusted: adjust
     }));
   }
   showSheet();
@@ -162,7 +168,7 @@ function createIslandMapButton(scene, themeId, objective, climate) {
     text: "Mapa tático",
     onClick: () => {
       const map = withMapClimate(createNodeTacticalMap(withIslandTacticalLayout(scene, themeId, objective)), climate);
-      openTacticalMapFullscreen(map, { state: tacticalEncounterSession.openMap(getTacticalEncounterKey(scene), map) });
+      openTacticalMapFullscreen(map, { state: tacticalEncounterSession.openMap(getTacticalEncounterKey(scene), map, createMapHealth(scene, adjusterByScene.get(scene))) });
     }
   });
 }

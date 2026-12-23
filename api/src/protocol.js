@@ -81,18 +81,19 @@ function playerArea(entry, boardWidth, boardHeight) {
 }
 
 function piece(entry, boardWidth, boardHeight) {
-  const { id, name, glyph, side, kind, x, y, width, height, character, art, unflankable, marks } = entry;
+  const { id, name, glyph, side, kind, x, y, width, height, character, art, unflankable, down, marks } = entry;
   check(isId(id) && isText(name, 80) && isText(glyph, 8) && (side === "ally" || side === "enemy") && KINDS.has(kind));
   check(isIntegerIn(width, 1, 12) && isIntegerIn(height, 1, 12));
   check(isIntegerIn(x, 0, boardWidth - width) && isIntegerIn(y, 0, boardHeight - height));
   check((character === undefined || isSlug(character)) && (art === undefined || isSlug(art)));
-  check(unflankable === undefined || unflankable === true);
+  check((unflankable === undefined || unflankable === true) && (down === undefined || down === true));
   check(marks === undefined || (Array.isArray(marks) && marks.length <= MAX_MARKS && marks.every(isSlug)));
   return {
     id, name, glyph, side, kind, x, y, width, height,
     ...(character === undefined ? {} : { character }),
     ...(art === undefined ? {} : { art }),
     ...(unflankable === undefined ? {} : { unflankable }),
+    ...(down === undefined ? {} : { down }),
     ...(marks === undefined ? {} : { marks: [...marks] })
   };
 }

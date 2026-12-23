@@ -44,7 +44,7 @@ function footprintIndices(x, y, piece, boardWidth) {
 const canCrossBySize = (piece, other) => Math.max(piece.width, other.width) >= 6 && Math.min(piece.width, other.width) === 1;
 
 /**
- * Onde a peça pode terminar o movimento, com o custo de cada posição. Ninguém termina em cima de um inimigo, e só o voo,
+ * Onde a peça pode terminar o movimento, com o custo de cada posição. Ninguém termina em cima de um inimigo de pé, e só o voo,
  * a diferença de tamanho ou a marca de caído ou indefeso deixa passar. Acrobacia e atropelar são da mesa, no arraste.
  */
 export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
@@ -79,7 +79,7 @@ export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
   const uncrossableSquares = new Set();
   const startSquares = new Set(footprintIndices(piece.x, piece.y, piece, width));
   for (const other of pieces) {
-    if (other.side === piece.side) continue;
+    if (other.side === piece.side || other.down) continue;
     const squares = footprintIndices(other.x, other.y, other, width);
     // Quem já está em cima do inimigo, posto pelo arraste, precisa poder sair.
     const canCross = flying || canCrossBySize(piece, other) || isCrossable(other) || squares.some(index => startSquares.has(index));

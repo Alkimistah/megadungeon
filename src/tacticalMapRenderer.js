@@ -12,6 +12,7 @@ import { setupPlayerView } from "./tacticalPlayerView.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getSeenCells, getVisiblePieces, isMistMap, PLAYER_SIGHT } from "./tacticalSight.js";
 import { cellName, columnName } from "./tacticalShare.js";
+import { createTacticalSheet, describeHealth, drawHealth } from "./tacticalSheet.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 import { getSceneTraps, isTrapFeature, isTrapMarker } from "./tacticalTraps.js";
 import {
@@ -30,6 +31,7 @@ const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], Ar
 const WATER_TILES = new Set(["water", "deep-water", "current"]);
 const SIZE_OPTIONS = ["Minúsculo", "Pequeno", "Médio", "Grande", "Enorme", "Colossal"];
 let panelCollapsed = false;
+let panelTab = "map";
 let environmentPanelId = 0;
 
 export const TACTICAL_LEGEND_ORDER = [
@@ -470,13 +472,15 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       const color = pieceColor(piece);
       for (const name of ["is-ally", "is-enemy", "is-boss"]) token.classList.toggle(name, color === name);
       token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${flanked.has(piece.id) ? " · flanqueado" : ""}${piece.marks?.length ? ` · ${describeMarks(piece)}` : ""}${outOfSight?.has(piece.id) ? " · os jogadores não veem" : ""}`;
-      token.setAttribute("aria-label", piece.marks?.length ? `${piece.name}, ${describeMarks(piece)}` : piece.name);
+      const health = state?.health?.getHealth(piece.id);
+      token.setAttribute("aria-label", `${piece.name}${describeHealth(piece, health)}${piece.marks?.length ? `, ${describeMarks(piece)}` : ""}`);
       if (state) token.setAttribute("aria-pressed", String(isSelected));
       token.style.setProperty("--piece-width", String(piece.width));
       token.style.setProperty("--piece-height", String(piece.height));
       if (!token.classList.contains("is-dragging")) positionPiece(token, piece.x, piece.y);
       drawPiece(token.firstElementChild, piece);
       drawMarks(token, piece);
+      drawHealth(token, piece, health);
     }
     updateLegend?.(pieces, getTraps());
     updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares, canMoveTraps ? state.selectedTrap : null);
@@ -530,7 +534,7 @@ function updateTacticalLegend(legend, scene, pieces, traps) {
   }
 }
 
-function createPieceControls(state, onSelectionChange) {
+function createPieceControls(state, onSelectionChange, canUndoMove) {
   const selection = createElement("span", "tactical-selection", "Selecione uma peça");
   selection.setAttribute("aria-live", "polite");
   const editor = createElement("dialog", "tactical-piece-dialog");
@@ -552,6 +556,13 @@ function createPieceControls(state, onSelectionChange) {
     if (trap) state.setTrapActive(trap.id, !trap.active);
   });
   showTrap.hidden = true;
+
+  const undoMove = createButton("Desfazer movimento", "extended-action is-compact tactical-undo-move", () => {
+    const hadFocus = document.activeElement === undoMove;
+    state.undoMove();
+    if (hadFocus && undoMove.hidden) trigger.focus({ preventScroll: true });
+  });
+  undoMove.hidden = true;
 
   const form = createElement("div", "tactical-piece-form");
   form.setAttribute("role", "group");
@@ -606,13 +617,19 @@ function createPieceControls(state, onSelectionChange) {
   editor.addEventListener("close", () => trigger.focus());
   const addControl = createElement("div", "tactical-add-piece");
   const buttons = createElement("div", "tactical-piece-buttons");
-  buttons.append(trigger, remove, showTrap);
+  buttons.append(trigger, remove, showTrap, undoMove);
   addControl.append(selection, buttons, editor);
 
+  const formatHealth = ({ id }) => {
+    const health = state.health?.getHealth(id);
+    return health ? ` · ${health.current}/${health.max} PV` : "";
+  };
+
   return { addControl, buttons, update(piece, squares, trap = null) {
-    const label = trap ? `${trap.label} · ${trap.active ? "os jogadores veem" : "só você vê"}` : piece ? `${piece.name} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
+    const label = trap ? `${trap.label} · ${trap.active ? "os jogadores veem" : "só você vê"}` : piece ? `${piece.name}${formatHealth(piece)} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
     if (selection.textContent !== label) selection.textContent = label;
     remove.hidden = !piece || Boolean(state.fixedPieces);
+    undoMove.hidden = !canUndoMove || !state.canUndoMove;
     showTrap.hidden = !trap;
     showTrap.textContent = trap?.active ? "Ocultar dos jogadores" : "Ativar para os jogadores";
     onSelectionChange?.(piece || trap ? label : null);
@@ -622,7 +639,7 @@ function createPieceControls(state, onSelectionChange) {
 function createBoardContents(tacticalMap, state, options = {}) {
   const scene = readScene(tacticalMap);
   const legend = createElement("div", "tactical-legend");
-  const pieceControls = state ? createPieceControls(state, options.onSelectionChange) : null;
+  const pieceControls = state ? createPieceControls(state, options.onSelectionChange, options.movableTraps) : null;
   const board = renderTacticalGrid(scene, state, (pieces, traps) => updateTacticalLegend(legend, scene, pieces, traps), pieceControls?.update, options);
   if (board.areaTool?.trigger && pieceControls) {
     board.areaTool.trigger.classList.add("tactical-area-trigger");
@@ -723,15 +740,72 @@ function createExportButton(tacticalMap, state) {
   return button;
 }
 
+const PANEL_TABS = [["map", "Mapa"], ["sheet", "Ficha"]];
+
+/** Abas do painel do mestre: o menu de sempre e a ficha do inimigo escolhido, no mesmo espaço. */
+function createPanelTabs(environmentPanel, sheet, onSelect) {
+  const bar = createElement("div", "tactical-panel-tabs");
+  bar.setAttribute("role", "tablist");
+  bar.setAttribute("aria-label", "Painel do mapa");
+  const buttons = new Map(PANEL_TABS.map(([id, label]) => {
+    const button = createButton(label, "", () => onSelect(id));
+    button.setAttribute("role", "tab");
+    button.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const next = id === "map" ? "sheet" : "map";
+      onSelect(next);
+      buttons.get(next).focus();
+    });
+    bar.appendChild(button);
+    return [id, button];
+  }));
+  environmentPanel.prepend(bar);
+  environmentPanel.appendChild(sheet.panel);
+  return {
+    focus: (id) => buttons.get(id).focus({ preventScroll: true }),
+    show(id) {
+      environmentPanel.classList.toggle("is-sheet", id === "sheet");
+      for (const [tab, button] of buttons) {
+        button.setAttribute("aria-selected", String(tab === id));
+        button.tabIndex = tab === id ? 0 : -1;
+      }
+    },
+    setPiece(piece) {
+      const label = piece?.side === "enemy" && piece.glyph ? `Ficha · ${piece.glyph}` : "Ficha";
+      if (buttons.get("sheet").textContent !== label) buttons.get("sheet").textContent = label;
+    }
+  };
+}
+
 /**
  * Círculo que esconde o painel. Escondido, ou em mapa sem terreno nem clima, os botões das peças sobem para `tools`,
- * no topo; o painel volta enquanto o cartão de uma ferramenta está aberto.
+ * no topo; o painel volta enquanto o cartão de uma ferramenta está aberto. Com `sheet`, o painel tem as abas Mapa e Ficha.
  */
-function setupTacticalPanel({ overlay, content, environmentPanel, cards, board, state, tools, updateTitle }) {
+function setupTacticalPanel({ overlay, content, environmentPanel, sheet, cardTools, board, state, tools, updateTitle }) {
+  const cards = cardTools.map(({ card }) => card);
   const hasInfo = Boolean(environmentPanel.querySelector(".tactical-environment-section"));
+  const hasToggle = hasInfo || Boolean(sheet);
   environmentPanel.id = `tactical-environment-panel-${++environmentPanelId}`;
+  // Mapa sem terreno nem clima abre com o painel escondido, sem mudar a preferência dos outros mapas.
+  let bareCollapsed = true;
+  function setCollapsed(collapsed) {
+    if (hasInfo) panelCollapsed = collapsed;
+    else bareCollapsed = collapsed;
+  }
+  function selectTab(id) {
+    for (const tool of cardTools) if (!tool.card.hidden) tool.close();
+    panelTab = id;
+    sync();
+  }
+  const tabs = sheet ? createPanelTabs(environmentPanel, sheet, selectTab) : null;
+  const sheetButton = sheet ? createButton("Ficha", "extended-action is-compact tactical-sheet-trigger", () => {
+    setCollapsed(false);
+    selectTab("sheet");
+    tabs.focus("sheet");
+  }) : null;
   const toggle = createButton("", "tactical-panel-toggle", () => {
-    panelCollapsed = !panelCollapsed;
+    setCollapsed(!overlay.classList.contains("is-panel-collapsed"));
     sync();
     toggle.focus({ preventScroll: true });
   });
@@ -744,10 +818,12 @@ function setupTacticalPanel({ overlay, content, environmentPanel, cards, board, 
     const isPhone = overlay.classList.contains("is-phone-map");
     const cardOpen = cards.some(card => !card.hidden);
     // Sem terreno nem clima, o painel também fica enquanto há áreas fixadas: é na lista dele que se mexe nelas.
-    const collapsed = !isPhone && !cardOpen && (hasInfo ? panelCollapsed : board.areaTool?.list.hidden ?? true);
+    const collapsed = !isPhone && !cardOpen && (hasInfo ? panelCollapsed : bareCollapsed && (board.areaTool?.list.hidden ?? true));
     overlay.classList.toggle("is-panel-collapsed", collapsed);
-    content.classList.toggle("has-environment", !collapsed || hasInfo);
-    toggle.disabled = cardOpen;
+    content.classList.toggle("has-environment", !collapsed || hasToggle);
+    toggle.disabled = cardOpen || (!hasInfo && bareCollapsed && !collapsed);
+    tabs?.show(cardOpen ? "map" : panelTab);
+    tabs?.setPiece(state.pieces.find(({ id }) => id === state.selectedId));
     toggle.setAttribute("aria-expanded", String(!collapsed));
     toggle.setAttribute("aria-label", collapsed ? "Mostrar painel" : "Esconder painel");
     if (board.buttons) {
@@ -759,17 +835,35 @@ function setupTacticalPanel({ overlay, content, environmentPanel, cards, board, 
         if (focused?.checkVisibility()) focused.focus({ preventScroll: true });
       }
     }
+    if (sheetButton) {
+      if (collapsed) tools.appendChild(sheetButton);
+      else sheetButton.remove();
+    }
     updateTitle();
   }
 
   for (const card of cards) card.addEventListener("tactical-area-card-change", sync);
   content.appendChild(environmentPanel);
-  if (hasInfo) content.appendChild(toggle);
+  if (hasToggle) content.appendChild(toggle);
   sync();
   const unsubscribe = state?.subscribe(() => {
     if (!overlay.isConnected) unsubscribe();
-    else if (!hasInfo) sync();
+    else {
+      sheet?.update();
+      if (!hasInfo || sheet) sync();
+    }
   });
+  if (sheet) {
+    sheet.update();
+    // Teclado de verdade: os números vão para o valor da ficha à vista.
+    const onKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || !sheet.panel.checkVisibility()) return;
+      if (event.target.closest("input, textarea, select, .choice-panel, dialog:not(.tactical-map-fullscreen)")) return;
+      if (sheet.press(event.key)) event.preventDefault();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    overlay.addEventListener("close", () => document.removeEventListener("keydown", onKeyDown));
+  }
   return sync;
 }
 
@@ -856,7 +950,8 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   title.after(tools);
   const syncPanel = environmentPanel ? setupTacticalPanel({
     overlay, content, environmentPanel, board, state, tools, updateTitle,
-    cards: [board.areaTool?.card, board.moveTool?.card, board.aimTool?.card, board.marksTool?.card].filter(Boolean)
+    sheet: !isPlayers && state?.health ? createTacticalSheet(state) : null,
+    cardTools: [board.areaTool, board.moveTool, board.aimTool, board.marksTool].filter(Boolean)
   }) : updateTitle;
   mapColumn.append(board.grid, board.legend);
   content.appendChild(mapColumn);

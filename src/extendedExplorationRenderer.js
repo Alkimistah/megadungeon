@@ -1,6 +1,7 @@
 import { formatChallengeRating } from "./challenge.js";
 import { createEncounterCombatPage, getDefaultEncounterItemKey } from "./encounterCombatPage.js";
 import { hasEncounterAdjustments } from "./encounterCreatureHealth.js";
+import { createMapHealth } from "./encounterCreatureHealthMap.js";
 import { createRangeEndActions } from "./rangeEndActions.js";
 import { createTacticalMapPanel } from "./tacticalMapRenderer.js";
 import { createExtendedTacticalMap } from "./extendedTacticalMap.js";
@@ -333,12 +334,12 @@ function openSceneModal({ title, tabs, initialTabIndex = 0 }) {
   renderBody();
 }
 
-function createTacticalMap(scene, onRerollMap, extraActions = []) {
+function createTacticalMap(scene, onRerollMap, extraActions = [], onEncounterAdjusted = null) {
   const key = `extended:${getSceneKey(scene)}`;
   tacticalEncounterSession.activate(key);
   const map = createExtendedTacticalMap(scene);
   return createTacticalMapPanel(map, {
-    state: tacticalEncounterSession.openMap(key, map),
+    state: tacticalEncounterSession.openMap(key, map, createMapHealth(scene.encounterNode, onEncounterAdjusted)),
     extraActions,
     mapKind: scene?.tacticalMap?.preset ? "Mapa da cena (fixo)" : "Mapa",
     onRerollMap
@@ -367,7 +368,7 @@ function createSceneEffects(scene) {
 function createResolvedEncounter(scene, selectedItemKey, onSelectItem, onRerollMap, tacticalMapActions, missions, onAdjustMissionProgress, onEncounterAdjusted) {
   const hasItems = Boolean(scene?.encounterNode?.resolvedEncounter?.items?.length);
   const adjusted = hasEncounterAdjustments(scene?.encounterNode?.resolvedEncounter);
-  const tacticalMap = createTacticalMap(scene, adjusted ? null : onRerollMap, adjusted ? [] : tacticalMapActions);
+  const tacticalMap = createTacticalMap(scene, adjusted ? null : onRerollMap, adjusted ? [] : tacticalMapActions, onEncounterAdjusted);
 
   if (!hasItems && !tacticalMap) return null;
 

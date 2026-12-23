@@ -1,6 +1,7 @@
 import { assetUrl } from "../assetUrl.js";
 import { rollSectorTreasure } from "../treasure/sectorTreasure.js";
 import { createEncounterCombatPage } from "../encounterCombatPage.js";
+import { createMapHealth } from "../encounterCreatureHealthMap.js";
 import { tacticalEncounterSession } from "../tacticalEncounterSession.js";
 import { openTacticalMapFullscreen } from "../tacticalMapRenderer.js";
 import { getPlane } from "./planesRegistry.js";
@@ -706,6 +707,7 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
 
     const sheet = document.createElement("section");
     sheet.className = "planes-combat-sheet";
+    let refreshSheet = null;
 
     if (!ev.node.resolvedEncounter) {
       const fallback = document.createElement("p");
@@ -713,6 +715,10 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
       sheet.appendChild(fallback);
     } else {
       function showSheet(selectedKey) {
+        refreshSheet = () => {
+          onEncounterAdjusted?.();
+          showSheet(selectedKey);
+        };
         const bodyScrollTop = body.scrollTop;
         const detailPanel = sheet.querySelector(".encounter-detail-panel");
         const detailScrollTop = detailPanel ? detailPanel.scrollTop : 0;
@@ -720,10 +726,7 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
 
         sheet.replaceChildren(
           createEncounterCombatPage(ev.node, selectedKey, (key) => showSheet(key), [], null, {
-            onEncounterAdjusted: () => {
-              onEncounterAdjusted?.();
-              showSheet(selectedKey);
-            }
+            onEncounterAdjusted: refreshSheet
           })
         );
 
@@ -758,7 +761,7 @@ export function createPlanesDialogs({ container, getSnapshot, actions, getParty,
         tacticalEncounterSession.setParty(ev.sent);
         const map = createPlaneTacticalMap(snapshot.planeId, ev, { seed: snapshot.seed, river: ev.river, hazard });
         openTacticalMapFullscreen(map, {
-          state: tacticalEncounterSession.openMap(mapKey, map)
+          state: tacticalEncounterSession.openMap(mapKey, map, createMapHealth(ev.node, () => refreshSheet()))
         });
       });
       mapControl.appendChild(mapBtn);

@@ -171,6 +171,11 @@
   }
 }
 
+.tactical-map-tools {
+  display: flex;
+  gap: 8px;
+}
+
 .tactical-map-tools:empty {
   display: none;
 }
@@ -210,6 +215,12 @@
   .tactical-map-fullscreen.is-panel-collapsed .tactical-map-fullscreen-panel:has(.tactical-map-tools > *) .tactical-board-frame .tactical-grid {
     max-height: calc(100vh - 146px);
   }
+}
+
+/* Os botões do topo passam para a linha de baixo quando não cabem. */
+@media (max-width: 1100px) {
+  .tactical-map-tools { flex-wrap: wrap; }
+  .tactical-map-tools .tactical-piece-buttons { display: contents; }
 }
 
 .tactical-environment-panel > .tactical-add-piece:first-child {

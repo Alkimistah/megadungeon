@@ -1,3 +1,4 @@
+import { findMapSheetProblems } from "./qaMapSheet.mjs";
 import { PRESSURE_LEVELS } from "../src/planes/planesContent.js";
 import { createPlanesState } from "../src/planes/planesState.js";
 import { WATER_BOSS_POWERS } from "../src/planes/waterBoss.js";
@@ -91,6 +92,7 @@ export async function checkWaterFloors(browser, { check, openFreshContext, loadD
     await capture(page, "combate-correnteza-mapa");
     await checkPlayerMapMatches(browser, map, ev.title);
     await closeMap();
+    for (const problem of await findMapSheetProblems(page, combat, openMap)) check(false, `Ficha no mapa, nos Planos: ${problem}`);
 
     // Os quatro chefes
     for (const [key, expected] of Object.entries(BOSSES)) {

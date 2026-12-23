@@ -12,6 +12,7 @@ import { prepareForestExpedition, serializeForestExpedition } from "../src/fores
 import { createMissionGenerationContext, generateMissionOffers } from "../src/missions/missionGenerator.js";
 import { createRng } from "../src/random.js";
 import { decodeSessionCode, encodeSessionCode } from "../src/sessionCode.js";
+import { findMapSheetProblems } from "./qaMapSheet.mjs";
 import { chooseSessionFile } from "./qaSessionFile.mjs";
 
 const APP_URL = process.env.QA_APP_URL || "http://localhost:5173/megadungeon/";
@@ -25,6 +26,11 @@ function check(condition, message) {
     failures.push(message);
     console.error(`FALHOU: ${message}`);
   }
+}
+
+async function checkMapSheet(where, page, dialog, mapButton, options) {
+  const problems = await findMapSheetProblems(page, dialog, () => dialog.getByRole("button", { name: mapButton }).click(), options);
+  for (const problem of problems) check(false, `[${where}] ficha no mapa: ${problem}`);
 }
 
 function sessionFor(expedition, floor = expedition.startFloor) {
@@ -341,6 +347,7 @@ async function verifyResponsiveViewports(browser) {
         };
       });
       check(!overflow.doc && !overflow.dialog, `[${width}x${height}] nao deve ter rolagem horizontal`);
+      if (width === 712) await checkMapSheet("floresta", page, dialog, "Abrir mapa tático");
       if (shot) await page.screenshot({ path: `${SHOT_DIR}/${shot}` });
       console.log(`ok viewport ${width}x${height}`);
     } finally {
@@ -436,6 +443,7 @@ async function verifyArchipelagoAndDungeonAndSpecials(browser) {
     check((await encDialog.locator(".creature-health-unit").first().innerText()) !== beforeText, "[arquipelago] deve aplicar dano");
     await encDialog.getByRole("button", { name: "Desfazer último lançamento" }).click();
     check((await encDialog.locator(".creature-health-unit").first().innerText()).includes(beforeText.split("\n")[0]), "[arquipelago] deve desfazer dano");
+    await checkMapSheet("arquipelago", archPage, encDialog, "Abrir mapa tático");
     await archPage.screenshot({ path: `${SHOT_DIR}/ilhas.png` });
     console.log("ok arquipelago");
   } finally {
@@ -469,6 +477,7 @@ async function verifyArchipelagoAndDungeonAndSpecials(browser) {
     check((await bossDialog.locator(".creature-health-unit").first().innerText()) !== before, "[masmorra] deve aplicar dano na Matriarca");
     await bossDialog.getByRole("button", { name: "Desfazer último lançamento" }).click();
     check((await bossDialog.locator(".creature-health-unit").first().innerText()).includes(before.split("\n")[0]), "[masmorra] deve desfazer dano na Matriarca");
+    await checkMapSheet("masmorra", dungeonPage, bossDialog, "Expandir");
     await dungeonPage.screenshot({ path: `${SHOT_DIR}/masmorra.png` });
     console.log("ok masmorra Matriarca");
   } finally {
@@ -486,6 +495,7 @@ async function verifyArchipelagoAndDungeonAndSpecials(browser) {
     const dialog = await openCombatNode(chimeraPage);
     await dialog.locator(".chimera-combat").waitFor({ state: "visible" });
     check((await dialog.locator(".group-health-bar").count()) === 0, "Quimera nao deve mostrar barra de dano em grupo");
+    await checkMapSheet("quimera", chimeraPage, dialog, "Abrir mapa tático", { damageType: "fire" });
     console.log("ok quimera");
   } finally {
     await chimeraPage.close();

@@ -9,6 +9,7 @@ import {
   getDefaultEncounterItemKey,
   getEncounterItemKey
 } from "./encounterCombatPage.js";
+import { createMapHealth } from "./encounterCreatureHealthMap.js";
 import { escapeHtml } from "./escapeHtml.js";
 import { getForestShortcutLayout } from "./forestShortcutLayouts.js";
 import { getNodeContentPresentation, getNodeProgressPresentation } from "./nodeProgressPresentation.js";
@@ -542,6 +543,15 @@ export function createNodeDialogController({
     });
   }
 
+  /** Salva e redesenha o encontro quando os PV mudam, aqui ou no mapa; null no nodo já concluído. */
+  function getEncounterAdjuster(node) {
+    if (state.isNodeCompleted(node)) return null;
+    return () => {
+      onEncounterAdjusted();
+      render(node);
+    };
+  }
+
   function createTacticalMapControl(node) {
     if (!state.isNodeChosen(node)) return null;
     const objectives = getTacticalObjectives(node);
@@ -553,7 +563,7 @@ export function createNodeDialogController({
       "Abrir mapa tático",
       () => {
         const map = createNodeTacticalMap(node, objectives, { profileId: getProfileId() });
-        openTacticalMapFullscreen(map, { state: tacticalEncounterSession.openMap(`node:${node.id}`, map) });
+        openTacticalMapFullscreen(map, { state: tacticalEncounterSession.openMap(`node:${node.id}`, map, createMapHealth(node, getEncounterAdjuster(node))) });
       },
       "Mapa tático"
     );
@@ -643,10 +653,7 @@ export function createNodeDialogController({
     }, {
       profileId: getProfileId(),
       reroll,
-      onEncounterAdjusted: !state.isNodeCompleted(node) && (() => {
-        onEncounterAdjusted();
-        render(node);
-      }),
+      onEncounterAdjusted: getEncounterAdjuster(node),
       onSetReinforcement: canReinforceCreatures(node) && ((item, stat, enabled) => {
         if (!onSetCreatureReinforcement(node, item, stat, enabled)) return;
         render(node);

@@ -77,14 +77,15 @@ export function hasMark(piece, ...ids) {
   return ids.some((id) => all.has(id));
 }
 
-/** Quem não pode agir não ameaça ninguém: decisão do PO. */
-export const canAct = (piece) => ![...getAllMarks(piece)].some((id) => MARKS[id].idle);
+/** Quem não pode agir, ou caiu com 0 PV (`down`), não ameaça ninguém: decisão do PO. */
+export const canAct = (piece) => !piece.down && ![...getAllMarks(piece)].some((id) => MARKS[id].idle);
 
 /** Inimigo caído ou indefeso pode ser atravessado (Livro Básico, p. 238). */
 export const isCrossable = (piece) => hasMark(piece, "caido", "indefeso");
 
 /** Deslocamento com as marcas, em metros, e o motivo; `reason` vazio quando nada muda. */
 export function getMarkedSpeed(piece, meters) {
+  if (piece.down) return { meters: 0, reason: "Caiu com 0 PV." };
   if (!canAct(piece)) return { meters: 0, reason: "Não pode agir." };
   const withSource = (id) => [MARKS[id].name, describeSources(piece, id)].filter(Boolean).join(" ");
   if (hasMark(piece, "imovel")) return { meters: 0, reason: `${withSource("imovel")}: não se move.` };
@@ -131,4 +132,4 @@ export function describeMarkedAttack(attacker, target) {
 }
 
 /** Condições que deixam a peça sem ações, por extenso. */
-export const describeIdle = (piece) => listNames((piece.marks ?? []).filter((id) => !canAct({ marks: [id] })));
+export const describeIdle = (piece) => piece.down ? "Caiu com 0 PV" : listNames((piece.marks ?? []).filter((id) => !canAct({ marks: [id] })));

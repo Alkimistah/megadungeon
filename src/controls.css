@@ -330,7 +330,7 @@ textarea::placeholder {
 }
 
 /* Os cartões das ferramentas do mapa são estreitos. */
-:is(.tactical-area-card, .tactical-move-card, .tactical-aim-card, .tactical-marks-card, .tactical-add-piece) button {
+:is(.tactical-area-card, .tactical-move-card, .tactical-aim-card, .tactical-marks-card, .tactical-add-piece, .tactical-panel-tabs, .tactical-sheet) button {
   min-height: 40px;
 }
 

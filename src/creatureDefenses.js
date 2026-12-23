@@ -1,4 +1,4 @@
-import { getDamageType } from "./damageTypes.js";
+import { damageTypeCatalog, getDamageType } from "./damageTypes.js";
 
 const CLAUSE_START = "imunidade|redução|vulnerabilidade|resistência|cura|fortificação|natureza|incorpóre|maior que|evasão|[−-]5 na maior|sofre";
 const COMMA_CLAUSE_SPLIT = new RegExp(`,\\s*(?=${CLAUSE_START})`, "g");
@@ -185,6 +185,16 @@ function getTypeTerms(typeId) {
   return [...terms];
 }
 
+const ALL_TERMS = damageTypeCatalog.flatMap(type => getTypeTerms(type.id)).map(escapeRegExp).join("|");
+const ANY_TYPE = new RegExp(`(?:^|[^a-zà-ú])(?:${ALL_TERMS})(?![a-zà-ú])`, "i");
+// Frases em que a própria criatura sofre metade do dano, como "…Para Morrer!" do ogro e a Carapaça do thuwarokk.
+const HALVED_DAMAGE = new RegExp([
+  "\\bdano\\b.*\\bsofre\\b.*\\breduzid[oa] à metade",
+  "\\bsofre (?:apenas )?metade do dano\\b(?! se falhar)",
+  "\\bquando sofre dano\\b.*\\breduz(?:ir)? esse dano à metade",
+  "\\breduz todo dano\\b.*\\bsofre pela metade"
+].join("|"), "i");
+
 function hasAbilityReviewForType(creature, typeId) {
   const terms = getTypeTerms(typeId);
   if (terms.length === 0) return false;
@@ -199,6 +209,8 @@ function hasAbilityReviewForType(creature, typeId) {
     const name = ability?.name || "";
     const text = ability?.description || ability?.text || "";
     if (sufferRegex.test(text)) return true;
+    if (text.split(/[.;]/).some(sentence => HALVED_DAMAGE.test(sentence)
+      && (mentionRegex.test(sentence) || !ANY_TYPE.test(sentence)))) return true;
     if (/^(?:absorver|imunidade elemental)\b/i.test(name) && (mentionRegex.test(name) || mentionRegex.test(text))) {
       return true;
     }

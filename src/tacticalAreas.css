@@ -285,7 +285,7 @@
   justify-content: flex-start;
 }
 
-.tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card, .has-marks-card) .tactical-piece-buttons > :not(.tactical-area-trigger, .tactical-move-trigger, .tactical-aim-trigger, .tactical-marks-trigger),
+.tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card, .has-marks-card) .tactical-piece-buttons > :not(.tactical-area-trigger, .tactical-move-trigger, .tactical-aim-trigger, .tactical-marks-trigger, .tactical-undo-move),
 .tactical-add-piece.has-area-card .tactical-piece-buttons > .tactical-area-trigger,
 .tactical-add-piece.has-move-card .tactical-piece-buttons > .tactical-move-trigger,
 .tactical-add-piece.has-aim-card .tactical-piece-buttons > .tactical-aim-trigger,

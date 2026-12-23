@@ -114,6 +114,8 @@ function withParty(scene, party, seatByCharacter) {
   return [...partyPieces, ...otherPieces];
 }
 
+const MAX_UNDO = 30;
+
 // No grupo, a marca é do personagem, não do lugar que ele ocupa.
 const getMarkKey = (piece) => (piece.kind === "party" ? piece.character : piece.id);
 
@@ -142,7 +144,7 @@ function movementCost(scene, pieces, from, to) {
     }
   }
   for (const piece of pieces) {
-    if ((piece.side === "enemy") !== (from.side === "enemy")) {
+    if (!piece.down && (piece.side === "enemy") !== (from.side === "enemy")) {
       for (const index of footprintIndices(piece, scene.width)) difficult.add(index);
     }
   }
@@ -183,12 +185,15 @@ function createState(initialScene, initialParty, saved = null) {
   for (const [key, marks] of saved?.marks ?? initialScene.pieces.map(piece => [getMarkKey(piece), piece.marks])) {
     if (readMarks(marks).length) pieceMarks.set(key, readMarks(marks));
   }
+  let health = null; // PV do encontro; só na tela do mestre
+  let stopHealth = null;
   let pieces = labelMarked([
     ...placePieces((piece) => savedPlaces.get(piece.id)),
     ...(saved?.extras ?? []).map((piece) => fit(piece, piece.x, piece.y))
   ]);
   let selectedId = null;
   let movementSquares = 0;
+  let moves = []; // movimentos que dá para desfazer, só em memória
   let nextId = saved?.nextId ?? 0;
   let nextAreaId = saved?.nextAreaId ?? 0;
   let areas = saved?.areas ?? [];
@@ -211,11 +216,12 @@ function createState(initialScene, initialParty, saved = null) {
     };
   }
 
-  /** Rótulos e marcas de condição em cada peça. */
+  /** Rótulos, marcas de condição e, com 0 PV, `down` em cada peça. No mapa recebido, quem caiu já vem dito. */
   function labelMarked(list) {
-    return labelPieces(list.map(({ marks, ...piece }) => {
+    return labelPieces(list.map(({ marks, down, ...piece }) => {
       const current = pieceMarks.get(getMarkKey(piece));
-      return current ? { ...piece, marks: current } : piece;
+      const isDown = health ? health.getHealth(piece.id)?.current === 0 : down;
+      return { ...piece, ...(current ? { marks: current } : {}), ...(isDown ? { down: true } : {}) };
     }));
   }
 
@@ -255,6 +261,9 @@ function createState(initialScene, initialParty, saved = null) {
     get pieces() { return pieces; },
     get selectedId() { return selectedId; },
     get areas() { return areas; },
+    get health() { return health; },
+    /** Há movimento de peça para desfazer? */
+    get canUndoMove() { return moves.length > 0; },
     get scene() { return scene; },
     /** Armadilhas no lugar atual, com as que o mestre já ativou para os jogadores. */
     get traps() { return getTraps(); },
@@ -312,7 +321,18 @@ function createState(initialScene, initialParty, saved = null) {
       return () => listeners.delete(listener);
     },
 
+    /** Liga as peças aos PV do encontro. Quem chama atualiza as peças em seguida, com `reconcile`. */
+    setHealth(next) {
+      stopHealth?.();
+      health = next;
+      stopHealth = health?.subscribe(() => {
+        pieces = labelMarked(pieces);
+        notify();
+      }) ?? null;
+    },
+
     reconcile(nextScene, nextParty = party) {
+      if (getCombatSignature(nextScene) !== getCombatSignature(scene)) moves = [];
       scene = nextScene;
       sceneTraps = getSceneTraps(scene);
       party = readParty(nextParty);
@@ -351,9 +371,32 @@ function createState(initialScene, initialParty, saved = null) {
       if (index < 0) return;
       const next = fit(pieces[index], x, y);
       if (next.x === pieces[index].x && next.y === pieces[index].y) return;
-      if (id === selectedId) movementSquares += movementCost(scene, pieces, pieces[index], next);
+      const squares = id === selectedId ? movementCost(scene, pieces, pieces[index], next) : 0;
+      movementSquares += squares;
+      const { x: fromX, y: fromY, character } = pieces[index];
+      moves = [...moves, { id, character, x: fromX, y: fromY, squares, hadMoved: moved.has(id) }].slice(-MAX_UNDO);
       moved.set(id, pieces[index].kind === "party" ? pieces[index].character : true);
       pieces = pieces.map(piece => piece.id === id ? next : piece);
+      notify();
+    },
+
+    /** Devolve a última peça movida ao lugar de onde ela saiu e a deixa escolhida. */
+    undoMove() {
+      let move;
+      let piece;
+      do {
+        move = moves.at(-1);
+        moves = moves.slice(0, -1);
+        // Quem saiu do mapa, ou o personagem que deu lugar a outro, não volta.
+        piece = move && pieces.find(({ id, character }) => id === move.id && character === move.character);
+      } while (move && !piece);
+      if (piece) {
+        const squares = move.id === selectedId ? Math.max(0, movementSquares - move.squares) : 0;
+        if (!move.hadMoved) moved.delete(move.id);
+        pieces = pieces.map(item => item === piece ? fit(piece, move.x, move.y) : item);
+        setSelection(move.id);
+        movementSquares = squares;
+      }
       notify();
     },
 
@@ -501,13 +544,15 @@ export function createTacticalEncounterSession(savedCombat = null) {
       currentState?.setParty(party);
     },
 
-    openMap(key, map) {
+    /** `health` é o de `createMapHealth`: os PV do encontro, que só a tela do mestre recebe. */
+    openMap(key, map, health = null) {
       if (!map) return null;
       this.activate(key);
       const scene = map.scene ?? readLegacyTacticalScene(map);
       if (!scene) return null;
-      if (currentState) currentState.reconcile(scene, party);
-      else currentState = openState(key, scene);
+      currentState ??= openState(key, scene);
+      currentState.setHealth(health);
+      currentState.reconcile(scene, party);
       return currentState;
     }
   };

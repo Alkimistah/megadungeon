@@ -12,6 +12,7 @@
 @import "./tacticalFlanking.css";
 @import "./tacticalAim.css";
 @import "./tacticalMarks.css";
+@import "./tacticalSheet.css";
 @import "./tacticalPlayerView.css";
 
 :root {

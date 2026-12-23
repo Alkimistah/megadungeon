@@ -108,6 +108,10 @@ function getGroupState(node, encounter, validUnitKeys) {
     state.liveMessage = "";
   }
 
+  // Os PV mudaram por outro caminho, como o mapa tático: o resultado escrito aqui ficou velho.
+  if (state.encounter !== encounter) state.results.clear();
+  state.encounter = encounter;
+
   for (const key of state.marks) {
     if (!validUnitKeys.has(key)) state.marks.delete(key);
   }
@@ -311,6 +315,7 @@ export function createGroupHealthControls(node, onEncounterAdjusted) {
       liveRegion.textContent = state.liveMessage;
       return;
     }
+    state.encounter = next;
     node.resolvedEncounter = next;
     onEncounterAdjusted();
     queueMicrotask(() => {

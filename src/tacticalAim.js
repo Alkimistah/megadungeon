@@ -122,9 +122,9 @@ export function getAim(attacker, target, pieces, scene, { theme = null, mist = f
 
   const wall = findCrossed(["wall"]);
   const things = Object.keys(COVER_NAMES).map((type) => ({ name: COVER_NAMES[type], cell: findCrossed([type]) })).filter(({ cell }) => cell);
-  // Criatura menor que o alvo nunca dá cobertura. Do tamanho dele, só a partir da segunda.
+  // Criatura menor que o alvo nunca dá cobertura. Do tamanho dele, só a partir da segunda. Quem caiu também não.
   const inWay = pieces
-    .filter(({ id, width }) => id !== attacker.id && id !== target.id && width >= target.width)
+    .filter(({ id, width, down }) => !down && id !== attacker.id && id !== target.id && width >= target.width)
     .map((piece) => ({ piece, at: getEntry(from, to, piece) }))
     .filter(({ at }) => at !== null)
     .sort((a, b) => a.at - b.at);

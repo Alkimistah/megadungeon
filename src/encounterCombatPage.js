@@ -4,6 +4,7 @@ import { createChimeraCombatControls } from "./chimeraCombatView.js";
 import { formatCreatureCatalogName, getCreatureById } from "./creatureCatalog/index.js";
 import { createCreatureDetail, createDetailLine } from "./creatureSheet.js";
 import { getDamageType } from "./damageTypes.js";
+import { notifyCreatureHealth } from "./encounterCreatureHealthMap.js";
 import { createCreatureHealthControls, createGroupHealthControls } from "./encounterCreatureHealthView.js";
 import { createEncounterMissionBadge } from "./encounterMissionPanel.js";
 import { getEncounterRerollLabel, getEncounterTabs } from "./encounterTabs.js";
@@ -329,6 +330,12 @@ export function createEncounterCombatPage(
     [item, getForestTrapPresentation(options.profileId, node, item)]
   ));
 
+  // Sem o aviso, o mapa ao vivo só saberia de quem caiu ao ser aberto de novo.
+  const onEncounterAdjusted = options.onEncounterAdjusted && (() => {
+    options.onEncounterAdjusted();
+    notifyCreatureHealth(node);
+  });
+
   page.className = "combat-page";
   page.appendChild(createEncounterList(
     node,
@@ -337,9 +344,9 @@ export function createEncounterCombatPage(
     missions,
     trapPresentations,
     options.reroll,
-    options.readOnly ? null : options.onEncounterAdjusted
+    options.readOnly ? null : onEncounterAdjusted
   ));
-  page.appendChild(createEncounterDetail(node, currentSelectedKey, missions, onAdjustMissionProgress, trapPresentations, options));
+  page.appendChild(createEncounterDetail(node, currentSelectedKey, missions, onAdjustMissionProgress, trapPresentations, { ...options, onEncounterAdjusted }));
 
   return page;
 }

@@ -1,4 +1,5 @@
 import { createActionButton, createElement } from "./dom.js";
+import { keepScreenOn } from "./screenWake.js";
 
 // Celular, em pé ou deitado. Tablet, computador e TV mostram o mapa inteiro.
 const PHONE = "(max-width: 700px), (max-height: 540px)";
@@ -20,29 +21,6 @@ export function clampOffset(offset, content, viewport, slack = 0) {
 export function getCellSizes({ width, height }, stage) {
   const fit = Math.max(1, Math.min((stage.width - RULER) / width, (stage.height - RULER) / height));
   return { fit, start: Math.max(fit, COMFORTABLE_CELL) };
-}
-
-/** Mantém a tela acesa enquanto o mapa está aberto. Sem suporte ou com a bateria baixa, fica como o aparelho quiser. */
-function keepScreenOn() {
-  let lock = null;
-  let ended = false;
-  async function request() {
-    if (ended || document.visibilityState !== "visible") return;
-    try {
-      const next = await navigator.wakeLock?.request("screen");
-      if (ended) void next?.release();
-      else lock = next;
-    } catch {
-      // O sistema pode negar; o mapa continua funcionando.
-    }
-  }
-  document.addEventListener("visibilitychange", request);
-  void request();
-  return () => {
-    ended = true;
-    document.removeEventListener("visibilitychange", request);
-    void lock?.release();
-  };
 }
 
 function drawMiniMap(canvas, frame, scene) {

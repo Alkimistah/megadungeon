@@ -23,6 +23,7 @@ import { setupHomeTools, setupLiveJoin } from "./homeTools.js";
 import { bindQuickTools, prefetchTreasureModule } from "./quickTools.js";
 import { createRandomSeed } from "./random.js";
 import { openRangeAdvanceDialog } from "./rangeAdvanceDialog.js";
+import { keepScreenOn } from "./screenWake.js";
 import { createSavedExpedition, downloadSession } from "./savedExpedition.js";
 import { buildSession, restoreModeState, toSessionFile } from "./sessionSnapshot.js";
 import { validateSession } from "./sessionValidation.js";
@@ -760,6 +761,8 @@ function syncInitialUnknownPathsVisibility() {
 
 function boot() {
   setupControls();
+  // O mestre alterna entre o mapa, as fichas e a mesa: a tela só apaga depois de meia hora sem toque.
+  keepScreenOn({ idleMinutes: 30 });
   bindEvents();
   setupInstallButton(elements.installButton);
   registerServiceWorker();

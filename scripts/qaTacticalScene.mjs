@@ -155,7 +155,7 @@ try {
   const remove = panel.getByRole("button", { name: "Remover peça" });
   await king.press("Enter");
   assert.match(await panel.locator(".tactical-add-piece > .tactical-selection").innerText(), /Rei Tirano/);
-  assert.equal(await panel.locator(".tactical-piece-buttons").getByRole("button").count(), 2);
+  assert.deepEqual(await panel.locator(".tactical-piece-buttons").getByRole("button").allTextContents(), ["Adicionar peça", "Remover peça", "Desfazer movimento"]);
   await remove.click();
   assert.equal(await king.count(), 0);
   assert.equal(await remove.count(), 0);
