@@ -90,6 +90,16 @@
   gap: 6px;
 }
 
+/* Em janela baixa o painel rola: Fixar e Cancelar ficam presos na borda de baixo. */
+.tactical-area-actions {
+  position: sticky;
+  bottom: -12px; /* o respiro do painel não conta */
+  z-index: 1;
+  padding-block: 6px;
+  margin-block: -6px;
+  background: var(--surface);
+}
+
 .tactical-area-list {
   justify-content: center;
 }
