@@ -185,11 +185,11 @@
 }
 
 .tactical-map-fullscreen .tactical-map-tools button,
-.tactical-map-fullscreen .tactical-map-actions > button {
+.tactical-map-fullscreen:is(.is-panel-collapsed, .is-phone-map) .tactical-map-actions > button {
   min-height: 44px;
 }
 
-.tactical-map-fullscreen .tactical-map-actions > .icon-button {
+.tactical-map-fullscreen.is-panel-collapsed .tactical-map-actions > .icon-button {
   min-width: 44px;
 }
 

@@ -29,7 +29,7 @@ Implementado em `src/tacticalShare.js`, `src/tacticalShareDialog.js`, `src/vendo
 
 ## Mapa ao vivo
 
-O mestre abre uma sala no botão "Ao vivo" do mapa em tela cheia, e os jogadores entram por `#aovivo=<código>`, pelo QR ou digitando o código em **Importar mapa**. Sem esse toque, o app não chama a API, e o QR de sempre continua valendo sem internet.
+O mestre abre uma sala no botão "Ao vivo" do mapa em tela cheia, e os jogadores entram por `#aovivo=<código>`, pelo QR ou digitando o código em **Entrar no mapa ao vivo**, na tela inicial (também vale em **Importar mapa**). Sem esse toque, o app não chama a API, e o QR de sempre continua valendo sem internet.
 
 - **Quem manda é a tela do mestre.** `tacticalLiveMaster.js` escuta o estado das peças (`subscribe`) e publica a cena visível inteira. O jogador pede um movimento, a tela do mestre aplica com `movePiece` e a cena seguinte confirma. Sem resposta em 4 segundos, a peça volta (`createLivePlayerState`, em `tacticalLivePlayer.js`). Jogador só move peça do grupo ou aliada, inclusive a que o mestre adicionou; a API também confere.
 - **Um mapa por vez, só quando o mestre mostra.** A sala vale para a noite toda, mas abrir outro mapa não o revela: o botão vira "Mostrar aos jogadores". Se o mapa do encontro é gerado de novo, a tela dos jogadores fica no anterior até o mestre mostrar o novo.

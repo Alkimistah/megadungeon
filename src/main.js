@@ -1,4 +1,5 @@
 import "./styles.css";
+import "./home.css";
 import { creatureCatalog } from "./creatureCatalog/index.js";
 import { assetUrl } from "./assetUrl.js";
 import { createEntryFloorPicker } from "./entryFloorPicker.js";
@@ -16,6 +17,7 @@ import { CARD_DECORATORS, SCREEN_FACTORIES } from "./modes/screens.js";
 import { readParty, TABLE_IDS } from "./party.js";
 import { createPartyPicker } from "./partyPicker.js";
 import { registerServiceWorker, setupInstallButton, setupNewVersionNotice } from "./pwa.js";
+import { setupHomeTools, setupLiveJoin } from "./homeTools.js";
 import { bindQuickTools, prefetchTreasureModule } from "./quickTools.js";
 import { createRandomSeed } from "./random.js";
 import { openRangeAdvanceDialog } from "./rangeAdvanceDialog.js";
@@ -104,6 +106,10 @@ const elements = {
   quickDowntime: document.getElementById("quickDowntime"),
   quickHouses: document.getElementById("quickHouses"),
   quickImportMap: document.getElementById("quickImportMap"),
+  homeToolsToggle: document.getElementById("homeToolsToggle"),
+  liveCodeInput: document.getElementById("liveCodeInput"),
+  liveCodeButton: document.getElementById("liveCodeButton"),
+  liveCodeStatus: document.getElementById("liveCodeStatus"),
   rangeConfirm: document.getElementById("rangeConfirm"),
   resumeExpedition: document.getElementById("resumeExpedition"),
   sessionStatus: document.getElementById("sessionStatus"),
@@ -685,6 +691,13 @@ function bindEvents() {
   bindQuickTools(elements, {
     openManualEncounter: () => manualEncounterDialogController.openStandalone(getFloorRange(getSelectedRangeId()))
   });
+
+  setupHomeTools({
+    layout: elements.rangeDialog.querySelector(".range-dialog"),
+    toggle: elements.homeToolsToggle,
+    toolButtons: elements.rangeDialog.querySelectorAll(".quick-tool")
+  });
+  setupLiveJoin({ input: elements.liveCodeInput, button: elements.liveCodeButton, status: elements.liveCodeStatus });
 
   elements.rangeDialog.addEventListener("cancel", (event) => event.preventDefault());
   // O Chrome só deixa o "cancel" ser cancelado de novo após uma interação; um segundo Esc seguido fecharia a

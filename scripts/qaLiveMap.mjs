@@ -302,6 +302,16 @@ try {
   await tv.getByRole("button", { name: "Abrir mapa" }).click();
   await board(tv).waitFor();
   assert.equal(await board(tv).locator(".tactical-piece.is-enemy").count(), 2);
+  await board(tv).getByRole("button", { name: "Fechar", exact: true }).click();
+  await tv.getByRole("button", { name: "Ir para a tela inicial" }).click();
+  // Pela tela inicial, o Enter entra na sala e não inicia expedição.
+  await tv.locator("#liveCodeInput").fill("abc");
+  await tv.locator("#liveCodeInput").press("Enter");
+  assert.equal(await tv.locator("#liveCodeStatus").textContent(), "Confira o código com o mestre.");
+  assert.ok(await tv.locator("#rangeDialog").evaluate((node) => node.open));
+  await tv.locator("#liveCodeInput").fill(link.split("=")[1].toLowerCase());
+  await tv.locator("#liveCodeInput").press("Enter");
+  await board(tv).waitFor();
 
   // 11. No celular, um dedo arrasta o mapa, dois mudam o zoom, e o Fechar tem volta sem o link.
   await dialog.getByRole("button", { name: "Voltar ao mapa" }).click();

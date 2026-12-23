@@ -3,11 +3,13 @@ import { assetUrl } from "./assetUrl.js";
 import { getNodeContentPresentation, getNodeProgressPresentation } from "./nodeProgressPresentation.js";
 
 const NODE_RADIUS = 22;
-const LEVEL_HEIGHT = 120;
-const NODE_SPACING = 110;
-const MARGIN = 90;
+const LEVEL_HEIGHT = 160;
+// Cabe o maior rótulo de teste sem encostar no vizinho.
+const NODE_SPACING = 124;
+const MARGIN_X = 60;
+const MARGIN_Y = 52;
 const GRID_WIDTH = 7;
-const SHORTCUT_GAP = 36;
+const SHORTCUT_GAP = 28;
 const ICONS_BY_ROOM_TYPE = {
   normal: assetUrl("/assets/icons/normal.svg"),
   elite: assetUrl("/assets/icons/elite.svg"),
@@ -27,14 +29,14 @@ function positionNodes(levels) {
   const rightmostColumn = Math.max(GRID_WIDTH - 1, ...levels.flat().map(node => node.column));
   const gap = rightmostColumn >= GRID_WIDTH ? SHORTCUT_GAP : 0;
   const gridWidth = rightmostColumn * NODE_SPACING + gap;
-  const svgWidth = Math.max(700, gridWidth + MARGIN * 2);
-  const svgHeight = (levels.length - 1) * LEVEL_HEIGHT + MARGIN * 2;
+  const svgWidth = gridWidth + MARGIN_X * 2;
+  const svgHeight = (levels.length - 1) * LEVEL_HEIGHT + MARGIN_Y * 2;
   const startX = (svgWidth - gridWidth) / 2;
 
   levels.forEach((levelNodes, levelIndex) => {
     levelNodes.forEach((node) => {
       node.x = startX + node.column * NODE_SPACING + (node.column >= GRID_WIDTH ? gap : 0);
-      node.y = svgHeight - MARGIN - levelIndex * LEVEL_HEIGHT;
+      node.y = svgHeight - MARGIN_Y - levelIndex * LEVEL_HEIGHT;
     });
   });
 
@@ -51,16 +53,16 @@ function createCheckLabel(node) {
   const check = createSvgElement("text");
 
   check.textContent = `${node.skill} ${node.dc}`;
-  check.setAttribute("y", "34");
+  check.setAttribute("y", "35");
   check.setAttribute("class", "check-text");
 
-  const backgroundWidth = Math.max(62, check.textContent.length * 6 + 12);
+  const backgroundWidth = Math.max(66, check.textContent.length * 6.8 + 12);
 
   checkBackground.setAttribute("class", "check-background");
   checkBackground.setAttribute("x", String(-backgroundWidth / 2));
   checkBackground.setAttribute("y", "24");
   checkBackground.setAttribute("width", String(backgroundWidth));
-  checkBackground.setAttribute("height", "18");
+  checkBackground.setAttribute("height", "21");
   checkBackground.setAttribute("rx", "4");
 
   checkGroup.setAttribute("class", "check-label");
@@ -189,8 +191,10 @@ export function createMapRenderer({ svg, onNodeOpen, hiddenNodeIcon = assetUrl("
     const { svgWidth, svgHeight } = positionNodes(levels);
 
     svg.innerHTML = "";
-    svg.setAttribute("width", svgWidth);
-    svg.setAttribute("height", svgHeight);
+    // O tamanho na tela é do CSS: o mapa cresce até ocupar o espaço livre, sem encolher as letras.
+    svg.setAttribute("viewBox", `0 0 ${svgWidth} ${svgHeight}`);
+    svg.style.setProperty("--map-width", svgWidth);
+    svg.style.setProperty("--map-height", svgHeight);
 
     drawLinks(levels, columnColors);
     drawNodes(levels, columnColors);

@@ -382,6 +382,23 @@ svg {
   margin: 0 auto;
 }
 
+/* 240 px: cabeçalho, Avançar andar, orientação e rodapé. Na menor escala, os nodos têm o tamanho do desenho. */
+#map {
+  width: clamp(
+    var(--map-width, 700) * 1px,
+    min(100%, (100dvh - 240px) * var(--map-width, 700) / var(--map-height, 400)),
+    var(--map-width, 700) * 1.6px
+  );
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  .node-map-toolbar .node-advance-button {
+    min-width: 0;
+    max-width: calc(100vw - 148px);
+  }
+}
+
 .extended-exploration {
   width: min(1180px, calc(100vw - 28px));
   margin: 0 auto;
@@ -2084,7 +2101,7 @@ button.tactical-piece.is-dragging {
 
 .node .check-text {
   fill: #fff7e8;
-  font-size: 11px;
+  font-size: 13px;
   text-anchor: middle;
   dominant-baseline: middle;
   font-weight: normal;
@@ -3983,7 +4000,7 @@ details.mission-run-guidance p {
 
 .mission-node-text {
   fill: #fff7e8;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-anchor: middle;
 }

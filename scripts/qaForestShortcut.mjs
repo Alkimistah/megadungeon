@@ -121,7 +121,7 @@ try {
   const secondNode = page.getByRole("button", { name: "Atalho, encontro 2 de 2", exact: true });
   const shortcutX = await firstNode.evaluate(node => node.transform.baseVal.getItem(0).matrix.e);
   assert.ok(shortcutX - Math.max(...regularPositions) > 110, "O ramo deve ter espaço extra à direita.");
-  assert.ok(shortcutX + 22 < Number(await map.getAttribute("width")), "O SVG deve conter todo o nodo.");
+  assert.ok(shortcutX + 22 < await map.evaluate(node => node.viewBox.baseVal.width), "O SVG deve conter todo o nodo.");
   const link = map.locator(".link.is-shortcut");
   await expect(link).toHaveCount(1);
   assert.notEqual(await link.evaluate(node => getComputedStyle(node).strokeDasharray), "none");

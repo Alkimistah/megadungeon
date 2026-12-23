@@ -38,7 +38,7 @@ export function openLiveDialog({ tacticalMap, state, trigger }) {
   const message = createElement("p", "tactical-share-error");
   message.setAttribute("role", "alert");
   const code = createElement("p", "tactical-live-code");
-  code.append("Sem câmera? No app, toque em Importar mapa e digite ", createElement("strong", null, liveMaster.code));
+  code.append("Sem câmera? Na tela inicial do app, digite em “Entrar no mapa ao vivo”: ", createElement("strong", null, liveMaster.code));
 
   const share = createActionButton(navigator.share ? "Compartilhar link" : "Copiar link", "extended-action is-compact", async () => {
     try {

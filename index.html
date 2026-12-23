@@ -190,15 +190,25 @@
 
         <p id="sessionStatus" role="status" hidden></p>
 
-        <section id="resumeSection" class="home-resume" hidden>
-          <button id="resumeExpedition" class="resume-button" type="button">
-            <span class="resume-text">
-              <strong>Continuar expedição</strong>
-              <small id="resumeDetail"></small>
-            </span>
-            <span class="resume-go">Continuar ›</span>
-          </button>
-        </section>
+        <div class="home-start">
+          <section id="resumeSection" class="home-resume" hidden>
+            <button id="resumeExpedition" class="resume-button" type="button">
+              <span class="resume-text">
+                <strong>Continuar expedição</strong>
+                <small id="resumeDetail"></small>
+              </span>
+              <span class="resume-go">Continuar ›</span>
+            </button>
+          </section>
+          <section class="live-join">
+            <label for="liveCodeInput">Entrar no mapa ao vivo</label>
+            <div class="live-join-row">
+              <input id="liveCodeInput" type="text" placeholder="Código da sala" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="liveCodeStatus" />
+              <button id="liveCodeButton" type="button">Entrar</button>
+            </div>
+            <p id="liveCodeStatus" class="live-join-status" role="status"></p>
+          </section>
+        </div>
 
         <section class="home-section" aria-labelledby="newExpeditionTitle">
           <h2 id="newExpeditionTitle">Nova expedição</h2>
@@ -220,15 +230,16 @@
           <button id="rangeConfirm" class="range-start" type="submit">Iniciar masmorra ›</button>
         </section>
 
-        <section class="home-section" aria-labelledby="quickToolsTitle">
+        <section class="home-section home-tools" aria-labelledby="quickToolsTitle">
+          <button id="homeToolsToggle" class="home-tools-toggle" type="button" aria-controls="quickTools"><span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></button>
           <h2 id="quickToolsTitle">Ferramentas rápidas</h2>
-          <div class="quick-tools">
-            <button id="quickTreasure" class="quick-tool" type="button"><img src="/assets/icons/streamline-cyber--treasure-chest-open.svg" alt="" />Rolar tesouros</button>
-            <button id="quickEncounter" class="quick-tool" type="button"><img src="/assets/icons/sword-spin.svg" alt="" />Encontro avulso</button>
-            <button id="quickCity" class="quick-tool" type="button"><img src="/assets/icons/pinhead--town-buildings.svg" alt="" />Cidade de Práxis</button>
-            <button id="quickDowntime" class="quick-tool" type="button"><img src="/assets/icons/game-icons--sands-of-time.svg" alt="" />Tempo entre aventuras</button>
-            <button id="quickHouses" class="quick-tool" type="button"><img src="/assets/icons/game-icons--family-house.svg" alt="" />Casas em Práxis</button>
-            <button id="quickImportMap" class="quick-tool" type="button"><img src="/assets/icons/lucide--download.svg" alt="" />Importar mapa</button>
+          <div id="quickTools" class="quick-tools">
+            <button id="quickTreasure" class="quick-tool" type="button"><img src="/assets/icons/streamline-cyber--treasure-chest-open.svg" alt="" /><span>Rolar tesouros</span></button>
+            <button id="quickEncounter" class="quick-tool" type="button"><img src="/assets/icons/sword-spin.svg" alt="" /><span>Encontro avulso</span></button>
+            <button id="quickCity" class="quick-tool" type="button"><img src="/assets/icons/pinhead--town-buildings.svg" alt="" /><span>Cidade de Práxis</span></button>
+            <button id="quickDowntime" class="quick-tool" type="button"><img src="/assets/icons/game-icons--sands-of-time.svg" alt="" /><span>Tempo entre aventuras</span></button>
+            <button id="quickHouses" class="quick-tool" type="button"><img src="/assets/icons/game-icons--family-house.svg" alt="" /><span>Casas em Práxis</span></button>
+            <button id="quickImportMap" class="quick-tool" type="button"><img src="/assets/icons/lucide--download.svg" alt="" /><span>Importar mapa</span></button>
           </div>
         </section>
 
