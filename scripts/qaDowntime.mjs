@@ -8,6 +8,9 @@ const VIEWPORTS = [
   { width: 1024, height: 768, tag: "paisagem" },
   { width: 768, height: 1024, tag: "retrato" },
 ];
+// A senha do mestre não fica no repositório, que é público.
+const MASTER_PASSWORD = process.env.QA_MASTER_PASSWORD;
+if (!MASTER_PASSWORD) throw new Error("Defina QA_MASTER_PASSWORD com a senha do mestre para rodar esta QA.");
 const FORBIDDEN = /archon|kallyadranoch|regente velado|\bselo\b/i;
 
 function assert(condition, message) {
@@ -127,9 +130,18 @@ try {
     assert((await dialog.locator(".downtime-result-card").count()) === 2, "3 sucessos deveriam dar 2 recompensas");
     assert(squash(await firstCard.innerText()).includes("Revelação: Zegion"), "a primeira recompensa deveria ser a revelação");
     const secret = firstCard.locator(".downtime-secret p");
-    assert(!(await secret.isVisible()), "a nota do mestre deveria comecar recolhida");
+    assert((await secret.count()) === 0, "a nota do mestre nao deveria estar na tela antes da senha");
     await shot("informacao-revelacao");
     await firstCard.getByText("Só para o mestre").click();
+    const passwordInput = firstCard.getByLabel("Senha do mestre");
+    await passwordInput.fill("errada");
+    await firstCard.getByRole("button", { name: "Abrir" }).click();
+    await firstCard.getByText("Senha errada.").waitFor();
+    assert((await secret.count()) === 0, "a nota nao deveria estar na tela com a senha errada");
+    await shot("informacao-senha");
+    await passwordInput.fill(MASTER_PASSWORD);
+    await passwordInput.press("Enter");
+    await secret.waitFor();
     const secretText = squash(await secret.innerText());
     assert(secretText.length > 0 && !squash(await dialog.locator("#downtimeSummaryText").innerText()).includes(secretText),
       "a nota do mestre nao deveria entrar no resumo");

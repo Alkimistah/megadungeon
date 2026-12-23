@@ -29,7 +29,7 @@
     "qa:player-map": "node scripts/qaPlayerMap.mjs",
     "test:live-map": "node --test scripts/liveProtocol.test.mjs scripts/tacticalLive.test.mjs scripts/tacticalExplored.test.mjs",
     "qa:live-map": "node scripts/qaLiveMap.mjs",
-    "test:downtime": "node --test scripts/downtimeRules.test.mjs scripts/downtimeCraftCatalog.test.mjs scripts/downtimeQuest.test.mjs scripts/praxisRumors.test.mjs",
+    "test:downtime": "node --test scripts/downtimeRules.test.mjs scripts/downtimeCraftCatalog.test.mjs scripts/downtimeQuest.test.mjs scripts/praxisRumors.test.mjs scripts/masterPassword.test.mjs",
     "test:floors-1-10": "node scripts/validateFloors1to10.mjs",
     "test:missions": "node scripts/sampleMissionGeneration.mjs",
     "test:floors-11-20": "node scripts/validateForestMvp.test.mjs",

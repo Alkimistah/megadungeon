@@ -5657,6 +5657,7 @@ details.mission-run-guidance p {
 
 .downtime-field select,
 .downtime-field input[type="text"],
+.downtime-field input[type="password"],
 .downtime-field input[type="number"] {
   width: 100%;
   padding: 10px;
@@ -5874,6 +5875,23 @@ details.mission-run-guidance p {
   padding: 10px 12px;
   border-left: 4px solid #b48a4e;
   background: #0f0c09;
+}
+
+.downtime-password {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.downtime-password .downtime-field {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.downtime-password-error {
+  flex-basis: 100%;
+  color: #e39a86;
 }
 
 .downtime-result-card > .downtime-btn {

@@ -1,4 +1,5 @@
 import { assetUrl } from "../assetUrl.js";
+import { isMasterPassword } from "../praxis/masterPassword.js";
 import { RUMOR_SUBJECTS, subjectName } from "../praxis/praxisRumors.js";
 import { createRandomSeed, createRng } from "../random.js";
 import { rollBatch } from "../treasure/treasureBatch.js";
@@ -182,6 +183,7 @@ export function openDowntimeDialog(dialog) {
   }
 
   const S = createInitialState();
+  let masterUnlocked = false; // vale até fechar a janela
   const shell = el("div", "node-dialog downtime-dialog");
   const scroll = el("div", "downtime-scroll");
   const container = el("div", "downtime-container");
@@ -1020,15 +1022,57 @@ export function openDowntimeDialog(dialog) {
     body.append(actions);
   }
 
+  /** Nota do mestre, recolhida. O texto só entra na tela depois da senha. */
+  function buildMasterNote(entry) {
+    const secret = el("details", "downtime-secret");
+    const content = el("div");
+    const showNote = () => {
+      const note = el("p");
+      note.append(el("strong", "", `${entry.truth}. `), entry.note);
+      content.replaceChildren(note);
+    };
+    const askPassword = () => {
+      const form = el("form", "downtime-password");
+      const input = document.createElement("input");
+      input.type = "password";
+      input.autocomplete = "off";
+      const submit = el("button", "downtime-btn is-primary", "Abrir");
+      submit.type = "submit";
+      const error = el("span", "downtime-password-error");
+      error.setAttribute("role", "alert");
+      form.append(buildField("Senha do mestre", input), submit, error);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          if (await isMasterPassword(input.value)) {
+            masterUnlocked = true;
+            showNote();
+            return;
+          }
+          error.textContent = "Senha errada.";
+        } catch (cause) {
+          console.error("Falha ao conferir a senha do mestre", cause);
+          error.textContent = "Não foi possível conferir a senha. Abra o app pelo endereço https.";
+        }
+        input.select();
+      });
+      content.replaceChildren(form);
+      input.focus();
+    };
+    secret.append(el("summary", "", "Só para o mestre"), content);
+    secret.addEventListener("toggle", () => {
+      if (!secret.open) content.replaceChildren();
+      else if (masterUnlocked) showNote();
+      else askPassword();
+    });
+    return secret;
+  }
+
   /** Fala para ler na mesa e, recolhida, a nota do mestre, que não entra no resumo. */
   function buildRumorCard(entry, onRedraw) {
     const quote = el("p", "downtime-rumor");
     quote.append(el("strong", "", `${entry.teller}: `), `"${entry.text}"`);
-    const secret = el("details", "downtime-secret");
-    const note = el("p");
-    note.append(el("strong", "", `${entry.truth}. `), entry.note);
-    secret.append(el("summary", "", "Só para o mestre"), note);
-    const parts = [quote, secret];
+    const parts = [quote, buildMasterNote(entry)];
     if (entry.alternatives > 0) parts.push(makeBtn("Outro rumor", "is-small", onRedraw));
     parts.push(el("span", "downtime-sug", "Ou outra informação à escolha do jogador, com aprovação do mestre."));
     return parts;
