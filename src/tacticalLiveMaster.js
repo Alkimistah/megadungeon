@@ -1,6 +1,7 @@
 import { createLiveClient, createRoom } from "./tacticalLiveClient.js";
-import { getExploredCells } from "./tacticalExplored.js";
+import { getExploredCells, isPackedCells, packCells, unpackCells } from "./tacticalExplored.js";
 import { createPublicIds, getLivePieces, isValidPlayerArea, MAX_AREAS, toLiveScene } from "./tacticalLiveScene.js";
+import { getCombatSignature } from "./tacticalSavedCombat.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getPlayerSight } from "./tacticalSight.js";
 
@@ -66,9 +67,13 @@ function createLiveMaster() {
       return;
     }
     const getSight = () => getPlayerSight(tacticalMap, state.playerSight);
+    const cellCount = state.scene.terrain.length;
+    const known = isPackedCells(state.explored, cellCount) ? unpackCells(state.explored, cellCount) : [];
+    const explored = getExploredCells(state, getSight, known);
+    if (explored.size) state.setExplored(packCells(explored, cellCount));
     const scene = toLiveScene(tacticalMap, state.pieces, {
       sight: getSight(),
-      explored: getExploredCells(state, getSight),
+      explored,
       publicIds: publicIdsByState.get(state),
       areas: state.areas,
       traps: state.traps
@@ -167,6 +172,14 @@ function createLiveMaster() {
     });
   }
 
+  const startLimit = () => {
+    let timer;
+    const promise = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("A API do mapa ao vivo não respondeu.")), 12000);
+    });
+    return { promise, clear: () => clearTimeout(timer) };
+  };
+
   async function open() {
     room ??= readRoom();
     if (room) {
@@ -188,19 +201,16 @@ function createLiveMaster() {
     /** Abre a sala, retomando a última se ainda existir. Rejeita se a API não responder. */
     async start() {
       if (client) return;
-      let timer;
-      const limit = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("A API do mapa ao vivo não respondeu.")), 12000);
-      });
+      const limit = startLimit();
       try {
-        await Promise.race([open(), limit]);
+        await Promise.race([open(), limit.promise]);
         if (!client) throw new Error("A sala não abriu.");
       } catch (error) {
         disconnect();
         notify();
         throw error;
       } finally {
-        clearTimeout(timer);
+        limit.clear();
       }
     },
 
@@ -215,8 +225,37 @@ function createLiveMaster() {
         lastScene: null,
         unsubscribe: state.subscribe(schedulePublish)
       };
+      room = { ...room, shown: getCombatSignature(state.scene) };
+      saveRoom(room);
       publish();
       notify();
+    },
+
+    canResume(state) {
+      return !client && (room ?? readRoom())?.shown === getCombatSignature(state.scene);
+    },
+
+    /**
+     * O app recarregou com este mapa ao vivo: a sala volta sem novo toque. Só reabre o que os jogadores já viam e
+     * nunca cria sala; se a antiga acabou ou não há internet, o botão "Ao vivo" continua como sempre.
+     */
+    async resume(state, tacticalMap) {
+      if (!this.canResume(state)) return false;
+      room ??= readRoom();
+      const limit = startLimit();
+      try {
+        await Promise.race([connect(), limit.promise]);
+      } catch (error) {
+        console.error("A sala do mapa ao vivo não voltou", error);
+        disconnect();
+        notify();
+        return false;
+      } finally {
+        limit.clear();
+      }
+      if (!client) return false;
+      this.show(state, tacticalMap);
+      return true;
     },
 
     /** Inimigos que os jogadores não veem agora, para o mestre saber. */

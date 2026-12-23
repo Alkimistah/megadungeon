@@ -57,5 +57,13 @@ export function createLiveButton(tacticalMap, state) {
   }
   update();
   const unsubscribe = liveMaster.subscribe(update);
+  if (liveMaster.canResume(state)) {
+    opening = true;
+    update();
+    void liveMaster.resume(state, tacticalMap).finally(() => {
+      opening = false;
+      update();
+    });
+  }
   return { button, unsubscribe };
 }

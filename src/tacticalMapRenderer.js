@@ -5,6 +5,7 @@ import { liveMaster } from "./tacticalLiveMaster.js";
 import { createTacticalMoveTool } from "./tacticalMoveTool.js";
 import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
+import { setupPlayerView } from "./tacticalPlayerView.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "./tacticalSight.js";
 import { cellName, columnName } from "./tacticalShare.js";
@@ -588,7 +589,7 @@ function createBoardContents(tacticalMap, state, options = {}) {
     pieceControls.buttons.appendChild(board.moveTool.trigger);
     board.areaTool.card.after(board.moveTool.card);
   }
-  return { ...board, legend, addControl: pieceControls?.addControl };
+  return { ...board, legend, addControl: pieceControls?.addControl, buttons: pieceControls?.buttons };
 }
 
 function appendClimate(header, tacticalMap) {
@@ -623,7 +624,8 @@ function createTacticalEnvironmentPanel(tacticalMap, addControl) {
     : [];
   const climateItems = tacticalMap.scene?.climate ?? tacticalMap.climate ?? [];
 
-  if (!terrainItems.length && !climateItems.length) return null;
+  // Sem terreno nem clima, o painel só existe para o cartão de uma ferramenta aberta.
+  if (!terrainItems.length && !climateItems.length && !addControl) return null;
 
   if (terrainItems.length) panel.appendChild(createEnvironmentList("Terreno", terrainItems));
   if (climateItems.length) panel.appendChild(createEnvironmentList("Clima", climateItems));
@@ -668,7 +670,12 @@ function createExportButton(tacticalMap, state) {
   return button;
 }
 
-function createTacticalPanelToggle(overlay, environmentPanel, cards, updateTitle) {
+/**
+ * Círculo que esconde o painel. Escondido, ou em mapa sem terreno nem clima, os botões das peças sobem para `tools`,
+ * no topo; o painel volta enquanto o cartão de uma ferramenta está aberto.
+ */
+function setupTacticalPanel({ overlay, content, environmentPanel, cards, board, state, tools, updateTitle }) {
+  const hasInfo = Boolean(environmentPanel.querySelector(".tactical-environment-section"));
   environmentPanel.id = `tactical-environment-panel-${++environmentPanelId}`;
   const toggle = createButton("", "tactical-panel-toggle", () => {
     panelCollapsed = !panelCollapsed;
@@ -681,17 +688,36 @@ function createTacticalPanelToggle(overlay, environmentPanel, cards, updateTitle
   toggle.appendChild(circle);
 
   function sync() {
-    overlay.classList.toggle("is-panel-collapsed", panelCollapsed);
-    toggle.setAttribute("aria-expanded", String(!panelCollapsed));
-    toggle.setAttribute("aria-label", panelCollapsed ? "Mostrar painel" : "Esconder painel");
+    const isPhone = overlay.classList.contains("is-phone-map");
+    const cardOpen = cards.some(card => !card.hidden);
+    // Sem terreno nem clima, o painel também fica enquanto há áreas fixadas: é na lista dele que se mexe nelas.
+    const collapsed = !isPhone && !cardOpen && (hasInfo ? panelCollapsed : board.areaTool?.list.hidden ?? true);
+    overlay.classList.toggle("is-panel-collapsed", collapsed);
+    content.classList.toggle("has-environment", !collapsed || hasInfo);
+    toggle.disabled = cardOpen;
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggle.setAttribute("aria-label", collapsed ? "Mostrar painel" : "Esconder painel");
+    if (board.buttons) {
+      const home = collapsed ? tools : board.addControl;
+      if (board.buttons.parentElement !== home) {
+        const focused = board.buttons.contains(document.activeElement) ? document.activeElement : null;
+        if (collapsed) tools.appendChild(board.buttons);
+        else board.addControl.querySelector(".tactical-selection").after(board.buttons);
+        if (focused?.checkVisibility()) focused.focus({ preventScroll: true });
+      }
+    }
     updateTitle();
   }
 
-  const syncDisabled = () => { toggle.disabled = cards.some(card => !card.hidden); };
-  for (const card of cards) card.addEventListener("tactical-area-card-change", syncDisabled);
-  syncDisabled();
+  for (const card of cards) card.addEventListener("tactical-area-card-change", sync);
+  content.appendChild(environmentPanel);
+  if (hasInfo) content.appendChild(toggle);
   sync();
-  return toggle;
+  const unsubscribe = state?.subscribe(() => {
+    if (!overlay.isConnected) unsubscribe();
+    else if (!hasInfo) sync();
+  });
+  return sync;
 }
 
 /** `statusNode` e `onClose` são da tela dos jogadores ao vivo. Devolve `{ close }`. */
@@ -713,7 +739,8 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   const title = createElement("strong", null, titleText);
   let selectionLabel = null;
   function updateTitle() {
-    const label = overlay.classList.contains("is-panel-collapsed") && selectionLabel ? selectionLabel : titleText;
+    const isShort = overlay.classList.contains("is-panel-collapsed") || overlay.classList.contains("is-phone-map");
+    const label = isShort && selectionLabel ? selectionLabel : titleText;
     if (title.textContent !== label) title.textContent = label;
   }
   const board = createBoardContents(tacticalMap, state, {
@@ -729,7 +756,6 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     }
   });
   const environmentPanel = createTacticalEnvironmentPanel(tacticalMap, board.addControl);
-  content.classList.toggle("has-environment", Boolean(environmentPanel));
 
   function close() {
     if (isPlayers && window.location.hash.startsWith("#mapa=")) {
@@ -750,6 +776,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     board.unsubscribe?.();
     live?.unsubscribe();
     unsubscribeLive?.();
+    playerView?.destroy();
     overlay.remove();
     onClose?.();
     if (isPlayers && window.location.hash.startsWith("#mapa=")) {
@@ -769,17 +796,20 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   header.appendChild(title);
   header.appendChild(headerActions);
   panel.appendChild(header);
-  if (environmentPanel) {
-    content.appendChild(environmentPanel);
-    const cards = [board.areaTool?.card, board.moveTool?.card].filter(Boolean);
-    content.appendChild(createTacticalPanelToggle(overlay, environmentPanel, cards, updateTitle));
-  }
+  const tools = createElement("div", "tactical-map-tools");
+  title.after(tools);
+  const syncPanel = environmentPanel ? setupTacticalPanel({
+    overlay, content, environmentPanel, board, state, tools, updateTitle,
+    cards: [board.areaTool?.card, board.moveTool?.card].filter(Boolean)
+  }) : updateTitle;
   mapColumn.append(board.grid, board.legend);
-  if (board.addControl && !board.addControl.parentElement) mapColumn.appendChild(board.addControl);
   content.appendChild(mapColumn);
   panel.appendChild(content);
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
+  const playerView = isPlayers ? setupPlayerView({
+    overlay, panel, content, mapColumn, board, environmentPanel, scene: readScene(tacticalMap), state, onLayout: syncPanel
+  }) : null;
   overlay.showModal();
   return { close };
 }

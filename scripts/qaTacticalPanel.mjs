@@ -155,6 +155,10 @@ async function checkMainViewport(page, dialog) {
   const title = dialog.locator(".tactical-map-header > strong");
   const originalTitle = await title.textContent();
   await toggle.tap();
+  for (const name of ["Adicionar peça", "Área de efeito", "Mover"]) {
+    const box = await dialog.locator(".tactical-map-tools").getByRole("button", { name, exact: true }).boundingBox();
+    assert.ok(box.height >= 44, `${name} no topo com ${box.height} px`);
+  }
   const piece = dialog.getByRole("button", { name: "Azul", exact: true });
   await piece.tap();
   await expect(title).toHaveText("Azul · Aliado · 1×1 · 0 quadrados");
@@ -182,9 +186,21 @@ async function checkMainViewport(page, dialog) {
   await openBoard(page, { width: 30, height: 20 });
   await checkToggle(dialog, true);
   await closeBoard(dialog);
+  // Sem terreno nem clima, os botões ficam no topo e o painel só aparece com uma ferramenta ou áreas fixadas.
   await openBoard(page, { environment: false });
   await expect(toggle).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: "Adicionar peça", exact: true })).toBeVisible();
+  const tools = dialog.locator(".tactical-map-tools");
+  const emptyPanel = dialog.locator(".tactical-environment-panel");
+  await expect(tools.getByRole("button", { name: "Adicionar peça", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(emptyPanel).toBeHidden();
+  await tools.getByRole("button", { name: "Área de efeito", exact: true }).tap();
+  await expect(area).toBeVisible();
+  await area.getByRole("button", { name: "Fixar", exact: true }).tap();
+  await expect(emptyPanel).toBeVisible();
+  await dialog.locator(".tactical-area-list button").tap();
+  await area.getByRole("button", { name: "Remover área" }).tap();
+  await expect(emptyPanel).toBeHidden();
+  await expect(tools.getByRole("button", { name: "Mover", exact: true })).toBeInViewport({ ratio: 1 });
   await closeBoard(dialog);
 
   await page.reload();
@@ -223,11 +239,13 @@ try {
         const enemyName = "Sentinela de Monte Muralha, Guardiã das Montanhas, dos Vales e dos Portões do Mar";
         await openBoard(page, { mode, enemyName });
         const toggle = dialog.locator(".tactical-panel-toggle");
-        await checkToggle(dialog, false);
-        await toggle.tap();
-        await expect(toggle).toBeFocused();
-        await checkToggle(dialog, true);
         if (width === 390) {
+          // No celular dos jogadores não há círculo: o terreno abre pelo botão de baixo.
+          await expect(toggle).toBeHidden();
+          await expect(dialog.locator(".tactical-environment-panel")).toBeHidden();
+          await dialog.getByRole("button", { name: "Terreno", exact: true }).tap();
+          await expect(dialog.locator(".tactical-environment-panel")).toBeVisible();
+          await dialog.getByRole("button", { name: "Terreno", exact: true }).tap();
           const title = dialog.locator(".tactical-map-header > strong");
           await dialog.getByRole("button", { name: enemyName, exact: true }).tap();
           await expect(title).toContainText(enemyName);
@@ -237,8 +255,14 @@ try {
             clientWidth: el.clientWidth
           }));
           assert.ok(scrollWidth > clientWidth, `O título de ${scrollWidth} px deve encolher para ${clientWidth} px`);
-          await checkLayout(dialog);
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          assert.deepEqual(errors, []);
+          continue;
         }
+        await checkToggle(dialog, false);
+        await toggle.tap();
+        await expect(toggle).toBeFocused();
+        await checkToggle(dialog, true);
         await toggle.tap();
         await checkToggle(dialog, false);
       }

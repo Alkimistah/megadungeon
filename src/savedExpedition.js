@@ -125,7 +125,7 @@ export function createSavedExpedition({ elements, getSession, restore, selectRan
       return;
     }
     try {
-      restore(savedExpedition);
+      restore(savedExpedition, { keepCombat: true });
       elements.rangeDialog.close();
     } catch (error) {
       if (error?.code === "PLANES_OLD_SESSION") {

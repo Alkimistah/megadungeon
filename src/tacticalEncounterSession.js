@@ -5,6 +5,7 @@ import { getEnemyArt } from "./tacticalEnemyArt.js";
 import { anchorArea, AREA_SHAPES } from "./tacticalAreas.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
+import { createSavedCombat, getCombatSignature } from "./tacticalSavedCombat.js";
 import { getSceneTraps } from "./tacticalTraps.js";
 
 const partyBlocked = new Set(["wall", "pit", "abyss", "cliff", "escarpment", "obstacle", "lava", "shallow-lava"]);
@@ -163,23 +164,29 @@ function movementCost(scene, pieces, from, to) {
   return cost;
 }
 
-function createState(initialScene, initialParty) {
+/** `saved` é o que `exportCombat` devolveu para este mesmo mapa. */
+function createState(initialScene, initialParty, saved = null) {
   let scene = initialScene;
   let party = readParty(initialParty);
-  const seatByCharacter = new Map();
-  const moved = new Map();
-  const removed = new Set();
-  const removedParty = new Set();
-  let pieces = labelPieces(withParty(scene, party, seatByCharacter));
+  const seatByCharacter = new Map(saved?.seats);
+  const moved = new Map(saved?.moved.map(([id, token]) => [id, token]));
+  const removed = new Set(saved?.removed);
+  const removedParty = new Set(saved?.removedParty);
+  const savedPlaces = new Map(saved?.moved.map(([id, , x, y]) => [id, { x, y }]));
+  let pieces = labelPieces([
+    ...placePieces((piece) => savedPlaces.get(piece.id)),
+    ...(saved?.extras ?? []).map((piece) => fit(piece, piece.x, piece.y))
+  ]);
   let selectedId = null;
   let movementSquares = 0;
-  let nextId = 0;
-  let nextAreaId = 0;
-  let areas = [];
-  let playerSight = null;
+  let nextId = saved?.nextId ?? 0;
+  let nextAreaId = saved?.nextAreaId ?? 0;
+  let areas = saved?.areas ?? [];
+  let playerSight = saved?.playerSight ?? null;
+  let explored = saved?.explored ?? null;
   let sceneTraps = getSceneTraps(scene);
   let selectedTrapId = null;
-  const trapChanges = new Map(); // por id: { x, y, active }
+  const trapChanges = new Map(saved?.traps); // por id: { x, y, active }
   const listeners = new Set();
 
   function notify() {
@@ -192,6 +199,17 @@ function createState(initialScene, initialParty) {
       x: Math.max(0, Math.min(scene.width - piece.width, Math.round(x))),
       y: Math.max(0, Math.min(scene.height - piece.height, Math.round(y)))
     };
+  }
+
+  /** Peças do mapa e do grupo, sem as retiradas; as que alguém moveu ficam onde `getPlace` diz. */
+  function placePieces(getPlace) {
+    return withParty(scene, party, seatByCharacter)
+      .filter(piece => piece.kind === "party" ? !removedParty.has(piece.character) : !removed.has(piece.id))
+      .map(piece => {
+        const place = getPlace(piece);
+        const token = piece.kind === "party" ? piece.character : true;
+        return place && moved.get(piece.id) === token ? fit(piece, place.x, place.y) : piece;
+      });
   }
 
   const getTraps = () => sceneTraps.map(trap => ({ ...trap, ...trapChanges.get(trap.id) }));
@@ -246,6 +264,30 @@ function createState(initialScene, initialParty) {
       notify();
     },
 
+    /** Quadrados que os jogadores já viram, no formato de `packCells`; null enquanto o mapa não foi mostrado. */
+    get explored() { return explored; },
+
+    setExplored(packed) {
+      explored = packed;
+    },
+
+    /** O que o mestre mudou no mapa, para guardar; null quando nada mudou. */
+    exportCombat() {
+      const extras = pieces.filter(piece => piece.kind === "extra");
+      const isUntouched = !moved.size && !removed.size && !removedParty.size && !extras.length && !areas.length
+        && !trapChanges.size && playerSight === null && explored === null;
+      if (isUntouched) return null;
+      const places = new Map(pieces.map(piece => [piece.id, piece]));
+      return {
+        seats: [...seatByCharacter],
+        moved: [...moved].filter(([id]) => places.has(id)).map(([id, token]) => [id, token, places.get(id).x, places.get(id).y]),
+        removed: [...removed],
+        removedParty: [...removedParty],
+        extras, nextId, areas, nextAreaId, playerSight, explored,
+        traps: [...trapChanges]
+      };
+    },
+
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -263,13 +305,7 @@ function createState(initialScene, initialParty) {
         if (typeof token === "string" && !active.has(token)) moved.delete(id);
       }
       const existing = new Map(pieces.map(piece => [piece.id, piece]));
-      const currentPieces = withParty(scene, party, seatByCharacter)
-        .filter(piece => piece.kind === "party" ? !removedParty.has(piece.character) : !removed.has(piece.id))
-        .map(piece => {
-          const previous = existing.get(piece.id);
-          const token = piece.kind === "party" ? piece.character : true;
-          return previous && moved.get(piece.id) === token ? fit(piece, previous.x, previous.y) : piece;
-        });
+      const currentPieces = placePieces(piece => existing.get(piece.id));
       const extra = pieces.filter(piece => piece.kind === "extra").map(piece => fit(piece, piece.x, piece.y));
       pieces = labelPieces([...currentPieces, ...extra]);
       if (!pieces.some(piece => piece.id === selectedId)) setSelection(null);
@@ -379,10 +415,36 @@ function createState(initialScene, initialParty) {
   };
 }
 
-export function createTacticalEncounterSession() {
+/** Peças, áreas e armadilhas do mapa aberto. `savedCombat` guarda as do último mapa mexido além da página. */
+export function createTacticalEncounterSession(savedCombat = null) {
   let activeKey = null;
   let currentState = null;
   let party = readParty();
+
+  function openState(key, scene) {
+    const load = () => savedCombat?.load(key, getCombatSignature(scene)) ?? null;
+    let state;
+    try {
+      state = createState(scene, party, load());
+    } catch (error) {
+      // Um combate guardado ilegível não pode impedir o mapa de abrir.
+      console.error("Falha ao retomar o combate guardado", error);
+      state = createState(scene, party);
+    }
+    if (!savedCombat) return state;
+    let lastText = JSON.stringify(state.exportCombat());
+    state.subscribe(() => {
+      // O mapa que ficou para trás não apaga o que está aberto agora.
+      if (state !== currentState) return;
+      const data = state.exportCombat();
+      const text = JSON.stringify(data);
+      if (text === lastText) return;
+      lastText = text;
+      if (data) savedCombat.save(activeKey, getCombatSignature(state.scene), data);
+      else savedCombat.clear();
+    });
+    return state;
+  }
 
   return {
     activate(key) {
@@ -391,9 +453,11 @@ export function createTacticalEncounterSession() {
       currentState = null;
     },
 
-    reset() {
+    /** `keepSaved` é da sessão que volta ao abrir o app: o combate guardado é dela. */
+    reset({ keepSaved = false } = {}) {
       activeKey = null;
       currentState = null;
+      if (!keepSaved) savedCombat?.clear();
     },
 
     setParty(nextParty) {
@@ -409,13 +473,13 @@ export function createTacticalEncounterSession() {
       const scene = map.scene ?? readLegacyTacticalScene(map);
       if (!scene) return null;
       if (currentState) currentState.reconcile(scene, party);
-      else currentState = createState(scene, party);
+      else currentState = openState(key, scene);
       return currentState;
     }
   };
 }
 
-export const tacticalEncounterSession = createTacticalEncounterSession();
+export const tacticalEncounterSession = createTacticalEncounterSession(createSavedCombat());
 
 export function createStandaloneTacticalState(scene, party) {
   return createState(scene, party);

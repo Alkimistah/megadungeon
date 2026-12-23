@@ -173,14 +173,19 @@ export function createLivePlayerState({ scene, unseenCells, exploredCells, areas
 const mapKeyOf = ({ width, height, theme, ground, flow, climate, info }) =>
   JSON.stringify([width, height, theme, ground, flow, climate, info]);
 
-function openMessage(text, onClose) {
+/** `actions` põe outros botões ao lado do que fecha. */
+function openMessage(text, onClose, { title = "Mapa ao vivo", closeLabel = "Fechar", actions = [] } = {}) {
   const dialog = createElement("dialog", "tactical-share-dialog");
   const panel = createElement("div", "tactical-share-panel");
   const message = createElement("p", "tactical-share-meta", text);
   message.setAttribute("role", "status");
   const footer = createElement("div", "tactical-share-footer");
-  footer.appendChild(createActionButton("Fechar", "extended-action is-compact", () => dialog.close()));
-  panel.append(createElement("h2", null, "Mapa ao vivo"), message, footer);
+  footer.append(createActionButton(closeLabel, "extended-action is-compact", () => dialog.close()),
+    ...actions.map(([label, onClick]) => createActionButton(label, "extended-action is-compact", () => {
+      dialog.close();
+      onClick();
+    })));
+  panel.append(createElement("h2", null, title), message, footer);
   dialog.appendChild(panel);
   dialog.addEventListener("close", () => {
     dialog.remove();
@@ -189,6 +194,13 @@ function openMessage(text, onClose) {
   document.body.appendChild(dialog);
   dialog.showModal();
   return { set: (next) => { message.textContent = next; }, close: () => dialog.close() };
+}
+
+// Fora da sala, o endereço deixa de apontar para ela.
+function clearLiveHash() {
+  if (window.location.hash.startsWith("#aovivo=")) {
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
 }
 
 let leaveCurrent = null;
@@ -214,9 +226,16 @@ export function openLivePlayer(code) {
     clearTimeout(noteTimer);
     waiting?.close();
     closeMap();
-    if (window.location.hash.startsWith("#aovivo=")) {
-      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-    }
+  }
+
+  // O jogador fechou o mapa, talvez sem querer: voltar não pede o link nem o código de novo.
+  function leaveByChoice() {
+    leave();
+    openMessage("Você saiu do mapa, mas a sala continua aberta.", clearLiveHash, {
+      title: "Você saiu do mapa",
+      closeLabel: "Ir para a tela inicial",
+      actions: [["Voltar ao mapa", () => openLivePlayer(code)]]
+    });
   }
 
   function closeMap() {
@@ -262,7 +281,7 @@ export function openLivePlayer(code) {
     const { state, board } = createLivePlayerState(received, { send: (message) => client.send(message), onReturn: showNote });
     const view = openTacticalMapFullscreen({
       ...readTacticalTheme(scene), scene: board, width: scene.width, height: scene.height, terrain: scene.info, climate: scene.climate
-    }, { state, mode: "players", statusNode, onClose: () => { if (current?.view === view) leave(); } });
+    }, { state, mode: "players", statusNode, onClose: () => { if (current?.view === view) leaveByChoice(); } });
     current = { key, state, board, view };
     previous?.state.dispose();
     previous?.view.close();
@@ -287,7 +306,11 @@ export function openLivePlayer(code) {
   }
 
   let client = null;
-  waiting = openMessage("Entrando na sala…", () => { if (waiting) leave(); });
+  waiting = openMessage("Entrando na sala…", () => {
+    if (!waiting) return;
+    leave();
+    clearLiveHash();
+  });
   client = createLiveClient({
     code,
     onMessage: receive,
@@ -295,6 +318,7 @@ export function openLivePlayer(code) {
       status = next;
       if (next === "closed") {
         leave();
+        clearLiveHash();
         openMessage(reason, () => {});
       } else updateStatus();
     }

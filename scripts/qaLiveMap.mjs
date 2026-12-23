@@ -216,6 +216,7 @@ try {
 
   // O grupo se afasta: o inimigo some, e o chão por onde passaram continua, apagado.
   const dim = await explored.count();
+  await board(player).getByRole("button", { name: "Ver tudo" }).click();
   await drag(player, "ally-1", from[0] - near[0], from[1] - near[1]);
   await until(async () => await board(player).locator(".tactical-piece.is-enemy").count() === 0, "o inimigo ficou à vista no terreno apagado");
   assert.ok(await explored.count() >= dim);
@@ -302,7 +303,52 @@ try {
   await board(tv).waitFor();
   assert.equal(await board(tv).locator(".tactical-piece.is-enemy").count(), 2);
 
-  // 11. Encerrar fecha para todos, e o link antigo avisa que a sala acabou.
+  // 11. No celular, um dedo arrasta o mapa, dois mudam o zoom, e o Fechar tem volta sem o link.
+  await dialog.getByRole("button", { name: "Voltar ao mapa" }).click();
+  const frame = board(player).locator(".tactical-board-frame");
+  const boxOf = async (locator) => (await locator.boundingBox());
+  const touch = await player.context().newCDPSession(player);
+  const send = (type, points) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  if (await board(player).getByRole("button", { name: "Aproximar" }).count()) await board(player).getByRole("button", { name: "Aproximar" }).click();
+  const stage = await boxOf(board(player).locator(".tactical-stage"));
+  const mini = await boxOf(board(player).locator(".tactical-mini-map"));
+  const closeBox = await boxOf(board(player).getByRole("button", { name: "Fechar", exact: true }));
+  assert.ok(mini.x + mini.width < closeBox.x, "o mapinha ficou perto do Fechar");
+  const [cx, cy] = [stage.x + stage.width / 2, stage.y + stage.height / 2 - 60];
+  const placesBefore = await player.evaluate(() => [...document.querySelectorAll(".tactical-piece")].map((node) => node.style.cssText));
+  let before = await boxOf(frame);
+  await send("touchStart", [[cx, cy]]);
+  await send("touchMove", [[cx - 30, cy]]);
+  await send("touchMove", [[cx - 80, cy]]);
+  await send("touchEnd", []);
+  let after = await boxOf(frame);
+  assert.ok(before.x - after.x > 40, `o dedo não arrastou o mapa: ${before.x} e ${after.x}`);
+  assert.equal(Math.round(after.width), Math.round(before.width));
+  before = after;
+  await send("touchStart", [[cx - 30, cy], [cx + 30, cy]]);
+  await send("touchMove", [[cx - 50, cy], [cx + 50, cy]]);
+  await send("touchEnd", []);
+  after = await boxOf(frame);
+  assert.ok(after.width > before.width * 1.4, "dois dedos não aproximaram");
+  assert.deepEqual(await player.evaluate(() => [...document.querySelectorAll(".tactical-piece")].map((node) => node.style.cssText)), placesBefore, "arrastar o mapa moveu peças");
+  await board(player).getByRole("button", { name: "Fechar", exact: true }).click();
+  await player.getByRole("button", { name: "Voltar ao mapa" }).click();
+  await board(player).waitFor();
+  await until(async () => await board(master).locator(".tactical-live-button").textContent() !== "Ao vivo · 1", "o jogador não voltou à sala");
+
+  // Recarregar com o mapa ao vivo: a sala volta sem toque, e a peça fica onde estava.
+  await master.evaluate(() => window.__qa.state.movePiece("f1", 3, 2));
+  await master.waitForTimeout(200);
+  await master.reload();
+  await master.locator("#rangeDialog[open]").waitFor();
+  await openMasterMap(master, "neblina");
+  await until(async () => /^Ao vivo · \d/.test(await liveButton(master).textContent()), "a sala não voltou sozinha");
+  assert.equal(await master.locator(".tactical-live-dialog").count(), 0);
+  assert.deepEqual(await masterPiece(master, "f1"), [3, 2]);
+  await liveButton(master).click();
+  await dialog.waitFor();
+
+  // 12. Encerrar fecha para todos, e o link antigo avisa que a sala acabou.
   await dialog.getByRole("button", { name: "Encerrar sala" }).click();
   await player.getByText("A sala foi encerrada.").waitFor();
   assert.equal(await board(player).count(), 0);

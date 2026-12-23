@@ -170,3 +170,44 @@
     transition: none;
   }
 }
+
+.tactical-map-tools:empty {
+  display: none;
+}
+
+/* Painel escondido, ou mapa sem painel: os botões das peças ficam no topo. */
+.tactical-map-fullscreen.is-panel-collapsed .tactical-map-header > strong {
+  flex: 1 1 120px;
+}
+
+.tactical-map-tools .tactical-piece-buttons {
+  flex-wrap: nowrap;
+}
+
+.tactical-map-fullscreen .tactical-map-tools button,
+.tactical-map-fullscreen .tactical-map-actions > button {
+  min-height: 44px;
+}
+
+.tactical-map-fullscreen .tactical-map-actions > .icon-button {
+  min-width: 44px;
+}
+
+@media (max-width: 1100px) {
+  .tactical-map-fullscreen.is-panel-collapsed .tactical-map-header:has(.tactical-map-tools > *) {
+    flex-wrap: wrap;
+  }
+
+  .tactical-map-fullscreen.is-panel-collapsed .tactical-map-tools {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .tactical-map-fullscreen.is-panel-collapsed .tactical-map-fullscreen-panel:has(.tactical-map-tools > *) .tactical-board-frame {
+    width: min(100%, calc((100vh - 146px) * var(--tactical-fit-ratio, 1.4) + 22px));
+  }
+
+  .tactical-map-fullscreen.is-panel-collapsed .tactical-map-fullscreen-panel:has(.tactical-map-tools > *) .tactical-board-frame .tactical-grid {
+    max-height: calc(100vh - 146px);
+  }
+}

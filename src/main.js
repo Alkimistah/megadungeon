@@ -394,9 +394,10 @@ function setTacticalParty(value) {
   tacticalEncounterSession.setParty(tacticalParty);
 }
 
-function restoreSession(session) {
+/** `keepCombat` vale ao continuar a expedição deste aparelho: o combate guardado é dela, e não de um arquivo. */
+function restoreSession(session, { keepCombat = false } = {}) {
   validateSession(session, FLOOR_RANGES);
-  tacticalEncounterSession.reset();
+  tacticalEncounterSession.reset({ keepSaved: keepCombat });
   setTacticalParty(session.tacticalParty ?? session.tacticalPartySize);
   const savedBooks = Array.isArray(session.disabledCreatureBooks) ? session.disabledCreatureBooks : [];
   disabledCreatureBooks = creatureBooks.filter(book => savedBooks.includes(book));
@@ -592,7 +593,8 @@ function setUnknownPathsMode(isEnabled) {
 }
 
 function generateMap({ reuseSeed = false, startSession = true } = {}) {
-  tacticalEncounterSession.reset();
+  // O mapa sorteado ao abrir o app não é expedição nova.
+  tacticalEncounterSession.reset({ keepSaved: !startSession });
   currentScreen().generate({ reuseSeed, startSession });
 }
 
