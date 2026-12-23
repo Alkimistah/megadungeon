@@ -199,7 +199,7 @@ export const PRAXIS_AREAS = [
           "Alguns aventureiros juram ter visto na simulação monstros que encontraram dias depois na masmorra.",
           "Ramira sabe exatamente até onde pode pressionar cada grupo sem matá-lo.",
           "Quem completa o treinamento pela primeira vez recebe um acesso gratuito à masmorra.",
-          "Quem se recusa a usar esse acesso não pode deixar Práxis.",
+          "Quem deixa Práxis sem usar o acesso gratuito quase sempre volta para usá-lo.",
           "As ilusões sangram, mas o sangue some antes de tocar o chão.",
           "Ramira dorme dentro de uma flor no camarote mais alto.",
           "Grupos que se saem bem demais são chamados para uma segunda rodada, sem plateia.",
@@ -216,7 +216,7 @@ export const PRAXIS_AREAS = [
           "text": "Zegion, o comandante, é um escarubiano de poucas palavras e presença intimidadora: um guerreiro envolto num exoesqueleto negro, com articulações douradas e um chifre em forma de espada, de ponta vermelha, na testa. Soles é o agente mais eficiente: um elfo silencioso e elegante, investigador e mensageiro, quase impossível de perceber quando não quer ser visto."
         },
         "rumors": [
-          "Os Vigias já executaram aventureiros que tentaram sair da cidade sem autorização depois do treinamento.",
+          "Quem vai embora de Práxis sente o pulso pesado por dias, como se a pulseira ainda estivesse ali.",
           "Alguns Vigias nunca saem do turno, mas continuam trabalhando normalmente.",
           "Muitos exploram a masmorra no começo e no fim dos turnos. Alguns dizem que até dormem lá dentro.",
           "Zegion nunca levanta a voz, porque nunca precisou.",

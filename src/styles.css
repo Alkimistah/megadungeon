@@ -5857,6 +5857,29 @@ details.mission-run-guidance p {
   font-size: 0.9rem;
 }
 
+.downtime-rumor {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.55;
+}
+
+.downtime-secret summary {
+  padding: 10px 0;
+  color: #f3d9a6;
+  cursor: pointer;
+}
+
+.downtime-secret p {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid #b48a4e;
+  background: #0f0c09;
+}
+
+.downtime-result-card > .downtime-btn {
+  justify-self: start;
+}
+
 .downtime-treasure-box {
   display: grid;
   gap: 8px;

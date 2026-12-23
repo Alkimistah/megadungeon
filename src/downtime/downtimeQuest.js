@@ -1,4 +1,5 @@
 import { PRAXIS_AREAS, drawRumor } from "../praxis/praxisCity.js";
+import { subjectName, subjectRumors, subjectWatchers } from "../praxis/praxisRumors.js";
 import { COLUMN_LABELS } from "../treasure/treasureBatch.js";
 import { pick, randomInt } from "../random.js";
 import {
@@ -8,6 +9,9 @@ import {
   ruinLoss,
   trainingBenefits,
 } from "./downtimeRules.js";
+
+/** O que o personagem procura (LB p. 278-279). Sem objetivo, toda recompensa é sorteada. */
+export const QUEST_GOALS = ["information", "other", "none"];
 
 const VALID_COLUMNS = new Set(["money", "items", "both"]);
 
@@ -95,7 +99,34 @@ function rollReward(level, usedNpcNames, rng) {
   return { die, side: "reward", type: "power", title: "Poder", benefit };
 }
 
-function rollPunishment(level, rng) {
+/**
+ * Rumor sobre o assunto escolhido: pista ou revelação.
+ * `current` é o texto em cena: "Outro rumor" não o repete quando há alternativa.
+ */
+export function drawSubjectRumor({ subject, depth, current }, rng) {
+  const all = subjectRumors(subject, depth);
+  const others = all.filter(({ text }) => text !== current);
+  const rumor = pick(rng, others.length ? others : all);
+  return {
+    side: "reward",
+    type: "rumor",
+    title: `${depth === "revelation" ? "Revelação" : "Pista"}: ${rumor.npc}`,
+    subject,
+    depth,
+    alternatives: all.length - 1,
+    ...rumor,
+  };
+}
+
+/** Primeira recompensa de uma busca com objetivo: o que o personagem queria. */
+function wantedReward({ goal, subject, successes }, rng) {
+  if (goal === "information") {
+    return drawSubjectRumor({ subject, depth: successes === 3 ? "revelation" : "clue" }, rng);
+  }
+  return { side: "reward", type: "wanted", title: "O que procurava" };
+}
+
+function rollPunishment(level, watchers, rng) {
   const die = randomInt(rng, 1, 6);
   if (die === 1) {
     return { die, side: "punishment", type: "ruin", title: "Ruína (menor)", severity: "minor", ...ruinLoss(level, "minor") };
@@ -104,7 +135,7 @@ function rollPunishment(level, rng) {
     return { die, side: "punishment", type: "shaken", title: "Abalo", pm: -level };
   }
   if (die === 3) {
-    return { die, side: "punishment", type: "complication", title: "Complicação", npc: pick(rng, praxisNpcs()) };
+    return { die, side: "punishment", type: "complication", title: "Complicação", npc: pick(rng, watchers) };
   }
   if (die === 4) {
     return { die, side: "punishment", type: "wound", title: "Ferimento", pv: -level };
@@ -115,14 +146,19 @@ function rollPunishment(level, rng) {
   return { die, side: "punishment", type: "ruin", title: "Ruína (maior)", severity: "major", ...ruinLoss(level, "major") };
 }
 
-/** Sorteia as consequências (castigos ou recompensas) de uma busca. */
-export function rollQuestConsequences({ level, successes, bold }, rng) {
+/** Consequências de uma busca. Com objetivo, a primeira recompensa é o que o personagem queria e o resto é sorteado. */
+export function rollQuestConsequences({ level, successes, bold, goal = "none", subject = null }, rng) {
+  if (!QUEST_GOALS.includes(goal)) throw new RangeError(`Objetivo de busca desconhecido: ${goal}`);
+  if (goal === "information") subjectName(subject);
   const { punishments, rewards } = questOutcome(successes, bold);
   if (punishments > 0) {
-    return Array.from({ length: punishments }, () => rollPunishment(level, rng));
+    const watchers = goal === "information" ? subjectWatchers(subject) : praxisNpcs();
+    return Array.from({ length: punishments }, () => rollPunishment(level, watchers, rng));
   }
   const usedNpcNames = new Set();
-  return Array.from({ length: rewards }, () => rollReward(level, usedNpcNames, rng));
+  const wanted = rewards > 0 && goal !== "none" ? [wantedReward({ goal, subject, successes }, rng)] : [];
+  const drawn = Array.from({ length: rewards - wanted.length }, () => rollReward(level, usedNpcNames, rng));
+  return [...wanted, ...drawn];
 }
 
 /** Textos prontos (título, corpo e resumo curto) para cada consequência da busca. */
@@ -139,6 +175,18 @@ export function entryText(entry) {
         title: "Favor",
         body: `Um favor de um NPC (sugestão: ${entry.npc.name}, ${entry.npc.place}) ou outro favor à escolha do jogador, com aprovação do mestre. Vale por uma cena.`,
         short: `Favor (sugestão: ${entry.npc.name}).`,
+      };
+    case "rumor":
+      return {
+        title: entry.title,
+        body: `${entry.teller}: "${entry.text}"`,
+        short: `${entry.title}. ${entry.teller}: "${entry.text}"`,
+      };
+    case "wanted":
+      return {
+        title: entry.title,
+        body: "O personagem consegue o que queria, com aprovação do mestre.",
+        short: "Consegue o que procurava.",
       };
     case "information":
       return {

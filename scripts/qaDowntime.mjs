@@ -113,6 +113,42 @@ try {
     const stripAfterRestart = squash(await dialog.locator(".downtime-strip").innerText());
     assert(stripAfterRestart.includes("a rolar"), `3a pericia deveria voltar a "a rolar", veio: ${stripAfterRestart}`);
 
+    // 3b. Informação sobre um NPC: 3 sucessos dão a revelação dele, e a nota do mestre fica recolhida e fora do resumo.
+    await dialog.locator('[data-seg="goal"] button[data-v="information"]').click();
+    await dialog.locator("#downtimeSubject").selectOption("npc:zegion");
+    await dialog.getByLabel(/Busca ousada/i).uncheck();
+    await shot("informacao-assunto");
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    await dialog.getByRole("button", { name: "Rolar 3ª perícia" }).click();
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+    await dialog.locator('[data-seg="ok"] button[data-v="3"]').click();
+    await dialog.getByRole("button", { name: "Ver resultado" }).click();
+    const firstCard = dialog.locator(".downtime-result-card").first();
+    assert((await dialog.locator(".downtime-result-card").count()) === 2, "3 sucessos deveriam dar 2 recompensas");
+    assert(squash(await firstCard.innerText()).includes("Revelação: Zegion"), "a primeira recompensa deveria ser a revelação");
+    const secret = firstCard.locator(".downtime-secret p");
+    assert(!(await secret.isVisible()), "a nota do mestre deveria comecar recolhida");
+    await shot("informacao-revelacao");
+    await firstCard.getByText("Só para o mestre").click();
+    const secretText = squash(await secret.innerText());
+    assert(secretText.length > 0 && !squash(await dialog.locator("#downtimeSummaryText").innerText()).includes(secretText),
+      "a nota do mestre nao deveria entrar no resumo");
+    await shot("informacao-mestre");
+
+    // Pista: "Outro rumor" troca a fala.
+    await dialog.getByRole("button", { name: "Voltar", exact: true }).click();
+    await dialog.locator('[data-seg="ok"] button[data-v="2"]').click();
+    await dialog.getByRole("button", { name: "Ver resultado" }).click();
+    const quote = dialog.locator(".downtime-rumor");
+    const before = await quote.innerText();
+    await dialog.getByRole("button", { name: "Outro rumor" }).click();
+    assert((await quote.innerText()) !== before, '"Outro rumor" deveria trocar a fala');
+    assert(squash(await dialog.locator("#downtimeSummaryText").innerText()).includes(squash(await quote.innerText())),
+      "o resumo deveria acompanhar o rumor novo");
+    await checkNoSecrets("busca-informacao");
+    await dialog.getByRole("button", { name: "Voltar ao início" }).click();
+    await dialog.getByRole("button", { name: "Continuar" }).click();
+
     // Volta ao início para testar Sustento.
     await dialog.getByRole("button", { name: "Voltar" }).click();
 

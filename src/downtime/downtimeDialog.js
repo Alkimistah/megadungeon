@@ -1,8 +1,9 @@
 import { assetUrl } from "../assetUrl.js";
+import { RUMOR_SUBJECTS, subjectName } from "../praxis/praxisRumors.js";
 import { createRandomSeed, createRng } from "../random.js";
 import { rollBatch } from "../treasure/treasureBatch.js";
 import { CRAFT_ITEMS } from "./craftCatalog.js";
-import { entryText, rollQuestConsequences, treasureRequest } from "./downtimeQuest.js";
+import { drawSubjectRumor, entryText, rollQuestConsequences, treasureRequest } from "./downtimeQuest.js";
 import {
   ATTRIBUTES,
   T20_SKILLS,
@@ -67,6 +68,8 @@ function createInitialState() {
       passed: null,
     },
     quest: {
+      goal: "other",
+      subject: RUMOR_SUBJECTS[0].id,
       desc: "",
       p1: "Investigação",
       p2: "Diplomacia",
@@ -78,6 +81,12 @@ function createInitialState() {
     },
   };
 }
+
+const GOAL_NOTES = {
+  information: "Com 2 sucessos, uma pista sobre o assunto. Com 3, uma revelação e mais uma recompensa sorteada.",
+  other: "Com 2 sucessos, o personagem consegue o que queria. Com 3, ganha mais uma recompensa sorteada (LB p. 279).",
+  none: "O personagem se aventura sem rumo, e todas as recompensas são sorteadas (LB p. 279).",
+};
 
 function remainingWeeksText(weeks) {
   const left = 4 - weeks;
@@ -231,6 +240,7 @@ export function openDowntimeDialog(dialog) {
       } else if (S.action === "busca") {
         const q = S.quest;
         chips.push([q.bold ? "Busca ousada" : "Busca", false]);
+        if (q.goal === "information") chips.push([`Assunto: ${subjectName(q.subject)}`, false]);
         const thirdText = q.third ? `${q.third.roll} ${q.third.skill}` : "3ª a rolar";
         chips.push([`${q.p1} + ${q.p2} + ${thirdText}`, true]);
         chips.push([`CD ${questDc(S.level, q.bold)} · 3 testes`, true]);
@@ -844,20 +854,61 @@ export function openDowntimeDialog(dialog) {
     body.append(box, buildEndActions("w2", () => summaryText, box));
   }
 
+  function buildSubjectSelect(q) {
+    const select = document.createElement("select");
+    select.id = "downtimeSubject";
+    for (const [kind, label] of [["trama", "Tramas"], ["npc", "NPCs"]]) {
+      const group = document.createElement("optgroup");
+      group.label = label;
+      for (const subject of RUMOR_SUBJECTS.filter((it) => it.kind === kind)) {
+        const opt = document.createElement("option");
+        opt.value = subject.id;
+        opt.textContent = subject.name;
+        if (subject.id === q.subject) opt.selected = true;
+        group.append(opt);
+      }
+      select.append(group);
+    }
+    select.addEventListener("change", () => {
+      q.subject = select.value;
+      renderStrip();
+    });
+    return select;
+  }
+
   function renderQuest1() {
     const q = S.quest;
     body.append(
       el("h3", "downtime-step-title", "Busca · 1/3"),
       el("p", "downtime-step-sub", "O jogador descreve o plano em linhas gerais (LB p. 278)."),
     );
+    body.append(
+      el("span", "downtime-label", "O que o personagem procura"),
+      buildSeg(
+        "goal",
+        [
+          ["information", "Informação", "sobre Práxis"],
+          ["other", "Outra coisa", "item, favor, resposta"],
+          ["none", "Sem objetivo", "tudo sorteado"],
+        ],
+        q.goal,
+        (val) => {
+          q.goal = val;
+          render();
+        },
+      ),
+    );
+    if (q.goal === "information") body.append(buildField("Assunto", buildSubjectSelect(q)));
+    body.append(el("p", "downtime-note", GOAL_NOTES[q.goal]));
+
     const descInput = document.createElement("input");
     descInput.type = "text";
     descInput.value = q.desc;
-    descInput.placeholder = "Ex.: descobrir quem compra cristais vermelhos";
+    descInput.placeholder = "Ex.: pagar bebidas na taverna e ouvir as conversas";
     descInput.addEventListener("input", () => {
       q.desc = descInput.value;
     });
-    body.append(buildField("O que busca (opcional, entra no resumo)", descInput));
+    body.append(buildField("Como busca (opcional, entra no resumo)", descInput));
 
     const makeSkillSelect = (value, onChange) => {
       const sel = document.createElement("select");
@@ -957,7 +1008,7 @@ export function openDowntimeDialog(dialog) {
         "is-primary",
         () => {
           q.rolls = rollQuestConsequences(
-            { level: S.level, successes: q.ok, bold: q.bold },
+            { level: S.level, successes: q.ok, bold: q.bold, goal: q.goal, subject: q.subject },
             createRng(createRandomSeed()),
           );
           q.treasureTotals = new Map();
@@ -967,6 +1018,20 @@ export function openDowntimeDialog(dialog) {
       ),
     );
     body.append(actions);
+  }
+
+  /** Fala para ler na mesa e, recolhida, a nota do mestre, que não entra no resumo. */
+  function buildRumorCard(entry, onRedraw) {
+    const quote = el("p", "downtime-rumor");
+    quote.append(el("strong", "", `${entry.teller}: `), `"${entry.text}"`);
+    const secret = el("details", "downtime-secret");
+    const note = el("p");
+    note.append(el("strong", "", `${entry.truth}. `), entry.note);
+    secret.append(el("summary", "", "Só para o mestre"), note);
+    const parts = [quote, secret];
+    if (entry.alternatives > 0) parts.push(makeBtn("Outro rumor", "is-small", onRedraw));
+    parts.push(el("span", "downtime-sug", "Ou outra informação à escolha do jogador, com aprovação do mestre."));
+    return parts;
   }
 
   function buildQuestSummaryText() {
@@ -1010,7 +1075,7 @@ export function openDowntimeDialog(dialog) {
         `downtime-result downtime-result-card${entry.side === "punishment" ? " is-bad" : ""}`,
       );
       const cardHead = el("div", "downtime-result-card-head");
-      cardHead.append(el("span", "downtime-die", `d6 = ${entry.die}`), el("strong", "", info.title));
+      cardHead.append(el("span", "downtime-die", entry.die ? `d6 = ${entry.die}` : "Pedido"), el("strong", "", info.title));
       card.append(cardHead);
 
       if (entry.type === "treasure") {
@@ -1044,6 +1109,11 @@ export function openDowntimeDialog(dialog) {
         });
         treasureBox.append(hint, rollBtn);
         card.append(treasureBox);
+      } else if (entry.type === "rumor") {
+        card.append(...buildRumorCard(entry, () => {
+          q.rolls[idx] = drawSubjectRumor({ ...entry, current: entry.text }, createRng(createRandomSeed()));
+          render();
+        }));
       } else if (entry.type === "curse") {
         const p = el("p", "", "Um efeito de Rogar Maldição na próxima aventura, à escolha do mestre:");
         p.style.margin = "0";

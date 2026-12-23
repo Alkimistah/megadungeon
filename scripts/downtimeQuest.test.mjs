@@ -174,3 +174,44 @@ test("entryText traz textos fixos de sugestão para Favor e Informação e summa
     `Busca ousada (mapa do subsolo) — Investigação, Percepção, 15 Diplomacia; CD 28: 3 sucessos. ${favorTxt.short} ${infoTxt.short}`,
   );
 });
+
+test("com objetivo, a primeira recompensa é o pedido e as outras são sorteadas", () => {
+  for (const [successes, bold, total] of [[2, false, 1], [3, false, 2], [2, true, 2], [3, true, 3]]) {
+    for (let i = 0; i < 50; i += 1) {
+      const roll = (extra) => rollQuestConsequences({ level: 6, successes, bold, ...extra }, createRng(`goal-${i}`));
+      const other = roll({ goal: "other" });
+      assert.equal(other.length, total);
+      assert.equal(other[0].type, "wanted");
+      const info = roll({ goal: "information", subject: "npc:zegion" });
+      assert.equal(info.length, total);
+      assert.equal(info[0].type, "rumor");
+      assert.equal(info[0].npc, "Zegion");
+      assert.equal(info[0].depth, successes === 3 ? "revelation" : "clue");
+      for (const entry of [...other.slice(1), ...info.slice(1)]) assert.ok(entry.die >= 1 && entry.die <= 6);
+    }
+  }
+});
+
+test("com objetivo, 1 sucesso não dá nada e a complicação vem da trama do assunto", () => {
+  assert.deepEqual(rollQuestConsequences({ level: 6, successes: 1, bold: true, goal: "other" }, createRng("um")), []);
+  const watchers = new Set();
+  for (let i = 0; i < 300; i += 1) {
+    const [entry] = rollQuestConsequences({ level: 6, successes: 0, goal: "information", subject: "npc:heitor" }, createRng(`c-${i}`));
+    assert.equal(entry.side, "punishment");
+    if (entry.type === "complication") watchers.add(entry.npc.name);
+  }
+  assert.deepEqual([...watchers].sort(), ["Benamar Rubrion", "Heitor Granbel"]);
+});
+
+test("o resumo leva a fala do rumor e nunca a nota do mestre", () => {
+  const [entry] = rollQuestConsequences({ level: 6, successes: 2, goal: "information", subject: "trama:sonho" }, createRng("resumo"));
+  const { body, short } = entryText(entry);
+  assert.ok(short.includes(entry.text) && body.includes(entry.text));
+  assert.ok(!short.includes(entry.note) && !body.includes(entry.note));
+});
+
+test("objetivo ou assunto desconhecido é recusado", () => {
+  const rng = createRng("erro");
+  assert.throws(() => rollQuestConsequences({ level: 6, successes: 2, goal: "x" }, rng), RangeError);
+  assert.throws(() => rollQuestConsequences({ level: 6, successes: 2, goal: "information", subject: "npc:x" }, rng), RangeError);
+});
