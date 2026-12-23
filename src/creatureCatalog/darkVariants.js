@@ -149,13 +149,11 @@ const SHEETS = {
   },
   necromante: {
     attack: 22,
-    // No catálogo, o equipamento e o tesouro vieram grudados nas perícias.
-    clean: { skillsText: "Conhecimento +14, Misticismo +16.", equipment: "Adaga, essência de mana." },
     forms: [{
       nd: 9,
       actions: ["Adaga +{A} (1d4+1 mais 1d8 de trevas, 19)."],
       swaps: {
-        "Ergam-se!": [["2d8 pontos", "2d8+2 pontos"], ["Defesa 25", "Defesa 28"], ["veneno. e", "veneno."]],
+        "Ergam-se!": [["2d8 pontos", "2d8+2 pontos"], ["Defesa 25", "Defesa 28"]],
         Magias: [["7º nível (CD 26, 28", "9º nível (CD 30, 32"]],
         "Crânio Voador*": [["6d8+6", "7d8+7"]],
         "Toque Vampírico*": [["10d6", "12d6"]]
@@ -205,5 +203,5 @@ export function getDarkVariants(base) {
   const sheet = SHEETS[base.id];
   if (!sheet) return [];
   // Todas são treinadas em Iniciativa e Percepção na ficha do livro.
-  return sheet.forms.map((form) => buildPlaneVariant({ ...base, ...sheet.clean }, { trained: [true, true], ...sheet }, form));
+  return sheet.forms.map((form) => buildPlaneVariant(base, { trained: [true, true], ...sheet }, form));
 }

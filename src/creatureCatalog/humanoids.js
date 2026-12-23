@@ -1278,7 +1278,7 @@ export const necromante = {
         {
             "name": "Ergam-se!",
             "timing": "completa",
-            "text": "O necromante conjura seis mortos-vivos feitos de sombra em espaços desocupados em alcance curto. No turno do necromante, cada morto-vivo pode andar (deslocamento 9m) e causar dano a uma criatura adjacente (2d8 pontos de dano de trevas). Os mortos-vivos têm For 3, Des 3, Defesa 25 e todos os outros atributos nulos; eles têm 1 PV e falham automaticamente em qualquer teste de resistência ou oposto, mas são imunes a atordoamento, dano não letal, doença, encantamento, fadiga, frio, ilusão, paralisia, sono e veneno. e",
+            "text": "O necromante conjura seis mortos-vivos feitos de sombra em espaços desocupados em alcance curto. No turno do necromante, cada morto-vivo pode andar (deslocamento 9m) e causar dano a uma criatura adjacente (2d8 pontos de dano de trevas). Os mortos-vivos têm For 3, Des 3, Defesa 25 e todos os outros atributos nulos; eles têm 1 PV e falham automaticamente em qualquer teste de resistência ou oposto, mas são imunes a atordoamento, dano não letal, doença, encantamento, fadiga, frio, ilusão, paralisia, sono e veneno.",
             "magical": true,
             "cost": "5 PM"
         },
@@ -1317,9 +1317,9 @@ export const necromante = {
             "cost": "6 PM"
         }
     ],
-    equipment: "",
+    equipment: "Adaga, essência de mana.",
     treasure: "Dobro.",
-    skillsText: "Conhecimento +14, Misticismo +16. Equipamento Adaga, essência de mana. Tesouro Dobro"
+    skillsText: "Conhecimento +14, Misticismo +16."
 };
 
 export const goblinSalteador = {
