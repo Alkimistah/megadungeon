@@ -148,6 +148,10 @@ try {
   assert.ok(initial.every(([x, y]) => x !== 8 || y >= 10), "A faixa de parede não deve acender");
   await captureOpenCard(page, view, "1138x712-mestre.png");
 
+  // 3b. O quadrado do inimigo fica sem destaque.
+  assert.ok(!initial.some(([x, y]) => x === 6 && y === 7), "O inimigo não deve estar em célula acesa");
+  assert.ok(initial.some(([x, y]) => x === 6 && y === 6), "O quadrado ao lado do inimigo continua aceso");
+
   // 4. Um toque no centro de uma célula acesa vazia move a peça.
   assert.ok(initial.some(([x, y]) => x === 4 && y === 6), "O destino vazio deve estar aceso");
   await tapCell(page, view.grid, 4, 6);
@@ -294,7 +298,7 @@ try {
   await expect(embeddedPage.locator(".tactical-move-card")).toHaveCount(0);
   await embeddedPage.close();
 
-  console.log("QA tactical move OK (18 verificações)");
+  console.log("QA tactical move OK (19 verificações)");
 } finally {
   await browser.close();
 }

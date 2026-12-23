@@ -121,14 +121,66 @@ test("árvore em feature conta como árvore", () => {
   assert.equal(at(climb, 1, 0, scene.width), 1);
 });
 
-test("inimigo é difícil para todos os tipos, aliado não; destino ocupado vale", () => {
+test("aliado não atrapalha: passa por ele e pode terminar no lugar dele", () => {
+  const scene = sceneFrom(["..."]);
+  const map = getReachableSquares(scene, [piece, { ...piece, id: "p2", x: 1 }], "p1", { type: "normal", meters: 9 });
+  assert.equal(at(map, 1, 0, scene.width), 1);
+  assert.equal(at(map, 2, 0, scene.width), 2);
+});
+
+test("por terra, água e escalada, inimigo não se atravessa: contorna", () => {
+  const enemy = { ...piece, id: "e1", side: "enemy", x: 1 };
+  for (const type of ["normal", "swim", "climb"]) {
+    const corridor = sceneFrom(["...."]);
+    assert.equal(getReachableSquares(corridor, [piece, enemy], "p1", { type, meters: 15 }).size, 1, type);
+    const open = sceneFrom(["....", "...."]);
+    const map = getReachableSquares(open, [piece, enemy], "p1", { type, meters: 9 });
+    assert.equal(at(map, 1, 0, open.width), undefined, type);
+    assert.equal(at(map, 2, 0, open.width), 4, type);
+  }
+});
+
+test("inimigo também não atravessa o grupo", () => {
   const scene = sceneFrom(["...."]);
-  const pieces = [piece, { ...piece, id: "p2", side: "enemy", x: 1 }, { ...piece, id: "p3", x: 2 }];
-  const normal = getReachableSquares(scene, pieces, "p1", { type: "normal", meters: 9 });
-  const fly = getReachableSquares(scene, pieces, "p1", { type: "fly", meters: 9 });
-  assert.equal(at(normal, 1, 0, scene.width), 2);
-  assert.equal(at(normal, 2, 0, scene.width), 3);
-  assert.equal(at(fly, 1, 0, scene.width), 2);
+  const map = getReachableSquares(scene, [piece, { ...piece, id: "e1", side: "enemy", x: 1 }], "e1", { type: "normal", meters: 9 });
+  assert.equal(at(map, 0, 0, scene.width), undefined);
+  assert.equal(at(map, 3, 0, scene.width), 2);
+});
+
+test("o voo passa por cima do inimigo, como terreno difícil, sem terminar nele", () => {
+  const scene = sceneFrom(["...."]);
+  const map = getReachableSquares(scene, [piece, { ...piece, id: "e1", side: "enemy", x: 1 }], "p1", { type: "fly", meters: 9 });
+  assert.equal(at(map, 1, 0, scene.width), undefined);
+  assert.equal(at(map, 2, 0, scene.width), 3);
+});
+
+test("criatura grande não termina com parte do corpo em cima de um inimigo", () => {
+  const scene = sceneFrom([".....", "....."]);
+  const large = { ...piece, width: 2, height: 2 };
+  const map = getReachableSquares(scene, [large, { ...piece, id: "e1", side: "enemy", x: 3, y: 1 }], "p1", { type: "normal", meters: 15 });
+  assert.equal(at(map, 1, 0, scene.width), 1);
+  assert.equal(at(map, 2, 0, scene.width), undefined);
+  assert.equal(at(map, 3, 0, scene.width), undefined);
+});
+
+test("Colossal e Médio se atravessam, sem terminar um em cima do outro; Enorme e Médio não", () => {
+  const scene = sceneFrom(Array(6).fill("........"));
+  const enemy = { ...piece, id: "e1", side: "enemy", x: 1, width: 6, height: 6 };
+  const colossal = getReachableSquares(scene, [piece, enemy], "p1", { type: "normal", meters: 30 });
+  assert.equal(at(colossal, 3, 0, scene.width), undefined);
+  assert.equal(at(colossal, 7, 0, scene.width), 13);
+  const corridor = sceneFrom(Array(3).fill("....."));
+  const huge = getReachableSquares(corridor, [piece, { ...enemy, width: 3, height: 3 }], "p1", { type: "normal", meters: 30 });
+  assert.equal(at(huge, 4, 0, corridor.width), undefined);
+});
+
+test("peça posta em cima de um inimigo consegue sair", () => {
+  const scene = sceneFrom(Array(3).fill("...."));
+  const enemy = { ...piece, id: "e1", side: "enemy", width: 3, height: 3 };
+  const map = getReachableSquares(scene, [{ ...piece, x: 1, y: 1 }, enemy], "p1", { type: "normal", meters: 9 });
+  assert.equal(at(map, 1, 1, scene.width), 0);
+  assert.equal(at(map, 2, 1, scene.width), undefined);
+  assert.equal(at(map, 3, 1, scene.width), 3);
 });
 
 test("criatura 2x2 não pisa em parede nem sai do mapa", () => {

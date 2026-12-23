@@ -37,6 +37,14 @@ function footprintIndices(x, y, piece, boardWidth) {
   return indices;
 }
 
+// Quem está três categorias de tamanho acima ou abaixo pode ser atravessado (Livro Básico p. 238). O lado da peça só garante
+// essa diferença entre 1 quadrado (Médio ou menor) e 6 (Colossal); nos outros casos a mesa arrasta a peça.
+const canCrossBySize = (piece, other) => Math.max(piece.width, other.width) >= 6 && Math.min(piece.width, other.width) === 1;
+
+/**
+ * Onde a peça pode terminar o movimento, com o custo de cada posição. Ninguém termina em cima de um inimigo, e só o voo ou
+ * a diferença de tamanho passa por ele. Caído, indefeso, Acrobacia e atropelar são exceções da mesa, resolvidas no arraste.
+ */
 export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
   const reachable = new Map();
   const piece = pieces.find(candidate => candidate.id === pieceId);
@@ -65,11 +73,18 @@ export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
       for (const index of feature.indices) difficultSquares.add(index);
     }
   }
+  const enemySquares = new Set();
+  const uncrossableSquares = new Set();
+  const startSquares = new Set(footprintIndices(piece.x, piece.y, piece, width));
   for (const other of pieces) {
-    if (other.side !== piece.side) {
-      for (const index of footprintIndices(other.x, other.y, other, width)) {
-        difficultSquares.add(index);
-      }
+    if (other.side === piece.side) continue;
+    const squares = footprintIndices(other.x, other.y, other, width);
+    // Quem já está em cima do inimigo, posto pelo arraste, precisa poder sair.
+    const canCross = flying || canCrossBySize(piece, other) || squares.some(index => startSquares.has(index));
+    for (const index of squares) {
+      difficultSquares.add(index);
+      enemySquares.add(index);
+      if (!canCross) uncrossableSquares.add(index);
     }
   }
 
@@ -101,7 +116,7 @@ export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
           const nextX = x + dx;
           const nextY = y + dy;
           const next = passableFootprint(nextX, nextY);
-          if (!next) continue;
+          if (!next || next.some(index => uncrossableSquares.has(index))) continue;
 
           const diagonal = dx !== 0 && dy !== 0;
           if (diagonal && !passableFootprint(nextX, y) && !passableFootprint(x, nextY)) continue;
@@ -114,7 +129,8 @@ export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
           if (nextCost > budget) continue;
 
           const destination = nextY * width + nextX;
-          if (nextCost < (reachable.get(destination) ?? Infinity)) {
+          const canEnd = !next.some(index => enemySquares.has(index));
+          if (canEnd && nextCost < (reachable.get(destination) ?? Infinity)) {
             reachable.set(destination, nextCost);
           }
 
