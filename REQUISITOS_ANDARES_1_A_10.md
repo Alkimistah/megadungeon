@@ -119,7 +119,7 @@ Os resultados abaixo têm efeito automático. O app avisa quando o efeito surge 
 
 ## Persistência
 
-A expedição guarda o andar, a fase, sucessos, falhas, ações usadas, tempo, efeitos pendentes, log recente e as cenas em curso, com encontro e mapa. Ajustes temporários de PV não são guardados. Salvamentos antigos, sem as cenas, continuam abrindo: o encontro final pendente é sorteado de novo.
+A expedição guarda o andar, a fase, sucessos, falhas, ações usadas, tempo, efeitos pendentes, log recente e as cenas em curso, com encontro e mapa. O dano nas criaturas e as criaturas extras voltam ao recarregar o app, mas não vão para o arquivo exportado. Salvamentos antigos, sem as cenas, continuam abrindo: o encontro final pendente é sorteado de novo.
 
 ## Apresentação
 

@@ -42,7 +42,8 @@ export function withCreatureAdded(encounter, item, missions = []) {
   return { ...encounter, items, temporaryAdjustments: true };
 }
 
-export function getEncounterForSave(encounter) {
+/** O encontro como foi sorteado, sem dano nem criaturas extras: o combate não vencido recomeça depois do descanso. */
+export function withoutCombatAdjustments(encounter) {
   if (!encounter?.temporaryAdjustments && !encounter?.lastHealthEdit &&
     !encounter?.items?.some(item => item.unitDamage || item.addedQuantity)) return encounter;
 
@@ -55,6 +56,10 @@ export function getEncounterForSave(encounter) {
   });
   return snapshot;
 }
+
+/** Cópia de um trecho da sessão com todos os encontros sem o combate em curso, para o arquivo exportado. */
+export const withoutCombatInside = (data) => JSON.parse(JSON.stringify(data), (key, value) =>
+  Array.isArray(value?.items) ? withoutCombatAdjustments(value) : value);
 
 function withUnitDamage(item, unitIndex, damage) {
   const unitDamage = { ...item.unitDamage };

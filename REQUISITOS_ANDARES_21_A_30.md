@@ -250,7 +250,7 @@ As missões das ilhas 21 a 29 são cenas próprias de cada ilha. `src/missions/a
 ## Persistência e compatibilidade
 
 - A expedição guarda a identidade das ilhas, os temas, os setores com objetivo, resultado e recompensas, os encontros sorteados, a exploração ativa, o combate do Centro, a emboscada, os fragmentos, o tempo e o log recente. Depois de começada, a seed deixa de ser a única fonte.
-- Ajustes temporários de PV não vão para o salvamento.
+- O dano nas criaturas volta ao recarregar o app, no meio do combate.
 - Visitas registradas em versões anteriores preservam o fluxo e o guardião originais. Ilhas que mudaram de formato só adotam o novo se a expedição ainda não as visitou.
 - Ao restaurar um salvamento, o app conta só os fragmentos das ilhas concluídas. Uma exploração ativa em ilha que voltou a ficar bloqueada é encerrada.
 

@@ -85,7 +85,7 @@ O conteúdo real do desconhecido define sua regra de ND. O ND total incorpora en
 
 - **Armadilhas.** Os registros vêm do Livro Básico e de Ameaças de Arton. Em encontros elegíveis, a chance de armadilha extra no combate normal é de 20%, com ND próprio, somado ao das criaturas sem reduzi-lo. No elite, 10% das composições tentam primeiro a variante com armadilha. A arena fixa da Quimera tem composição solo e zero armadilhas. Variações narrativas por terreno preservam a ficha de referência, o ND, a detecção, o desarme, a resistência, o dano e o mapa.
 - **Rerrolagem.** Uma composição elegível pode ser trocada por outra compatível com as restrições do nodo e o mesmo ND real de criaturas. Uma armadilha principal ou incidental em um nodo escolhido e pendente pode ser trocada por outra das fontes permitidas com o mesmo ND. O resultado aceito fica no save. Vínculos de missão, cenas fixas, encontros concluídos ou contabilizados e ajustes de combate protegem a composição contra nova rerrolagem.
-- **Reforços.** Os controles de iniciativa +2, ataque +1 e PV extras são ajustes do mestre. O reforço comum de PV soma o valor original ao máximo e ao atual, preservando o dano registrado. As anotações de dano e cura, o último lançamento e as unidades extras são temporários. Reforços salvos, ND e XP são preservados. O alvo de uma missão de extermínio ativa no nodo fica protegido contra adição manual.
+- **Reforços.** Os controles de iniciativa +2, ataque +1 e PV extras são ajustes do mestre. O reforço comum de PV soma o valor original ao máximo e ao atual, preservando o dano registrado. As anotações de dano e cura, o último lançamento e as unidades extras ficam no salvamento automático, e não no arquivo exportado. Reforços salvos, ND e XP são preservados. O alvo de uma missão de extermínio ativa no nodo fica protegido contra adição manual.
 
 ## Missões, modal e mapa tático
 
@@ -117,8 +117,8 @@ O autosave mantém a expedição atual no IndexedDB local. A retomada pelo ícon
 | Envelope da sessão | `v`, `mode`, `profile`, `floor`, `depth`, `baseDc`, `mapSeed`, `unknownPaths`, `state`, `missions` e, nas novas expedições da floresta, `forestExpedition` |
 | Estado do andar | Tentativas, exploração, conclusão, descanso, rota por nível, encontros resolvidos e os dois relógios nas sessões atuais |
 | Expedição armazenada | Versão do snapshot e da geração, seed, andar inicial, mapas dos andares e estados arquivados. Os links são exportados por ID de nodo e reconstruídos na importação |
-| Quimera | Ordem, fraquezas, atordoamento, recarga e reforços persistem. Ao retomar, PV voltam ao máximo com os reforços salvos. Um snapshot anterior com arena fixa recebe as cabeças usando a seed do andar e preserva a arena |
-| Ajustes em memória | Dano, cura, último lançamento e criaturas extras ficam na sessão aberta, inclusive ao fechar e reabrir a ficha. Retomar restaura a composição persistida e os PV máximos |
+| Quimera | Ordem, fraquezas, atordoamento, recarga e reforços persistem. Ao continuar no mesmo aparelho, os PV também voltam como estavam; ao importar um arquivo, voltam ao máximo com os reforços salvos. Um snapshot anterior com arena fixa recebe as cabeças usando a seed do andar e preserva a arena |
+| Combate em curso | Dano, cura, último lançamento e criaturas extras ficam no salvamento automático e voltam ao recarregar o app. O arquivo exportado leva a composição original e os PV máximos |
 | Sessões anteriores | Snapshots usam o grafo salvo. Códigos sem snapshot usam o caminho legado pela seed. O relógio total pode ser reconstruído a partir do progresso registrado e exibe **parcial** quando falta histórico |
 
 Alterações na ordem ou consumo do RNG, IDs, topologia ou vínculo de missões precisam de verificação com expedições novas e arquivos antigos. A versão do formato da sessão e a versão da geração são contratos distintos.

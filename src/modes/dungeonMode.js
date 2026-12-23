@@ -1,6 +1,7 @@
+import { withoutCombatInside } from "../encounterCreatureHealth.js";
 import { createExtendedExplorationState } from "../extendedExplorationState.js";
 import { createRng } from "../random.js";
-import { isCount, isRecord, isRecordList, isTextList, optional, requireRecord } from "../sessionChecks.js";
+import { isCount, isRecord, isRecordList, isSavedEncounter, isTextList, optional, requireRecord } from "../sessionChecks.js";
 
 const PHASES = new Set(["exploring", "floorEncounter", "readyToAdvance", "boss", "completed"]);
 
@@ -29,6 +30,8 @@ export const dungeonMode = {
     };
   },
 
+  toFile: (session) => ({ ...session, extendedState: withoutCombatInside(session.extendedState) }),
+
   restoreSession(session, { profile, state }) {
     state.initialize(profile, session.floor, createRng(session.mapSeed), session.extendedState);
     return {};
@@ -46,5 +49,10 @@ export const dungeonMode = {
       optional(result, ["immediateEffects", "sceneEffects"], Array.isArray, "extendedState.currentResults");
     }
     optional(state, ["currentResult", "finalEncounter", "bossEncounter"], isRecord, "extendedState");
+    for (const scene of [...(state.currentResults ?? []), state.currentResult, state.finalEncounter, state.bossEncounter]) {
+      if (!scene) continue;
+      optional(scene, ["encounterNode"], isRecord, "extendedState");
+      optional(scene.encounterNode ?? {}, ["resolvedEncounter"], isSavedEncounter, "extendedState.encounterNode");
+    }
   }
 };

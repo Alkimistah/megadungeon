@@ -64,7 +64,7 @@ Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs
 |---|---|---|
 | Entrada e tela inicial | `src/main.js`, `src/floorRanges.js`, `src/quickTools.js`, `src/homeTools.js`, `src/home.css`, `src/loadError.js`, `src/pwa.js`, `src/rangeAdvanceDialog.js`, `src/entryFloorPicker.js`, `src/timeTrackerLabels.js`, `src/partyPicker.js`, `src/styles.css` | Perfis, Modos de exploração, Salvamento, Base comum, Criaturas e armadilhas, Encontro avulso, Grade tática, Missões, Ferramentas rápidas |
 | Perfis | `src/floorProfiles/`, `src/previewAccess.js` | Base comum, Encontros e ND |
-| Modos de exploração | `src/modes/` | Entrada e tela inicial, Perfis, Salvamento, Base comum, Masmorra, Floresta, Janela do nodo, Arquipélago, Planos, Encontros e ND, Criaturas e armadilhas |
+| Modos de exploração | `src/modes/` | Entrada e tela inicial, Perfis, Salvamento, Base comum, Masmorra, Floresta, Janela do nodo, Arquipélago, Planos, Encontros e ND, Criaturas e armadilhas, Tela do encontro |
 | Salvamento | `src/savedExpedition.js`, `src/sessionChecks.js`, `src/sessionAutosave.js`, `src/sessionCode.js`, `src/sessionSnapshot.js`, `src/sessionValidation.js` | Entrada e tela inicial, Perfis, Modos de exploração, Base comum, Missões |
 | Base comum | `src/random.js`, `src/format.js`, `src/dom.js`, `src/assetUrl.js`, `src/escapeHtml.js`, `src/party.js`, `src/meeples.js`, `src/rangeEndActions.js`, `src/controls.js`, `src/controls.css` | — |
 | Masmorra | `src/extendedExploration*.js`, `src/extendedTacticalMap.js`, `src/dungeonTacticalLayouts.js` | Base comum, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática |

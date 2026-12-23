@@ -1,4 +1,3 @@
-import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { syncRerolledTrapProfile } from "./traps.js";
 
 export const DISCOVERY_MINUTES = 15;
@@ -97,7 +96,7 @@ export function createExplorationState({ getUnknownPaths = () => false } = {}) {
     const resolvedEncounters = levels
       .flat()
       .filter((node) => node.resolvedEncounter)
-      .map((node) => [node.id, getEncounterForSave(node.resolvedEncounter)]);
+      .map((node) => [node.id, node.resolvedEncounter]);
 
     return {
       attempted: [...attemptedNodeIds],
@@ -130,7 +129,7 @@ export function createExplorationState({ getUnknownPaths = () => false } = {}) {
 
     const resolvedEncounterByNode = new Map(sessionState.resolvedEncounters || []);
     levels.flat().forEach((node) => {
-      node.resolvedEncounter = getEncounterForSave(resolvedEncounterByNode.get(node.id)) || null;
+      node.resolvedEncounter = resolvedEncounterByNode.get(node.id) || null;
       syncRerolledTrapProfile(node);
     });
 

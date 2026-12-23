@@ -1,9 +1,10 @@
 import { createExplorationState } from "../appState.js";
+import { withoutCombatInside } from "../encounterCreatureHealth.js";
 import { restoreForestExpedition, serializeForestExpedition, withForestExplorationTime } from "../forestExpedition.js";
 import { generateMapData } from "../generator.js";
 import { NODE_MAP_LIMITS } from "../nodeMapLimits.js";
 import { createRng } from "../random.js";
-import { fail, isCount, isNodeIdList, isPairList, isRecordList, optional, requireRecord } from "../sessionChecks.js";
+import { fail, isCount, isNodeIdList, isPairList, isRecordList, isSavedEncounter, optional, requireRecord } from "../sessionChecks.js";
 
 /** Mapa em nodos (Floresta, 11 a 20): rotas entre cenas de um andar. */
 export const nodeMapMode = {
@@ -33,6 +34,12 @@ export const nodeMapMode = {
     };
   },
 
+  toFile: (session) => ({
+    ...session,
+    state: withoutCombatInside(session.state),
+    ...(session.forestExpedition ? { forestExpedition: withoutCombatInside(session.forestExpedition) } : {})
+  }),
+
   /** Devolve os níveis do andar e, na Floresta atual, a expedição com os dez andares. */
   restoreSession(session, { profile, state }) {
     if (session.forestExpedition) {
@@ -60,6 +67,7 @@ export const nodeMapMode = {
     requireRecord(state, "state");
     optional(state, ["attempted", "explored", "rested", "completed"], isNodeIdList, "state");
     optional(state, ["chosenByLevel", "resolvedEncounters", "sceneOutcomes"], isPairList, "state");
+    optional(state, ["resolvedEncounters"], (pairs) => pairs.every(([, encounter]) => isSavedEncounter(encounter)), "state");
     optional(state, ["pendingMarks"], isRecordList, "state");
     optional(state, ["elapsedMinutes", "totalElapsedMinutes"], isCount, "state");
   }

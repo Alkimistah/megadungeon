@@ -1,4 +1,5 @@
 import { createArchipelagoState } from "../archipelagoState.js";
+import { withoutCombatInside } from "../encounterCreatureHealth.js";
 import { createRng } from "../random.js";
 import { fail, isCount, isRecord, isRecordList, isTextList, optional, requireRecord } from "../sessionChecks.js";
 
@@ -26,6 +27,14 @@ export const archipelagoMode = {
       missions,
       archipelagoState: state.exportSessionState()
     };
+  },
+
+  // Só a exploração sem setores: o dano nas cenas dos setores e do guardião faz parte da visita.
+  toFile(session) {
+    const { activeExploration } = session.archipelagoState;
+    if (!activeExploration?.scene) return session;
+    const scene = withoutCombatInside(activeExploration.scene);
+    return { ...session, archipelagoState: { ...session.archipelagoState, activeExploration: { ...activeExploration, scene } } };
   },
 
   restoreSession(session, { profile, state }) {

@@ -24,3 +24,6 @@ export const isRecordList = (value) => Array.isArray(value) && value.every(isRec
 export const isTextList = (value) => Array.isArray(value) && value.every((entry) => typeof entry === "string");
 export const isNodeIdList = (value) => Array.isArray(value) && value.every((id) => typeof id === "string" || Number.isInteger(id));
 export const isPairList = (value) => Array.isArray(value) && value.every((entry) => Array.isArray(entry) && entry.length === 2);
+
+/** Encontro sorteado de uma cena; a ficha e o mapa contam com a lista de criaturas e armadilhas. */
+export const isSavedEncounter = (value) => isRecord(value) && isRecordList(value.items);

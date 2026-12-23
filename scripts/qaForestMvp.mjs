@@ -780,11 +780,15 @@ async function creatureHealthFlow() {
   await page.locator("#resumeExpedition").filter({ hasText: "parado no Andar 14" }).click();
   await page.locator(".node").nth(nodeIndex).click();
   await dialog.getByRole("button", { name: "Mostrar criaturas e armadilhas" }).click();
-  assert.equal(await reroll.count(), 1);
-  assert.equal(await units.count(), item.quantity);
-  assert.equal(await dialog.getByRole("button", { name: "Desfazer último lançamento" }).isEnabled(), false);
-  assert.match(await units.nth(1).innerText(), new RegExp(`${max}/${max}`));
+  // Recarregar no meio do combate mantém o dano, a criatura extra e o Desfazer.
+  assert.equal(await reroll.count(), 0);
+  assert.equal(await units.count(), item.quantity + 1);
+  assert.match(await units.nth(1).innerText(), new RegExp(`${max - 2}/${max}`));
+  assert.match(await units.last().innerText(), new RegExp(`${max}/${max}`));
+  await dialog.getByRole("button", { name: "Desfazer último lançamento" }).click();
+  assert.match(await units.nth(1).innerText(), new RegExp(`${max - 3}/${max}`));
   await dialog.getByRole("button", { name: "Abrir mapa tático" }).click();
+  assert.equal(await matchingTokens.count(), item.quantity + 1);
   assert.deepEqual(await position(firstToken), movedPosition);
   assert.equal(await map.getByRole("button", { name: "Lobo invocado no QA" }).count(), 1);
   await map.getByRole("button", { name: "Fechar", exact: true }).click();
@@ -797,13 +801,18 @@ async function creatureHealthFlow() {
   assert.equal(await manual.getByRole("button", { name: "Adicionar criatura" }).isEnabled(), true);
   const creature = manual.getByLabel("Criatura", { exact: true });
   const clearCreature = manual.getByRole("button", { name: "Limpar criatura" });
-  const pickCreature = async (query, label) => {
+  const pickCreature = async (query, label, book = null) => {
     if (await clearCreature.isVisible()) await clearCreature.click();
     await creature.focus();
     await creature.fill(query);
     const options = manual.getByRole("option");
-    const names = await options.locator("> *:first-child").allInnerTexts();
-    await options.nth(Math.max(0, names.findIndex((name) => name.trim() === label))).click();
+    const texts = await options.evaluateAll((items) => items.map(({ children: [name, meta] }) => ({
+      name: name?.textContent.trim(), book: meta?.title
+    })));
+    // A ficha do livro e a adaptada para a masmorra têm o mesmo nome; o livro as separa.
+    const index = texts.findIndex(({ name, book: source }) => name === label && (!book || source === book));
+    assert.notEqual(index, -1, `Ficha não encontrada na busca: ${label}`);
+    await options.nth(index).click();
   };
   const budget = manual.getByLabel("Orçamento de combate");
   const list = manual.locator(".encounter-list-item");
@@ -905,7 +914,7 @@ async function creatureHealthFlow() {
     ["gigante-maximo", [/ND S\+/, /PONTOS DE VIDA\s+Especial \(veja Grande Demais\)/i, /3\.000 PV/, /PDF p\. 316–317/]]
   ]) {
     const entry = getCreatureById(id);
-    await pickCreature(entry.name, formatCreatureCatalogName(entry));
+    await pickCreature(entry.name, formatCreatureCatalogName(entry), (entry.sources?.[0] ?? entry.source).book);
     assert.equal(await creature.getAttribute("data-creature-id"), id);
     await manual.getByRole("button", { name: "Gerar encontro", exact: true }).click();
     const text = await detail.innerText();

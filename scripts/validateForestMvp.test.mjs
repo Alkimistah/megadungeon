@@ -20,7 +20,8 @@ import { getForestTrapPresentation } from "../src/forestTrapPresentation.js";
 import { isDamageType } from "../src/damageTypes.js";
 import { withChimeraBreath, withChimeraDamage, withChimeraHealthUndone, withChimeraTurnEnded } from "../src/chimeraCombat.js";
 import { getCreatureReinforcement, withCreatureReinforcement } from "../src/creatureReinforcement.js";
-import { canAddEncounterCreature, getCreatureUnits, getEncounterForSave, hasEncounterAdjustments, withCreatureAdded, withCreatureHealthChange, withLastHealthChangeUndone } from "../src/encounterCreatureHealth.js";
+import { nodeMapMode } from "../src/modes/nodeMapMode.js";
+import { canAddEncounterCreature, getCreatureUnits, withoutCombatAdjustments, hasEncounterAdjustments, withCreatureAdded, withCreatureHealthChange, withLastHealthChangeUndone } from "../src/encounterCreatureHealth.js";
 
 const integration = await import("../src/missions/forestMissionIntegration.js").catch(() => ({}));
 const expeditionModule = await import("../src/forestExpedition.js").catch(() => ({}));
@@ -1158,7 +1159,7 @@ test("adding a creature preserves damaged units and blocks an active exterminati
   assert.ok(hasEncounterAdjustments(extraZombie));
 });
 
-test("save preserves the original encounter, progress and reinforcement without temporary PV or additional creatures", () => {
+test("save keeps the combat in progress, and the exported file keeps only the original encounter and reinforcement", () => {
   const fixture = rerollFixture();
   const levels = chain();
   const [node] = levels[0];
@@ -1171,18 +1172,21 @@ test("save preserves the original encounter, progress and reinforcement without 
   const added = withCreatureAdded(damaged, damaged.items[0]);
   node.resolvedEncounter = added;
 
-  assert.deepEqual(state.exportSessionState().resolvedEncounters, [[node.id, original]]);
+  const toFile = (session) => nodeMapMode.toFile(session);
+  assert.deepEqual(state.exportSessionState().resolvedEncounters, [[node.id, added]]);
+  assert.deepEqual(toFile({ state: state.exportSessionState() }).state.resolvedEncounters, [[node.id, original]]);
   assert.deepEqual(state.exportSessionState().chosenByLevel, [[node.level, node.id]]);
   assert.ok(hasEncounterAdjustments(added));
   assert.equal(added.items[0].quantity, original.items[0].quantity + 1);
   assert.equal(added.items[0].unitDamage[0], 1);
   const expedition = { profileId: profile.id, seed: "recorded", startFloor: 11, floors: [{ floor: 11, levels }] };
   const snapshot = expeditionModule.serializeForestExpedition(expedition);
-  assert.deepEqual(snapshot.floors[0].levels[0][0].resolvedEncounter, original);
-  assert.ok(!hasEncounterAdjustments(snapshot.floors[0].levels[0][0].resolvedEncounter));
+  assert.deepEqual(snapshot.floors[0].levels[0][0].resolvedEncounter, added);
+  const [[fileNode]] = toFile({ state: {}, forestExpedition: snapshot }).forestExpedition.floors[0].levels;
+  assert.deepEqual(fileNode.resolvedEncounter, original);
 
   node.resolvedEncounter = withCreatureReinforcement(added, added.items[0], "initiative", true);
-  const saved = new Map(state.exportSessionState().resolvedEncounters).get(node.id);
+  const saved = new Map(toFile({ state: state.exportSessionState() }).state.resolvedEncounters).get(node.id);
   assert.deepEqual(saved.items[0], { ...original.items[0], reinforcement: { initiative: true } });
   assert.equal(saved.adjusted, true);
 });
@@ -1551,7 +1555,7 @@ test("Quimera shares HP, stuns a head once and tracks breath independently of tu
   assert.equal(withChimeraBreath(encounter, [dragon], true).chimera.breathReady, true);
   encounter = withCreatureReinforcement(encounter, encounter.items[0], "hitPoints", 25);
   assert.deepEqual(getCreatureUnits(encounter.items[0])[0], { index: 0, current: 325, max: 358 });
-  const saved = getEncounterForSave(encounter);
+  const saved = withoutCombatAdjustments(encounter);
   assert.equal(saved.chimera.breathReady, false);
   assert.equal(saved.chimera.stuns.Dragão, "used");
   assert.equal(saved.lastChimeraHit, undefined);

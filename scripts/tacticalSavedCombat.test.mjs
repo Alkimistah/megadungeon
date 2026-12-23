@@ -74,6 +74,21 @@ test("outro mapa, outro lugar ou expedição nova não herdam o combate", () => 
   assert.deepEqual(placesOf(session.openMap("node:a", createMap())).ogro, [5, 2]);
 });
 
+test("criatura acrescentada no meio da luta não desfaz o combate guardado; outro tipo de inimigo desfaz", () => {
+  const enemies = (...units) => units.map(([id, x, y]) => ({ id, name: "Inimigo", kind: "enemy", side: "enemy", x, y, width: 1, height: 1 }));
+  const mapWith = (...units) => createMap({ pieces: enemies(...units) });
+  const storage = createStorage();
+  const { state } = open(storage, mapWith(["creature:0:zumbi:0", 5, 2], ["creature:0:zumbi:1", 6, 2]));
+  state.movePiece("creature:0:zumbi:0", 1, 1);
+
+  const more = mapWith(["creature:0:zumbi:0", 4, 2], ["creature:0:zumbi:1", 5, 2], ["creature:0:zumbi:2", 6, 2]);
+  const places = placesOf(open(storage, more).state);
+  assert.deepEqual(places["creature:0:zumbi:0"], [1, 1]);
+  assert.deepEqual(places["creature:0:zumbi:2"], [6, 2]);
+  const other = mapWith(["creature:0:esqueleto:0", 5, 2]);
+  assert.deepEqual(placesOf(open(storage, other).state)["creature:0:esqueleto:0"], [5, 2]);
+});
+
 test("consultar outro mapa sem mexer nele não apaga o combate guardado", () => {
   const storage = createStorage();
   const { session, state } = open(storage);

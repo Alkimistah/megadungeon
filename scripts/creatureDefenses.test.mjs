@@ -4,7 +4,7 @@ import { creatureCatalog, getCreatureById } from "../src/creatureCatalog/index.j
 import { calculateCreatureDamage, parseCreatureDefenses } from "../src/creatureDefenses.js";
 import {
   getCreatureUnits,
-  getEncounterForSave,
+  withoutCombatAdjustments,
   withCreatureAdded,
   withCreatureHealthChange,
   withCreaturesHealthChange,
@@ -291,8 +291,8 @@ test("withCreaturesHealthChange aplica dano/cura em grupo, respeita limites e de
   assert.equal(getCreatureUnits(undoneAfterAdd.items[0])[1].current, 112);
   assert.equal(getCreatureUnits(undoneAfterAdd.items[1])[0].current, 73);
 
-  // getEncounterForSave remove todo rastro temporário
-  const saved = getEncounterForSave(healed);
+  // withoutCombatAdjustments remove todo rastro temporário
+  const saved = withoutCombatAdjustments(healed);
   assert.equal(saved.lastHealthEdit, undefined);
   assert.equal(saved.temporaryAdjustments, undefined);
   assert.equal(saved.items[0].unitDamage, undefined);

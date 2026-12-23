@@ -35,7 +35,7 @@ Permite salvar e restaurar o estado completo da exploração como uma string por
 }
 ```
 
-O exemplo acima ilustra o envelope legado da floresta. O envelope atual acrescenta `missions`, `forestExpedition` e campos de conclusão, relógio total e encontros resolvidos no estado. `forestExpedition.js` restaura os mapas gravados e religa os nodos por ID. Códigos legados sem snapshot continuam regenerando o mapa pela seed. Autosave e TXT preservam o mesmo estado lógico, com ajustes temporários de PV e unidades excluídos. [Contrato de sessão dos andares 11–20](../../REQUISITOS_ANDARES_11_A_20.md#persistência-e-compatibilidade).
+O exemplo acima ilustra o envelope legado da floresta. O envelope atual acrescenta `missions`, `forestExpedition` e campos de conclusão, relógio total e encontros resolvidos no estado. `forestExpedition.js` restaura os mapas gravados e religa os nodos por ID. Códigos legados sem snapshot continuam regenerando o mapa pela seed. O salvamento automático guarda também o combate em curso (dano, criaturas extras e Desfazer). O arquivo exportado passa por `toFile` do modo, que o retira nos andares 1 a 20 e na exploração sem setores do Arquipélago; nos setores, guardiões e Planos o dano faz parte do estado e vai no arquivo. [Contrato de sessão dos andares 11–20](../../REQUISITOS_ANDARES_11_A_20.md#persistência-e-compatibilidade).
 
 Para os andares 1 a 10, o payload salva `extendedState`, incluindo andar atual, sucessos, falhas, ações usadas, efeitos pendentes, cenas e log recente.
 

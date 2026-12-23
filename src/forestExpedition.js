@@ -1,11 +1,10 @@
 import { getRecordedExplorationMinutes } from "./appState.js";
 import { prepareChimeraHeads } from "./chimeraCombat.js";
-import { getEncounterForSave } from "./encounterCreatureHealth.js";
 import { generateMapData } from "./generator.js";
 import { createRng } from "./random.js";
 import { materializeForestFloorMissions } from "./missions/forestMissionIntegration.js";
 import { usesForestRules } from "./floorProfiles/profileRules.js";
-import { isRecord } from "./sessionChecks.js";
+import { isRecord, isSavedEncounter } from "./sessionChecks.js";
 
 const BOSS_FLOOR = 20;
 
@@ -59,10 +58,7 @@ export function serializeForestExpedition(expedition) {
     ...(expedition.generationVersion ? { generationVersion: expedition.generationVersion } : {}),
     floors: expedition.floors.map(({ levels, ...entry }) => ({
       ...entry,
-      levels: levels.map(row => row.map(({ links, ...node }) => {
-        if (node.resolvedEncounter) node.resolvedEncounter = getEncounterForSave(node.resolvedEncounter);
-        return { ...structuredClone(node), links: links.map(next => next.id) };
-      }))
+      levels: levels.map(row => row.map(({ links, ...node }) => ({ ...structuredClone(node), links: links.map(next => next.id) })))
     }))
   };
 }
@@ -75,7 +71,8 @@ function isSavedNode(node, level) {
     && node.level === level
     && Number.isInteger(node.column) && node.column >= 0
     && typeof node.type === "string"
-    && Array.isArray(node.links);
+    && Array.isArray(node.links)
+    && (!node.resolvedEncounter || isSavedEncounter(node.resolvedEncounter));
 }
 
 // O desenho do mapa conta com esta estrutura. Vale para todos os andares: um andar futuro estragado só falharia ao avançar.
@@ -99,7 +96,6 @@ export function restoreForestExpedition(snapshot) {
     const byId = new Map(nodes.map(node => [node.id, node]));
     if (byId.size !== nodes.length) throw new Error("Nodo duplicado no andar.");
     for (const node of nodes) {
-      if (node.resolvedEncounter) node.resolvedEncounter = getEncounterForSave(node.resolvedEncounter);
       node.links = node.links.map(id => {
         const next = byId.get(id);
         if (!next || next.level !== node.level + 1) throw new Error("Conexão inválida na expedição.");

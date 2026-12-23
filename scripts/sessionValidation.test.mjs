@@ -118,6 +118,8 @@ test("conteúdo que não dá para restaurar também é recusado, nas quatro faix
   };
   const broken = {
     "Masmorra: resultado sem encontro": change(extendedSession(), ({ extendedState }) => { extendedState.currentResults = [{ encounterNode: "x" }]; }),
+    "Masmorra: encontro sem lista de criaturas": change(extendedSession(), ({ extendedState }) => { extendedState.currentResults = [{ encounterNode: { resolvedEncounter: { items: "x" } } }]; }),
+    "Floresta: encontro sem lista de criaturas": change(forestSession(), (session) => { session.state = { ...session.state, resolvedEncounters: [["a", { items: "x" }]] }; }),
     "Masmorra: efeitos sem lista": change(extendedSession(), ({ extendedState }) => { extendedState.currentResults = [{ sceneEffects: 7 }]; }),
     "Floresta: expedição vazia": change(forestSession(), (session) => { session.forestExpedition = {}; }),
     "Floresta: andar salvo fora da expedição": change(forestSession(), ({ forestExpedition }) => { forestExpedition.floors.shift(); }),
@@ -143,6 +145,7 @@ test("níveis malformados da Floresta são recusados, mesmo em um andar futuro",
     "coluna ausente": (entry) => { delete entry.levels[1][0].column; },
     "coluna como texto": (entry) => { entry.levels[1][0].column = "x"; },
     "tipo ausente": (entry) => { delete entry.levels[1][0].type; },
+    "encontro sem lista de criaturas": (entry) => { entry.levels[0][0].resolvedEncounter = { items: "x" }; },
     "ligações sem lista": (entry) => { entry.levels[0][0].links = null; }
   };
   for (const index of [0, 1]) {

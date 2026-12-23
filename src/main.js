@@ -24,7 +24,7 @@ import { bindQuickTools, prefetchTreasureModule } from "./quickTools.js";
 import { createRandomSeed } from "./random.js";
 import { openRangeAdvanceDialog } from "./rangeAdvanceDialog.js";
 import { createSavedExpedition, downloadSession } from "./savedExpedition.js";
-import { buildSession, restoreModeState } from "./sessionSnapshot.js";
+import { buildSession, restoreModeState, toSessionFile } from "./sessionSnapshot.js";
 import { validateSession } from "./sessionValidation.js";
 import { tacticalEncounterSession } from "./tacticalEncounterSession.js";
 import { readLiveCode } from "./tacticalLiveClient.js";
@@ -374,7 +374,7 @@ function showInfoMessage(message) {
 }
 
 function exportCurrentSession() {
-  const session = getCurrentSession();
+  const session = toSessionFile(getCurrentSession(), activeFloorRange);
   downloadSession(session, `mega-dungeon-andar-${session.floor}.txt`);
   showInfoMessage("Download do arquivo de sessão solicitado.");
 }

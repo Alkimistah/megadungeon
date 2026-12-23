@@ -35,6 +35,7 @@ O estado e o desenho continuam nos arquivos da própria faixa (`src/planes/`, `s
 | `acceptsFloor(floor, floors)` | Opcional. Aceita no salvamento um andar fora da lista do perfil |
 | `createState(profile, seed)` | Devolve um estado novo do modo. `sessionValidation.js` usa para ensaiar a restauração |
 | `saveSession(context)` | Devolve os campos do modo para o salvamento. Os comuns (`v`, `mode`, `profile`, grupo) entram em `sessionSnapshot.js` |
+| `toFile(session)` | Opcional. Devolve a sessão para o arquivo exportado, sem o que só vale no aparelho (o combate em curso) |
 | `restoreSession(session, { profile, state, tacticalParty })` | Devolve o estado ao ponto salvo. O retorno chega em `afterRestore` da tela |
 | `validateSession(session, profile)` | Lança erro (`fail`, em `sessionChecks.js`) apontando o campo errado. Roda antes do ensaio da restauração e de qualquer mudança no app |
 

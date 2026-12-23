@@ -26,6 +26,9 @@ export function buildSession({ profile, tacticalParty, states, ...context }) {
   };
 }
 
+/** Sessão para o arquivo exportado. O combate em curso volta só no aparelho em que foi jogado, salvo regra do modo. */
+export const toSessionFile = (session, profile) => getMode(profile).toFile?.(session) ?? session;
+
 // Devolve o estado do modo ao que estava na sessão. No mapa em nodos, retorna os níveis e a expedição da Floresta.
 export function restoreModeState(session, { profile, tacticalParty, states }) {
   const mode = getMode(profile);

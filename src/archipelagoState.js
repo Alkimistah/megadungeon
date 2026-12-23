@@ -10,7 +10,7 @@ import {
   hasIslandSectors, pickIslandGuardian, reopenIslandSector, rerollDinosaurSector
 } from "./archipelagoPilot.js";
 import { FINAL_ISLAND_FLOOR } from "./floorProfiles/archipelago21to30.js";
-import { getEncounterForSave } from "./encounterCreatureHealth.js";
+import { withoutCombatAdjustments } from "./encounterCreatureHealth.js";
 import { applyLiburnaLayout, createBoatAmbush, rerollBoatAmbush } from "./archipelagoBoatAmbush.js";
 import { CLIMATE_NORMAL } from "./environment.js";
 import { rollSectorTreasure } from "./treasure/sectorTreasure.js";
@@ -472,7 +472,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
     } else if (hasIslandSectors(islands[activeExploration?.floor])) {
       const island = islands[activeExploration.floor];
       for (const [id, scene] of Object.entries(island.scenes ?? {})) {
-        if (!island.outcomes?.[id]) scene.resolvedEncounter = getEncounterForSave(scene.resolvedEncounter);
+        if (!island.outcomes?.[id]) scene.resolvedEncounter = withoutCombatAdjustments(scene.resolvedEncounter);
       }
       log = [`Descanso no barco. O progresso da ilha ${activeExploration.floor} foi guardado.`, ...log].slice(0, 8);
     } else if (activeExploration) {
@@ -569,12 +569,7 @@ export function createArchipelagoState(profile, rng = Math.random) {
       islands,
       visitedFloors: [...visitedFloors],
       completedFloors: [...completedFloors],
-      activeExploration: activeExploration?.scene
-        ? {
-          ...activeExploration,
-          scene: { ...activeExploration.scene, resolvedEncounter: getEncounterForSave(activeExploration.scene.resolvedEncounter) }
-        }
-        : activeExploration,
+      activeExploration,
       daySpent,
       elapsedMinutes,
       boatAmbush,

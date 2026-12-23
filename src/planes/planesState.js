@@ -1,6 +1,6 @@
 import { formatChallengeRating } from "../challenge.js";
 import { getCreatureById } from "../creatureCatalog/index.js";
-import { getEncounterForSave } from "../encounterCreatureHealth.js";
+import { withoutCombatAdjustments } from "../encounterCreatureHealth.js";
 import { pickEncounterGroupComposition } from "../encounterGroupComposition.js";
 import { resolveNodeEncounter } from "../encounterResolver.js";
 import { createRng, pick, randomInt, shuffle } from "../random.js";
@@ -968,7 +968,7 @@ export function createPlanesState() {
       if (ev.status === "open") {
         ev.sent = [];
         if ((ev.kind === "combat" || ev.kind === "boss") && ev.node?.resolvedEncounter) {
-          ev.node.resolvedEncounter = getEncounterForSave(ev.node.resolvedEncounter);
+          ev.node.resolvedEncounter = withoutCombatAdjustments(ev.node.resolvedEncounter);
         }
       }
     }

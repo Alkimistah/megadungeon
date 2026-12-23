@@ -37,9 +37,13 @@ export function createSavedCombat(getStorage = () => globalThis.localStorage) {
   };
 }
 
-/** Desenho do mapa e lugares iniciais: outro mapa ou outro grupo de inimigos no mesmo lugar não herda o combate. */
-export const getCombatSignature = ({ width, height, terrain, features, markers, pieces }) => {
-  const text = JSON.stringify([width, height, terrain, features, markers, pieces.map(({ id, x, y }) => [id, x, y])]);
+/**
+ * Desenho do mapa e criaturas: outro mapa ou outro tipo de inimigo no mesmo lugar não herda o combate. Quantidades e
+ * lugares iniciais ficam de fora, porque acrescentar uma criatura no meio da luta muda os dois.
+ */
+export const getCombatSignature = ({ width, height, terrain, features, pieces }) => {
+  const groups = [...new Set(pieces.map(({ id }) => id.replace(/[:-]\d+$/, "")))];
+  const text = JSON.stringify([width, height, terrain, features, groups]);
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;
   return `${text.length}:${hash.toString(36)}`;

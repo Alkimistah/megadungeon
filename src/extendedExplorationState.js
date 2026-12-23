@@ -1,7 +1,7 @@
 import { formatChallengeRating } from "./challenge.js";
 import { getCreatureById } from "./creatureCatalog/index.js";
 import { assignCreatureProfile } from "./creatures.js";
-import { getEncounterForSave, hasEncounterAdjustments } from "./encounterCreatureHealth.js";
+import { hasEncounterAdjustments } from "./encounterCreatureHealth.js";
 import { resolveNodeEncounter } from "./encounterResolver.js";
 import {
   createImmediateSceneEffect,
@@ -397,7 +397,6 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
   function refreshSceneEncounter(scene) {
     if (!scene?.encounterNode) return scene;
 
-    scene.encounterNode.resolvedEncounter = getEncounterForSave(scene.encounterNode.resolvedEncounter);
     resolveNodeEncounter(scene.encounterNode, { mapSeed: `extended-floor-${floor}`, profile: activeProfile });
     return scene;
   }
@@ -827,11 +826,6 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
   }
 
   function exportSessionState() {
-    const sceneForSave = scene => {
-      if (!scene.encounterNode?.resolvedEncounter) return scene;
-      const { encounterNode } = scene;
-      return { ...scene, encounterNode: { ...encounterNode, resolvedEncounter: getEncounterForSave(encounterNode.resolvedEncounter) } };
-    };
     const results = currentResults.length ? currentResults : currentResult ? [currentResult] : [];
     return {
       descentPending,
@@ -847,9 +841,9 @@ export function createExtendedExplorationState(profile, rng = Math.random) {
       successes,
       usedApproachIds: [...usedApproachIds],
       usedSuccessfulSkills: [...usedApproachIds],
-      ...(results.length ? { currentResults: results.map(sceneForSave) } : {}),
-      ...(finalEncounter ? { finalEncounter: sceneForSave(finalEncounter) } : {}),
-      ...(bossEncounter ? { bossEncounter: sceneForSave(bossEncounter) } : {})
+      ...(results.length ? { currentResults: results } : {}),
+      ...(finalEncounter ? { finalEncounter } : {}),
+      ...(bossEncounter ? { bossEncounter } : {})
     };
   }
 

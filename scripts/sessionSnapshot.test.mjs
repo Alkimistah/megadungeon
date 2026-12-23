@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { getCreatureUnits, withCreatureAdded, withCreaturesHealthChange } from "../src/encounterCreatureHealth.js";
+import { resolveNodeEncounter } from "../src/encounterResolver.js";
 import { createExplorationState } from "../src/appState.js";
 import { createArchipelagoState } from "../src/archipelagoState.js";
 import { createExtendedExplorationState } from "../src/extendedExplorationState.js";
@@ -15,7 +17,7 @@ import { TABLE_IDS } from "../src/party.js";
 import { createPlanesState } from "../src/planes/planesState.js";
 import { createRng, shuffle } from "../src/random.js";
 import { decodeSessionCode, encodeSessionCode } from "../src/sessionCode.js";
-import { buildSession, restoreModeState } from "../src/sessionSnapshot.js";
+import { buildSession, restoreModeState, toSessionFile } from "../src/sessionSnapshot.js";
 import { validateSession } from "../src/sessionValidation.js";
 
 const PROFILES = [dungeon1to10Profile, forest11to20Profile, archipelago21to30Profile, planes31to50Profile];
@@ -84,6 +86,42 @@ test("Floresta volta com os mapas gravados, a rota e o tempo", () => {
   assert.equal(session.mode, "node-map");
   assert.deepEqual(session.state.chosenByLevel[0][1], levels[0][0].id);
   assert.equal(restored.levels.flat().length, levels.flat().length);
+});
+
+const hitPoints = ({ items }) => items.map((item) => getCreatureUnits(item).map(({ current }) => current));
+const fight = (encounter) => {
+  const item = encounter.items.find(({ kind }) => kind === "creature");
+  const itemIndex = encounter.items.indexOf(item);
+  return withCreatureAdded(withCreaturesHealthChange(encounter, [{ itemIndex, unitIndex: 0, damage: 2 }]), item);
+};
+
+test("o salvamento guarda o combate em curso, e o arquivo exportado leva o encontro como foi sorteado", () => {
+  const dungeon = contextOf("extended-exploration");
+  dungeon.states.extended.initialize(dungeon.profile, 10, createRng(SEED));
+  const { encounterNode } = dungeon.states.extended.getSnapshot().bossEncounter;
+  const dungeonStart = JSON.parse(JSON.stringify(encounterNode.resolvedEncounter));
+  encounterNode.resolvedEncounter = fight(dungeonStart);
+  const dungeonBack = createStates();
+  restoreModeState(roundTrip(dungeon).session, { profile: dungeon.profile, tacticalParty, states: dungeonBack });
+  const { resolvedEncounter } = dungeonBack.extended.getSnapshot().bossEncounter.encounterNode;
+  assert.deepEqual(resolvedEncounter, encounterNode.resolvedEncounter);
+  assert.notDeepEqual(hitPoints(resolvedEncounter), hitPoints(dungeonStart));
+  const dungeonFile = toSessionFile(buildSession(dungeon), dungeon.profile);
+  assert.deepEqual(dungeonFile.extendedState.bossEncounter.encounterNode.resolvedEncounter, dungeonStart);
+  assert.ok(encounterNode.resolvedEncounter.lastHealthEdit);
+
+  const forest = contextOf(undefined, { nodeMapSettings: { floor: 11, depth: 5, baseDc: 20 } });
+  forest.forestExpedition = prepareForestExpedition({ seed: SEED, profile: forest.profile, missions: [], depth: 5, baseDc: 20 });
+  const { levels, mapSeed } = forest.forestExpedition.floors[0];
+  forest.states.nodeMap.setLevels(levels);
+  const node = levels.flat().find(({ type }) => type === "normal");
+  const forestStart = JSON.parse(JSON.stringify(resolveNodeEncounter(node, { mapSeed, profile: forest.profile })));
+  node.resolvedEncounter = fight(forestStart);
+  const { restored } = roundTrip(forest);
+  assert.deepEqual(restored.levels.flat().find(({ id }) => id === node.id).resolvedEncounter, node.resolvedEncounter);
+  const file = toSessionFile(buildSession(forest), forest.profile);
+  assert.deepEqual(new Map(file.state.resolvedEncounters).get(node.id), forestStart);
+  assert.doesNotMatch(JSON.stringify(file), /unitDamage|lastHealthEdit|addedQuantity/);
 });
 
 test("Floresta antiga, sem mapas gravados, refaz o mapa pela seed", () => {
