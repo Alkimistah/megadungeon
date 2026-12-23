@@ -198,6 +198,7 @@ test("comunidade grande de ND baixo com alvo alto termina rápido", () => {
     }));
     assert.ok(group.result);
     assert.equal(groupND(group.result.entries), 12);
-    assert.ok(group.time < 250, `composeAnimalCommunityGroup levou ${group.time.toFixed(0)} ms`);
+    // Leva uns 150 ms; a folga é para máquina mais lenta. Sem a poda, a conferência acima passa de 2.500 ms.
+    assert.ok(group.time < 1500, `composeAnimalCommunityGroup levou ${group.time.toFixed(0)} ms`);
   }
 });
