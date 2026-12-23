@@ -24,6 +24,7 @@
 | Grade tática, peças, áreas ou mapa dos jogadores | [Grade tática](docs/arquitetura/grade-tatica.md) | `src/tacticalMapRenderer.js` e os módulos `tactical` |
 | Mapa ao vivo (sala, sincronização, o que os jogadores recebem) | [Grade tática](docs/arquitetura/grade-tatica.md), "Mapa ao vivo", e [API](api/README.md) | `src/tacticalLive*.js` e `api/`; testes em `npm run test:live-map` e `npm run qa:live-map` |
 | Tesouros e cristais | [Tesouros](docs/arquitetura/tesouros.md) | `src/treasure/`, `src/economy/crystalValues.js` |
+| Botões, listas e campos do app | [Botões, listas e campos](docs/arquitetura/controles.md) | `src/controls.js`, `src/controls.css` |
 | Tela inicial, modais, rodapé ou fim de faixa | [Tela inicial](docs/arquitetura/tela-inicial.md) | `index.html`, `src/main.js`, `src/savedExpedition.js`, `src/quickTools.js`, `src/styles.css` |
 | Tempo entre aventuras | [Tempo entre aventuras](docs/arquitetura/tempo-entre-aventuras.md) | `src/downtime/` |
 | Casas | [Casas](docs/arquitetura/casas.md) | `src/houses/` |
@@ -65,7 +66,7 @@ Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs
 | Perfis | `src/floorProfiles/`, `src/previewAccess.js` | Base comum, Encontros e ND |
 | Modos de exploração | `src/modes/` | Entrada e tela inicial, Perfis, Salvamento, Base comum, Masmorra, Floresta, Janela do nodo, Arquipélago, Planos, Encontros e ND, Criaturas e armadilhas |
 | Salvamento | `src/savedExpedition.js`, `src/sessionChecks.js`, `src/sessionAutosave.js`, `src/sessionCode.js`, `src/sessionSnapshot.js`, `src/sessionValidation.js` | Entrada e tela inicial, Perfis, Modos de exploração, Base comum, Missões |
-| Base comum | `src/random.js`, `src/format.js`, `src/dom.js`, `src/assetUrl.js`, `src/escapeHtml.js`, `src/party.js`, `src/meeples.js`, `src/rangeEndActions.js` | — |
+| Base comum | `src/random.js`, `src/format.js`, `src/dom.js`, `src/assetUrl.js`, `src/escapeHtml.js`, `src/party.js`, `src/meeples.js`, `src/rangeEndActions.js`, `src/controls.js`, `src/controls.css` | — |
 | Masmorra | `src/extendedExploration*.js`, `src/extendedTacticalMap.js`, `src/dungeonTacticalLayouts.js` | Base comum, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática |
 | Floresta | `src/generator.js`, `src/appState.js`, `src/mapRenderer.js`, `src/tables.js`, `src/forest*.js`, `src/chimeraCombat*.js`, `src/nodeMapLimits.js` | Perfis, Base comum, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Missões, Salvamento |
 | Janela do nodo | `src/nodeDialog.js`, `src/nodeProgressPresentation.js`, `src/nodeTacticalMap.js` | Perfis, Base comum, Floresta, Tela do encontro, Encontros e ND, Grade tática |

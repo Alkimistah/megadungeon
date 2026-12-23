@@ -18,6 +18,7 @@ async function measureFooter(viewport) {
 
     return await page.evaluate(async () => {
       await import("./src/styles.css");
+      await import("./src/controls.css");
       const footer = document.createElement("footer");
       footer.id = "nodeDialogFooter";
       footer.className = "modal-footer";

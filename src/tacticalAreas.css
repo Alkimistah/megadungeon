@@ -344,7 +344,7 @@
 }
 
 @media (max-width: 820px) {
-  .tactical-map-fullscreen .tactical-map-content.has-environment:has(.has-move-card) {
+  .tactical-map-fullscreen .tactical-map-content.has-environment:has(.has-area-card, .has-move-card) {
     grid-template-rows: none;
   }
 

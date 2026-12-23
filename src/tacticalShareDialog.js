@@ -62,7 +62,7 @@ export function openImportDialog({ trigger } = {}) {
   }
 
   let opened = false;
-  const openButton = createActionButton("Abrir mapa", "extended-action is-compact", async () => {
+  const openButton = createActionButton("Abrir mapa", "extended-action is-compact is-primary", async () => {
     const liveCode = readLiveCode(textarea.value);
     if (liveCode) {
       const { openLivePlayer } = await import("./tacticalLivePlayer.js");

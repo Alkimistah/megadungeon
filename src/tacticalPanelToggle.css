@@ -211,3 +211,7 @@
     max-height: calc(100vh - 146px);
   }
 }
+
+.tactical-environment-panel > .tactical-add-piece:first-child {
+  margin-top: 0;
+}

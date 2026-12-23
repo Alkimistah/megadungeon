@@ -471,7 +471,7 @@ async function runViewportChecks(viewportName, viewport) {
   assert.equal(await cardName.getByRole("combobox", { name: "Origem" }).inputValue(), "p1");
   assert.ok((await dName.locator(".tactical-area-cell.is-active").count()) > 0, "Emanação precisa de um dono que exista");
 
-  // Cena sem terreno nem clima mostra o cartão embaixo do mapa
+  // Cena sem terreno nem clima abre o painel só para o cartão
   await setupBoard(page, { environment: "empty" });
   const emptyDialog = page.locator(".tactical-map-fullscreen");
   await emptyDialog.getByRole("button", { name: "Área de efeito", exact: true }).click();
@@ -479,7 +479,9 @@ async function runViewportChecks(viewportName, viewport) {
   await emptyCard.waitFor({ state: "visible" });
   const mapColBox = await emptyDialog.locator(".tactical-map-column .tactical-grid").boundingBox();
   const emptyCardBox = await emptyCard.boundingBox();
-  assert.ok(emptyCardBox.y >= mapColBox.y + mapColBox.height - 2, "Sem terreno nem clima, cartão deve ficar embaixo do mapa");
+  const isBeside = emptyCardBox.x + emptyCardBox.width <= mapColBox.x && emptyCardBox.y < mapColBox.y + mapColBox.height / 2;
+  const isAbove = emptyCardBox.y + emptyCardBox.height <= mapColBox.y;
+  assert.ok(viewport.width > 820 ? isBeside : isAbove, "Sem terreno nem clima, o cartão deve ficar ao lado do mapa, ou acima dele na tela em pé");
 
   assert.deepEqual(consoleErrors, [], `Erros no console em ${viewportName}: ${consoleErrors.join("; ")}`);
   await context.close();

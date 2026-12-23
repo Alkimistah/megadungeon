@@ -254,6 +254,7 @@ async function checkImportedFireBosses(browser) {
           const playerMap = player.page.locator(".tactical-map-fullscreen[open]");
           await playerMap.waitFor();
           check(await playerMap.getAttribute("data-map-theme") === "fogo", "Mapa dos jogadores usa o tema do fogo");
+          await playerMap.getByRole("button", { name: "Terreno" }).click();
           check(await playerMap.locator(".tactical-legend").getByText("Lava rasa", { exact: true }).isVisible(),
             "Legenda dos jogadores tem Lava rasa");
           const fits = await playerMap.evaluate((map) =>
@@ -1171,6 +1172,7 @@ async function checkWaterMaps(browser) {
       check(await playerMap.getAttribute("data-map-ground") === "fundo", "Jogadores (O poço azul): data-map-ground=\"fundo\"");
       check(await playerMap.getAttribute("data-map-flow") === "up", "Jogadores (O poço azul): data-map-flow=\"up\"");
       const legend = playerMap.locator(".tactical-legend");
+      await playerMap.getByRole("button", { name: "Terreno" }).click();
       check(await legend.getByText("Bolha de ar", { exact: true }).isVisible(), "Jogadores (O poço azul): legenda tem Bolha de ar");
       check(await legend.getByText("Correnteza", { exact: true }).isVisible(), "Jogadores (O poço azul): legenda tem Correnteza");
       const playerFits = await playerMap.evaluate((el) =>

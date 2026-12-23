@@ -170,6 +170,7 @@ function createRow(onRemove) {
   nd.value = "1";
   const qty = el("input", "treasure-f-qty");
   Object.assign(qty, { type: "number", min: 1, max: MAX_QUANTITY, value: 1 });
+  qty.dataset.stepper = "";
   const color = el("select", "treasure-f-color");
   for (const [v, c] of Object.entries(CRYSTAL_COLORS)) color.append(option(v, c.label));
   color.value = "azul";
@@ -230,6 +231,7 @@ function setupRollTab(panel) {
   splitOn.type = "checkbox";
   const splitCount = el("input", "treasure-split-count");
   Object.assign(splitCount, { type: "number", min: 1, max: 10, value: 5, disabled: true });
+  splitCount.dataset.stepper = "";
   splitCount.setAttribute("aria-label", "Número de jogadores");
   const splitLabel = el("label", "treasure-split-toggle");
   splitLabel.append(splitOn, " Dividir entre jogadores?");

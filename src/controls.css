@@ -1,0 +1,452 @@
+/* Botões lado a lado, lista com busca e contador de quantidade (`controls.js`). As cores vêm do tema da faixa. */
+:root {
+  --field-bg: color-mix(in srgb, var(--surface-alt) 85%, #000);
+  --field-text: #f2e6d8;
+  --field-muted: #d8c8b7;
+}
+
+.choice-anchor {
+  position: relative;
+}
+
+select.choice-native.choice-native.choice-native {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field-bg);
+  color: var(--field-text);
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.choice[hidden] {
+  display: none;
+}
+
+.choice:not(.is-buttons) {
+  gap: 10px;
+  padding: 6px 12px;
+}
+
+.choice-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice:not(.is-buttons)::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.choice.is-buttons {
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+}
+
+.choice-option {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 7px;
+  text-align: center;
+}
+
+.choice-option[hidden] {
+  display: none;
+}
+
+.choice-option.is-on {
+  background: var(--action);
+  color: #fff;
+  font-weight: 700;
+}
+
+.choice.is-disabled,
+.choice-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.choice.is-invalid {
+  border-color: #ff9b87;
+}
+
+.choice.is-open,
+select.choice-native:focus-visible + .choice,
+.stepper:has(input:focus-visible) {
+  outline: 2px solid #f1d6a8;
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .choice:not(.is-buttons, .is-disabled):hover,
+  .choice:not(.is-disabled) > .choice-option:not(.is-on, .is-disabled):hover {
+    background: color-mix(in srgb, var(--action) 35%, transparent);
+  }
+}
+
+.choice-panel {
+  position: fixed;
+  z-index: 200;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 94%, #000);
+  color: var(--field-text);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.65);
+  font-size: 15px;
+  text-align: left;
+}
+
+.choice-panel > .choice-search {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.4);
+  color: var(--field-text);
+  font-size: 16px;
+}
+
+.choice-search::placeholder {
+  color: var(--field-muted);
+}
+
+.choice-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.choice-item {
+  display: flow-root;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px;
+  border-radius: 8px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.choice-item[aria-selected="true"] {
+  font-weight: 700;
+}
+
+.choice-item[aria-selected="true"]::after {
+  content: "✓";
+  float: right;
+}
+
+.choice-item[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.choice-item.is-active {
+  background: color-mix(in srgb, var(--action) 60%, transparent);
+}
+
+.choice-item mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.choice-group {
+  padding: 10px 12px 4px;
+  color: var(--field-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.choice-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--field-muted);
+}
+
+.stepper {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field-bg);
+}
+
+.stepper > input[type="number"] {
+  flex: 1 1 44px;
+  width: 44px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--field-text);
+  font-size: 16px;
+  text-align: center;
+  appearance: textfield;
+}
+
+.stepper > input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.stepper > input:focus-visible {
+  outline: none;
+}
+
+.stepper:has(input[aria-invalid="true"]) {
+  border-color: #ff9b87;
+}
+
+.stepper:has(input:disabled) {
+  opacity: 0.45;
+}
+
+.stepper > .stepper-button {
+  flex: none;
+  width: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--field-text);
+  font-size: 22px;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+/* Botões: um cheio por janela, o da ação principal; os outros, só com o contorno. Tudo com 44 px. */
+button.extended-action,
+button.generate-button,
+button.treasure-add,
+button.home-status-action {
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+button.extended-action.is-compact {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+button.treasure-add,
+button.extended-action.is-compact:not(.is-primary, .is-danger, .is-door-open, .is-selected, .is-live, [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--action) 14%, transparent);
+  color: var(--field-text);
+}
+
+@media (hover: hover) {
+  button.treasure-add:hover,
+  button.extended-action.is-compact:not(.is-primary, .is-danger, .is-door-open, .is-selected, .is-live, [aria-pressed="true"], :disabled):hover {
+    background: color-mix(in srgb, var(--action) 45%, transparent);
+  }
+}
+
+.icon-button:not(.modal-page-toggle, .modal-tactical-map-toggle),
+.node-dialog-header > .icon-button,
+.settings-toggle,
+.legend-toggle {
+  width: 44px;
+  height: 44px;
+}
+
+.treasure-tab {
+  min-height: 40px;
+}
+
+/* Campos de texto e número com o mesmo fundo dos outros controles. */
+input:where([type="text"], [type="number"], [type="password"], [type="search"], :not([type])),
+textarea {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--field-bg);
+  color: var(--field-text);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--field-muted);
+  opacity: 0.75;
+}
+
+.creature-combobox-box,
+.creature-combobox-clear {
+  min-height: 44px;
+}
+
+/* Os cartões das ferramentas do mapa são estreitos. */
+:is(.tactical-area-card, .tactical-move-card, .tactical-add-piece) button {
+  min-height: 40px;
+}
+
+:is(.tactical-area-card, .tactical-move-card, .tactical-add-piece) button.extended-action.is-compact,
+.tactical-area-chip {
+  min-height: 40px;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+.tactical-area-card .tactical-area-color {
+  width: 32px;
+  height: 36px;
+  min-height: 0;
+}
+
+.tactical-map-fullscreen .tactical-map-tools button.extended-action.is-compact,
+.tactical-map-fullscreen .tactical-piece-dialog :is(button, input) {
+  min-height: 44px;
+}
+
+.group-health-bar input {
+  background: var(--field-bg);
+  color: var(--field-text);
+}
+
+#info {
+  min-height: 44px;
+}
+
+/* Campos nas janelas. */
+.treasure-input-row,
+.treasure-consult-setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: end;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+:is(.treasure-input-row, .treasure-consult-setup, .manual-encounter-controls, .extended-controls) label {
+  gap: 6px;
+  font-size: 14px;
+}
+
+:is(.treasure-input-row, .treasure-consult-setup) label > .choice:not(.is-buttons) {
+  min-width: 120px;
+}
+
+:is(.treasure-input-row, .treasure-consult-setup) .treasure-table-field {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.treasure-input-row .treasure-remove {
+  margin-left: auto;
+}
+
+.manual-encounter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+}
+
+.manual-encounter-controls > :is(.manual-encounter-creature-field, .manual-encounter-filters) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.manual-encounter-controls > label > .choice:not(.is-buttons) {
+  min-width: 170px;
+}
+
+.manual-encounter-controls > .generate-button {
+  flex: 1 0 170px;
+  margin-left: auto;
+}
+
+.tactical-area-row > .choice {
+  flex: 1 1 100px;
+}
+
+@media (max-width: 700px) {
+  :is(.treasure-input-row, .treasure-consult-setup, .manual-encounter-controls) > label {
+    flex: 1 1 100%;
+  }
+
+  :is(.treasure-input-row, .treasure-consult-setup) > label:has(> .treasure-f-nd, > .treasure-c-nd, > .stepper) {
+    flex: 1 1 130px;
+  }
+
+  .stepper {
+    justify-self: start;
+  }
+}
+
+.downtime-field > .choice {
+  color: var(--field-text);
+  font-size: 1rem;
+}
+
+.group-health-bar > .choice {
+  flex: 0 0 92px;
+  gap: 4px;
+  padding: 0 9px 0 7px;
+}
+
+.group-health-bar > .choice::after {
+  width: 6px;
+  height: 6px;
+}
+
+.encounter-tab {
+  min-height: 44px;
+}

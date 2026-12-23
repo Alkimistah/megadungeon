@@ -235,6 +235,25 @@
   #rangeDialog .home-subtitle {
     margin-top: 2px;
   }
+
+  #rangeDialog .range-cards:has(> :nth-child(4)) {
+    gap: 8px 12px;
+  }
+
+  #rangeDialog .range-cards:has(> :nth-child(4)) > .range-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    row-gap: 2px;
+    padding-block: 9px;
+  }
+
+  #rangeDialog .range-cards:has(> :nth-child(4)) .range-plane-symbols {
+    width: 72px;
+  }
+
+  #rangeDialog .range-card .range-tagline,
+  #rangeDialog .range-card .range-meta {
+    text-wrap: pretty;
+  }
 }
 
 @media (max-width: 700px) {

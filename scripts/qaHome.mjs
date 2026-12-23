@@ -168,6 +168,9 @@ async function checkToolsPalette(page, viewport) {
   await page.locator("#manualEncounterDialog[open]").waitFor();
   assert(await page.locator("#manualEncounterDialog").evaluate((el) => el.classList.contains("is-home-tool")), "encontro sem is-home-tool");
   assert((await bgOf(page, "#manualEncounterDialog")) === HOME_BG, `fundo do encontro na tela inicial: ${await bgOf(page, "#manualEncounterDialog")}`);
+  // O botão do menu fica onde a janela abre: sem tirar o mouse, a cor lida é a de passar por cima.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(200);
   assert((await bgOf(page, "#manualEncounterForm button[type=submit]")) === HOME_ACTION, `botao Gerar encontro: ${await bgOf(page, "#manualEncounterForm button[type=submit]")}`);
   await page.screenshot({ path: `.playwright-mcp/ferramentas-bronze/encontro-${viewport.tag}.png` });
   await page.locator("#manualEncounterClose").click();

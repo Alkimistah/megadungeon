@@ -85,7 +85,7 @@ try {
   await page.locator("#missionClose").click();
   await islandDialog.locator(`[data-direction="${sector.direction}"]`).click();
   await openBoard();
-  assert.equal(await position(player), original);
+  assert.equal(await position(player), moved, "Só olhar o mapa da missão não desfaz o combate");
 
   for (const objective of island.objectives) assert.ok(state.resolveObjective(island.floor, objective.id, "success"));
   assert.ok(state.startGuardian(island.floor));

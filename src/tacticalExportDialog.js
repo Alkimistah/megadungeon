@@ -78,7 +78,7 @@ export async function openExportDialog({ tacticalMap, pieces, state, trigger } =
   const canShare = typeof navigator.share === "function";
   const shareButton = createActionButton(
     canShare ? "Compartilhar link" : "Copiar link",
-    "extended-action is-compact",
+    "extended-action is-compact is-primary",
     async () => {
       if (canShare) {
         try {

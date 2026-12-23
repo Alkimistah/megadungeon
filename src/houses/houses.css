@@ -62,7 +62,7 @@
   border: 1px solid var(--border, #4b3c2b);
   border-radius: 6px;
   padding: 6px 12px;
-  min-height: 40px;
+  min-height: 44px;
   font: inherit;
   white-space: nowrap;
   flex: none;
@@ -84,7 +84,7 @@
   color: #ecdfc4;
   border: 1px solid var(--border, #4b3c2b);
   border-radius: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   font: inherit;
   white-space: nowrap;
@@ -93,7 +93,7 @@
 
 .houses-header .icon-button {
   min-width: 40px;
-  min-height: 40px;
+  min-height: 44px;
   flex: none;
 }
 
@@ -341,7 +341,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  min-height: 40px;
+  min-height: 44px;
   cursor: pointer;
 }
 
@@ -403,7 +403,7 @@
   background: none;
   border: 1px dashed var(--border, #4b3c2b);
   border-radius: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
   text-align: left;
   color: #b9a888;
@@ -445,7 +445,7 @@
   background: var(--surface-alt, #211b15);
   border: 1px solid var(--border, #4b3c2b);
   border-radius: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   width: 100%;
   font: inherit;
@@ -603,7 +603,7 @@
 
 .houses-suite-btn {
   min-width: 40px;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 6px;
   border: 1px solid var(--border, #4b3c2b);
   background: #2a2118;
@@ -669,7 +669,7 @@
   color: #ecdfc4;
   font: inherit;
   font-size: 12px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 12px;
   cursor: pointer;
 }
@@ -814,7 +814,7 @@
   background: var(--surface-alt, #211b15);
   border: 1px solid var(--border, #4b3c2b);
   border-radius: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 8px;
   color: #ecdfc4;
   font: inherit;

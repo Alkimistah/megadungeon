@@ -317,7 +317,7 @@ function createHiddenCamp(onBeginRest) {
   if (onBeginRest) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "extended-action is-compact";
+    button.className = "extended-action is-compact is-primary";
     button.textContent = "Iniciar descanso";
     const status = document.createElement("p");
     status.setAttribute("role", "status");

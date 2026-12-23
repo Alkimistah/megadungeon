@@ -895,7 +895,7 @@
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  min-height: 40px;
+  min-height: 44px;
   gap: 2px;
 }
 
@@ -917,7 +917,7 @@
   background: var(--act);
   border: 1px solid var(--actb);
   border-radius: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   color: #fff;
   font-weight: 700;

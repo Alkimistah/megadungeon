@@ -552,7 +552,7 @@ function createPieceControls(state, onSelectionChange) {
   const actions = createElement("div", "tactical-piece-dialog-actions");
   actions.append(
     createButton("Cancelar", "extended-action is-compact", () => editor.close()),
-    createButton("Adicionar", "extended-action is-compact", addPiece)
+    createButton("Adicionar", "extended-action is-compact is-primary", addPiece)
   );
   const optionsRow = createElement("div", "tactical-piece-options");
   optionsRow.append(size, side);

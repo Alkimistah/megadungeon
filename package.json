@@ -55,6 +55,8 @@
     "qa:forest-scenes": "node scripts/qaForestScenes.mjs",
     "qa:forest-shortcut": "node scripts/qaForestShortcut.mjs",
     "qa:floors-1-10": "node scripts/qaFloors1to10.mjs",
+    "test:controls": "node --test scripts/controls.test.mjs",
+    "qa:controls": "node scripts/qaControls.mjs",
     "qa:screens": "node scripts/qaScreens.mjs",
     "qa:layout": "node scripts/qaLayout.mjs",
     "qa:tablet-ui": "node scripts/qaTabletUi.mjs",

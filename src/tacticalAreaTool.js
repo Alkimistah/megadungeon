@@ -271,6 +271,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
       if (AREA_SHAPES[active.shape].usesOwner) {
         const originSelect = createEl("select");
         originSelect.setAttribute("aria-label", "Origem");
+        originSelect.dataset.choice = "list";
         const hasOwner = state.pieces.some((p) => p.id === active.ownerId);
         if (!hasOwner) {
           const missingOpt = createEl("option", null, "De: posição anterior");
@@ -323,7 +324,7 @@ export function createTacticalAreaTool({ grid, pieceLayer, scene, state, interac
         state.saveArea(toSave);
         update();
         trigger.focus();
-      }));
+      }, "extended-action is-compact is-primary"));
       actions.appendChild(createBtn("Cancelar", () => {
         close();
         trigger.focus();

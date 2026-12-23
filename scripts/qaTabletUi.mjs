@@ -165,8 +165,8 @@ async function verifyCloseButton(browser, sessionCode) {
         const r = el.getBoundingClientRect();
         return { width: r.width, height: r.height };
       });
-      const ok = Math.abs(rect.width - 40) <= 1 && Math.abs(rect.height - 40) <= 1;
-      check(ok, `[fechar ${tag}] #nodeDialogClose mede ${rect.width.toFixed(1)}x${rect.height.toFixed(1)} (esperado 40x40)`);
+      const ok = Math.abs(rect.width - 44) <= 1 && Math.abs(rect.height - 44) <= 1;
+      check(ok, `[fechar ${tag}] #nodeDialogClose mede ${rect.width.toFixed(1)}x${rect.height.toFixed(1)} (esperado 44x44)`);
       if (ok) console.log(`ok fechar ${tag} (${rect.width.toFixed(1)}x${rect.height.toFixed(1)})`);
       if (SAVE_SHOTS && viewport.width === 768) {
         await page.screenshot({ path: join(SHOT_DIR, "02-fechar-768x1024.png") });

@@ -366,7 +366,7 @@ function renderIntegratedMission(mission, node, onComplete, onAdjustProgress) {
 
   if (mission.status !== "completed") {
     const actions = createElement("div", "mission-card-actions");
-    const complete = createElement("button", "extended-action is-compact", "Marcar como concluída");
+    const complete = createElement("button", "extended-action is-compact is-primary", "Marcar como concluída");
     complete.type = "button";
     complete.addEventListener("click", () => onComplete(mission.id));
     actions.appendChild(complete);
@@ -478,7 +478,7 @@ function renderMissionCard(mission, {
       actions.appendChild(openButton);
     }
 
-    const completeButton = createElement("button", "extended-action is-compact", "Marcar como concluída");
+    const completeButton = createElement("button", "extended-action is-compact is-primary", "Marcar como concluída");
     completeButton.type = "button";
     completeButton.addEventListener("click", () => onComplete?.(mission.id));
     actions.appendChild(completeButton);

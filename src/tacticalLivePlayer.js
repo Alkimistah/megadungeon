@@ -181,7 +181,7 @@ function openMessage(text, onClose, { title = "Mapa ao vivo", closeLabel = "Fech
   message.setAttribute("role", "status");
   const footer = createElement("div", "tactical-share-footer");
   footer.append(createActionButton(closeLabel, "extended-action is-compact", () => dialog.close()),
-    ...actions.map(([label, onClick]) => createActionButton(label, "extended-action is-compact", () => {
+    ...actions.map(([label, onClick]) => createActionButton(label, "extended-action is-compact is-primary", () => {
       dialog.close();
       onClick();
     })));

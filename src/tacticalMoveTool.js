@@ -28,6 +28,7 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
   const card = createElement("div", "tactical-move-card");
   card.hidden = true;
   const pieceSelect = createElement("select");
+  pieceSelect.dataset.choice = "list";
   const speedSelect = createElement("select");
   const typeButtons = createElement("div", "tactical-move-types");
   typeButtons.setAttribute("role", "group");

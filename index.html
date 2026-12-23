@@ -56,12 +56,12 @@
 
           <label class="node-map-only">
             Encontros:
-            <input id="depthInput" type="number" value="3" />
+            <input id="depthInput" type="number" data-stepper value="3" />
           </label>
 
           <label class="node-map-only">
             CD base:
-            <input id="baseDcInput" type="number" value="15" />
+            <input id="baseDcInput" type="number" data-stepper value="15" />
           </label>
 
 
@@ -339,13 +339,13 @@
           <details id="manualEncounterFilters" class="manual-encounter-filters">
             <summary>Filtros do catálogo</summary>
             <div class="manual-encounter-filter-grid">
-              <label>Terreno <select id="manualEncounterTerrainInput"></select></label>
-              <label>Lugar <select id="manualEncounterPlaceInput"></select></label>
-              <label>Condição <select id="manualEncounterConditionInput"></select></label>
-              <label>Tipo de criatura <select id="manualEncounterCreatureTypeInput"></select></label>
-              <label>ND da ficha <select id="manualEncounterCatalogChallengeInput"></select></label>
-              <label>Papel <select id="manualEncounterRoleInput"></select></label>
-              <label>Livro <select id="manualEncounterBookInput"></select></label>
+              <label>Terreno <select data-choice="list" id="manualEncounterTerrainInput"></select></label>
+              <label>Lugar <select data-choice="list" id="manualEncounterPlaceInput"></select></label>
+              <label>Condição <select data-choice="list" id="manualEncounterConditionInput"></select></label>
+              <label>Tipo de criatura <select data-choice="list" id="manualEncounterCreatureTypeInput"></select></label>
+              <label>ND da ficha <select data-choice="list" id="manualEncounterCatalogChallengeInput"></select></label>
+              <label>Papel <select data-choice="list" id="manualEncounterRoleInput"></select></label>
+              <label>Livro <select data-choice="list" id="manualEncounterBookInput"></select></label>
             </div>
           </details>
 
@@ -365,7 +365,7 @@
           </label>
           <label id="manualEncounterQuantityField" hidden>
             Quantidade
-            <input id="manualEncounterQuantityInput" type="number" min="2" max="20" step="1" value="2" required>
+            <input id="manualEncounterQuantityInput" type="number" data-stepper min="2" max="20" step="1" value="2" required>
           </label>
 
           <label>

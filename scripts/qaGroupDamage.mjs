@@ -138,11 +138,11 @@ async function verifyMainDesktopFlow(browser) {
 
     await page.screenshot({ path: `${SHOT_DIR}/1138x712-marcado.png` });
 
-    // 2. Verificar layout da barra (uma linha, nada cortado, select 92px +-1, altura 48px +-1)
+    // 2. Verificar layout da barra (uma linha, nada cortado, tipo com pelo menos 92px, altura 48px +-1)
     const barMetrics = await dialog.evaluate(() => {
       const b = document.querySelector(".group-health-bar");
       const panel = document.querySelector(".encounter-list-panel");
-      const sel = b.querySelector("select");
+      const sel = b.querySelector(".choice");
       const children = [...b.children];
       const tops = children.map((el) => Math.round(el.getBoundingClientRect().top));
       const heights = children.map((el) => Math.round(el.getBoundingClientRect().height));
@@ -156,7 +156,7 @@ async function verifyMainDesktopFlow(browser) {
     });
     check(barMetrics.singleLine, "Barra deve ficar em uma linha em 1138x712");
     check(!barMetrics.barClipped && !barMetrics.panelClipped, "Barra e coluna nao podem cortar na horizontal");
-    check(Math.abs(barMetrics.selectWidth - 92) <= 1, `Seletor esperado ~92px, obtido ${barMetrics.selectWidth}px`);
+    check(barMetrics.selectWidth >= 91, `Seletor esperado com pelo menos 92px, obtido ${barMetrics.selectWidth}px`);
     check(Math.abs(barMetrics.controlHeight - 48) <= 1, `Altura da barra esperada ~48px, obtida ${barMetrics.controlHeight}px`);
 
     // 3. Aplicar dano

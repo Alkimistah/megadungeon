@@ -2741,7 +2741,7 @@ button.tactical-piece.is-dragging {
 }
 
 .encounter-undo-button {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -3131,7 +3131,7 @@ button.tactical-piece.is-dragging {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding-top: 6px;
   border-top: 1px solid var(--border-soft);
   color: #aebda8;
@@ -4661,7 +4661,7 @@ details.mission-run-guidance p {
   }
 
   .generate-button {
-    min-height: 36px;
+    min-height: 44px;
     padding: 7px 11px;
   }
 

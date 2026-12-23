@@ -785,8 +785,8 @@ async function creatureHealthFlow() {
   assert.equal(await dialog.getByRole("button", { name: "Desfazer último lançamento" }).isEnabled(), false);
   assert.match(await units.nth(1).innerText(), new RegExp(`${max}/${max}`));
   await dialog.getByRole("button", { name: "Abrir mapa tático" }).click();
-  assert.deepEqual(await position(firstToken), initialPosition);
-  assert.equal(await map.getByRole("button", { name: "Lobo invocado no QA" }).count(), 0);
+  assert.deepEqual(await position(firstToken), movedPosition);
+  assert.equal(await map.getByRole("button", { name: "Lobo invocado no QA" }).count(), 1);
   await map.getByRole("button", { name: "Fechar", exact: true }).click();
   await dialog.locator("#nodeDialogClose").click();
 

@@ -1,5 +1,6 @@
 import "./styles.css";
 import "./home.css";
+import "./controls.css";
 import { creatureCatalog } from "./creatureCatalog/index.js";
 import { assetUrl } from "./assetUrl.js";
 import { createEntryFloorPicker } from "./entryFloorPicker.js";
@@ -17,6 +18,7 @@ import { CARD_DECORATORS, SCREEN_FACTORIES } from "./modes/screens.js";
 import { readParty, TABLE_IDS } from "./party.js";
 import { createPartyPicker } from "./partyPicker.js";
 import { registerServiceWorker, setupInstallButton, setupNewVersionNotice } from "./pwa.js";
+import { setupControls } from "./controls.js";
 import { setupHomeTools, setupLiveJoin } from "./homeTools.js";
 import { bindQuickTools, prefetchTreasureModule } from "./quickTools.js";
 import { createRandomSeed } from "./random.js";
@@ -757,6 +759,7 @@ function syncInitialUnknownPathsVisibility() {
 }
 
 function boot() {
+  setupControls();
   bindEvents();
   setupInstallButton(elements.installButton);
   registerServiceWorker();

@@ -123,6 +123,7 @@ async function clickNodeByIndex(client, index) {
     (() => {
       const node = document.querySelectorAll('.node')[${index}];
       if (!node) return null;
+      node.scrollIntoView({ block: "center" });
       const rect = node.getBoundingClientRect();
       return {
         x: rect.left + rect.width / 2,
