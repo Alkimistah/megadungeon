@@ -1,4 +1,5 @@
 import { createLiveClient, createRoom } from "./tacticalLiveClient.js";
+import { getExploredCells } from "./tacticalExplored.js";
 import { createPublicIds, getLivePieces, isValidPlayerArea, MAX_AREAS, toLiveScene } from "./tacticalLiveScene.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getPlayerSight } from "./tacticalSight.js";
@@ -64,8 +65,10 @@ function createLiveMaster() {
       done = [];
       return;
     }
+    const getSight = () => getPlayerSight(tacticalMap, state.playerSight);
     const scene = toLiveScene(tacticalMap, state.pieces, {
-      sight: getPlayerSight(tacticalMap, state.playerSight),
+      sight: getSight(),
+      explored: getExploredCells(state, getSight),
       publicIds: publicIdsByState.get(state),
       areas: state.areas,
       traps: state.traps

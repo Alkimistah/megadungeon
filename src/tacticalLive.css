@@ -3,6 +3,9 @@
   border-color: rgb(255 255 255 / 0.38);
   background: rgb(190 199 202 / 0.68);
 }
+/* Terreno já visto: mais escuro que o da visão e mais claro que a escuridão. */
+.tactical-fog-cell.is-explored { background: rgb(22 22 27 / 0.4); }
+[data-map-theme="trevas"] .tactical-fog-cell.is-explored { background: rgb(24 17 40 / 0.4); }
 .tactical-canopy-cell.is-unseen,
 .tactical-cell.is-unseen .tactical-marker { visibility: hidden; }
 

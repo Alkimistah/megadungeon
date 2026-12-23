@@ -106,12 +106,14 @@ export function sanitizeScene(scene) {
       return [key, scene[key]];
     });
     check(info === null || isObject(info));
+    check(scene.mist === undefined || typeof scene.mist === "boolean");
     return {
       v: 1,
       ...Object.fromEntries(theme),
       width,
       height,
       sight,
+      ...(scene.mist === undefined ? {} : { mist: scene.mist }),
       terrain: cells(scene.terrain, count),
       ...(scene.terrainBase === undefined ? {} : { terrainBase: cells(scene.terrainBase, count) }),
       features: list(scene.features, (entry) => {

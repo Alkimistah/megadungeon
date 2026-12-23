@@ -14,7 +14,7 @@ const NOTE_TIME = 5000;
  * Estado do mapa na tela do jogador. O movimento e a área fixada aparecem na hora e ficam à espera do mestre: ele
  * confirma com uma cena nova, ou a tela volta ao que era.
  */
-export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, mist }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
+export function createLivePlayerState({ scene, unseenCells, exploredCells, areas, playerAreas, mist }, { send, onReturn, confirmLimit = CONFIRM_LIMIT }) {
   const board = {
     width: scene.width, height: scene.height, terrain: scene.terrain, terrainBase: scene.terrainBase,
     features: scene.features, markers: scene.markers, pieces: scene.pieces, climate: scene.climate
@@ -25,6 +25,7 @@ export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, 
   let confirmedAreas = playerAreas;
   let confirmed = scene.pieces;
   let hiddenCells = unseenCells;
+  let dimCells = exploredCells;
   let sharedAreas = areas;
   let hasMist = mist;
   let shownTraps = readShownTraps(scene.traps, scene.width);
@@ -95,6 +96,8 @@ export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, 
     canMove: { value: canMove },
     fixedPieces: { value: true },
     unseenCells: { get: () => hiddenCells },
+    /** Terreno já visto, que continua apagado no escuro. */
+    exploredCells: { get: () => dimCells },
     mist: { get: () => hasMist },
     traps: { get: () => shownTraps },
     /** As dos jogadores, em que qualquer um deles mexe. */
@@ -130,7 +133,7 @@ export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, 
     },
     /** Cena nova do mesmo mapa. O tabuleiro é o mesmo objeto, então as ferramentas abertas continuam valendo. */
     receive: {
-      value({ scene: next, unseenCells: nextUnseen, areas: nextAreas, playerAreas: nextPlayerAreas, mist: nextMist }, done) {
+      value({ scene: next, unseenCells: nextUnseen, exploredCells: nextExplored, areas: nextAreas, playerAreas: nextPlayerAreas, mist: nextMist }, done) {
         for (const [pieceId, { requestId }] of pending) if (done.includes(requestId)) settle(pieceId);
         for (const [areaId, { requestId }] of pendingAreas) if (done.includes(requestId)) settleArea(areaId);
         confirmedAreas = nextPlayerAreas;
@@ -140,6 +143,7 @@ export function createLivePlayerState({ scene, unseenCells, areas, playerAreas, 
           Object.assign(board, { terrain: next.terrain, terrainBase: next.terrainBase, features: next.features, markers: next.markers });
         }
         hiddenCells = nextUnseen;
+        dimCells = nextExplored;
         sharedAreas = nextAreas;
         hasMist = nextMist;
         shownTraps = readShownTraps(next.traps, next.width);

@@ -1,5 +1,6 @@
 import qrcode from "./vendor/qrcode.js";
 import { createActionButton, createElement } from "./dom.js";
+import { getExploredCells } from "./tacticalExplored.js";
 import { getPlayerSight } from "./tacticalSight.js";
 import { createSightField } from "./tacticalSightField.js";
 import { buildPlayerLink, packPlayerScene, toPlayerScene } from "./tacticalShare.js";
@@ -22,8 +23,10 @@ async function copyText(text, statusNode, successMessage) {
 }
 
 export async function openExportDialog({ tacticalMap, pieces, state, trigger } = {}) {
+  const getSight = () => getPlayerSight(tacticalMap, state?.playerSight);
   const playerScene = toPlayerScene(tacticalMap, pieces, {
-    sight: getPlayerSight(tacticalMap, state?.playerSight),
+    sight: getSight(),
+    ...(state ? { explored: getExploredCells(state, getSight) } : {}),
     traps: toShownTraps(state?.traps ?? [], tacticalMap.width)
   });
   const code = await packPlayerScene(playerScene);

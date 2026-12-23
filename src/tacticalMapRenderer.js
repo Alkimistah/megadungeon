@@ -178,7 +178,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, movableTraps = false, getUnseenIds } = {}) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, explored, movableTraps = false, getUnseenIds } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -383,8 +383,11 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     if (fogLayer) {
       const seen = isLive ? null : getSeenCells(allPieces, scene, sight);
       fog.forEach((cell, index) => {
-        cell.hidden = isLive ? !state.unseenCells.has(index) : seen.has(index);
-        // A neblina deixa ver o terreno, mas não o objetivo.
+        // O terreno já visto continua apagado, sem mostrar o que se passa nele.
+        const isDim = isLive ? state.exploredCells.has(index) : !seen.has(index) && Boolean(explored?.has(index));
+        cell.hidden = !isDim && (isLive ? !state.unseenCells.has(index) : seen.has(index));
+        cell.classList.toggle("is-explored", isDim);
+        // A neblina e o terreno já visto deixam ver o chão, mas não o objetivo.
         tiles[index].classList.toggle("is-unseen", !cell.hidden);
       });
       // O toldo fica por cima de tudo, inclusive desta camada.
@@ -717,6 +720,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     areaInteractive: true,
     sight: isPlayers && !state?.unseenCells ? tacticalMap.sight ?? PLAYER_SIGHT[theme] ?? 0 : 0,
     mist: Boolean(tacticalMap.mist),
+    explored: tacticalMap.explored,
     movableTraps: !isPlayers,
     getUnseenIds: !isPlayers && state ? () => liveMaster.getUnseenIds(state, tacticalMap) : null,
     onSelectionChange(label) {

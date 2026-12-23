@@ -27,7 +27,7 @@
     "qa:node-footer": "node scripts/qaNodeFooter.mjs",
     "test:tactical-share": "node --test scripts/tacticalShare.test.mjs",
     "qa:player-map": "node scripts/qaPlayerMap.mjs",
-    "test:live-map": "node --test scripts/liveProtocol.test.mjs scripts/tacticalLive.test.mjs",
+    "test:live-map": "node --test scripts/liveProtocol.test.mjs scripts/tacticalLive.test.mjs scripts/tacticalExplored.test.mjs",
     "qa:live-map": "node scripts/qaLiveMap.mjs",
     "test:downtime": "node --test scripts/downtimeRules.test.mjs scripts/downtimeCraftCatalog.test.mjs scripts/downtimeQuest.test.mjs",
     "test:floors-1-10": "node scripts/validateFloors1to10.mjs",

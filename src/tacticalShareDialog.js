@@ -1,14 +1,17 @@
 import { createActionButton, createElement } from "./dom.js";
 import { createStandaloneTacticalState } from "./tacticalEncounterSession.js";
+import { getExploredCells, unpackCells } from "./tacticalExplored.js";
 import { readLiveCode } from "./tacticalLiveClient.js";
 import { openTacticalMapFullscreen } from "./tacticalMapRenderer.js";
 import { playerMapErrorMessage, readPlayerCode, unpackPlayerScene } from "./tacticalShare.js";
+import { PLAYER_SIGHT } from "./tacticalSight.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 
 export function openPlayerMap(playerScene) {
   const tacticalMap = {
     ...readTacticalTheme(playerScene),
-    sight: playerScene.sight,
+    // O código antigo não traz a visão: vale o padrão do tema.
+    sight: playerScene.sight ?? PLAYER_SIGHT[playerScene.theme] ?? 0,
     mist: playerScene.mist === true,
     scene: {
       width: playerScene.width,
@@ -32,6 +35,10 @@ export function openPlayerMap(playerScene) {
     tacticalMap.scene,
     partyCharacters.length > 0 ? partyCharacters : partyPieces.length
   );
+  if (tacticalMap.sight && !tacticalMap.mist) {
+    const before = playerScene.explored ? unpackCells(playerScene.explored, playerScene.terrain.length) : [];
+    tacticalMap.explored = getExploredCells(state, () => tacticalMap.sight, before);
+  }
   openTacticalMapFullscreen(tacticalMap, { state, mode: "players" });
 }
 

@@ -1,5 +1,6 @@
 import { CHARACTER_IDS } from "./party.js";
 import { isEnemyArt } from "./tacticalEnemyArt.js";
+import { isPackedCells, packCells } from "./tacticalExplored.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { isMistMap, SIGHT_OPTIONS } from "./tacticalSight.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_HIDDEN_FEATURES, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
@@ -43,8 +44,9 @@ export function getHiddenPieceIds(scene) {
 }
 
 /** `sight` é a visão dos jogadores em quadrados (`tacticalSight.js`). Sem ela, quem abre usa o padrão do tema.
- * `traps` são as armadilhas ativadas pelo mestre (`toShownTraps`); as outras nunca vão. */
-export function toPlayerScene(tacticalMap, pieces, { sight, traps = [] } = {}) {
+ * `traps` são as armadilhas ativadas pelo mestre (`toShownTraps`); as outras nunca vão. `explored` são os
+ * quadrados que o grupo já viu, que continuam apagados no escuro. */
+export function toPlayerScene(tacticalMap, pieces, { sight, traps = [], explored } = {}) {
   const scene = readLegacyTacticalScene(tacticalMap);
   if (!scene) throw new Error("Mapa tático inválido.");
 
@@ -125,13 +127,16 @@ export function toPlayerScene(tacticalMap, pieces, { sight, traps = [] } = {}) {
       }
     : null;
 
+  const mist = Boolean(sight) && isMistMap(tacticalMap);
+
   return {
     v: 1,
     ...readTacticalTheme(tacticalMap),
     width: scene.width,
     height: scene.height,
     ...(sight === undefined ? {} : { sight }),
-    ...(sight && isMistMap(tacticalMap) ? { mist: true } : {}),
+    ...(mist ? { mist: true } : {}),
+    ...(sight && !mist && explored?.size ? { explored: packCells(explored, scene.terrain.length) } : {}),
     terrain: [...scene.terrain],
     ...(scene.terrainBase?.some(Boolean) ? { terrainBase: [...scene.terrainBase] } : {}),
     features,
@@ -234,6 +239,7 @@ export function isValidPlayerScene(data) {
   if (data.sight !== undefined && !SIGHT_OPTIONS.some(({ value }) => value === data.sight)) return false;
   const cellCount = data.width * data.height;
   return isValidTacticalTheme(data)
+    && (data.explored === undefined || isPackedCells(data.explored, cellCount))
     && Array.isArray(data.terrain)
     && data.terrain.length === cellCount
     && data.terrain.every(isTerrainType)

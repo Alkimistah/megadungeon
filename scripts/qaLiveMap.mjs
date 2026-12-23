@@ -206,9 +206,20 @@ try {
     return free ?? [foe.x - 1, foe.y];
   });
   const from = await position(player, "ally-1");
+  const explored = board(player).locator(".tactical-fog-cell.is-explored");
+  assert.equal(await explored.count(), 0);
   await drag(player, "ally-1", near[0] - from[0], near[1] - from[1]);
+  await until(async () => await explored.count() > 0, "o terreno já visto não ficou apagado");
   await until(async () => await board(player).locator(".tactical-piece.is-enemy").count() >= 1, "o inimigo perto não apareceu");
   await player.screenshot({ path: path.join(screenshotsDir, "jogador-trevas.png") });
+  secrets();
+
+  // O grupo se afasta: o inimigo some, e o chão por onde passaram continua, apagado.
+  const dim = await explored.count();
+  await drag(player, "ally-1", from[0] - near[0], from[1] - near[1]);
+  await until(async () => await board(player).locator(".tactical-piece.is-enemy").count() === 0, "o inimigo ficou à vista no terreno apagado");
+  assert.ok(await explored.count() >= dim);
+  await player.screenshot({ path: path.join(screenshotsDir, "jogador-trevas-ja-visto.png") });
   secrets();
 
   // Um círculo grande chega cortado no que o grupo vê.

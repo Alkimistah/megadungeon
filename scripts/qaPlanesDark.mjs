@@ -99,6 +99,7 @@ export async function checkDarkFloors(browser, { check, openFreshContext, loadDa
         }
         const after = await readSight();
         check(after.wrong === 0 && after.lit > 0, `${label}: a escuridão acompanha o grupo (${JSON.stringify(after)})`);
+        check(await playerMap.locator(".tactical-fog-cell.is-explored").count() > 0, `${label}: o terreno já visto fica apagado`);
         if (name) await capture(player.page, `${name}-depois`);
       }
     } finally {

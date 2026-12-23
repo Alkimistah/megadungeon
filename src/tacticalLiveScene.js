@@ -79,9 +79,10 @@ function toLivePlayerAreas(areas, visible, publicIds) {
 
 /**
  * Cena que sai da tela do mestre: a do QR, sem nada fora da visão dos jogadores. O corte é feito aqui, antes
- * do envio, porque a API e o aparelho dos jogadores não podem receber o que o escuro esconde.
+ * do envio, porque a API e o aparelho dos jogadores não podem receber o que o escuro esconde. De `explored`, os
+ * quadrados que o grupo já viu, vão só o terreno e os elementos dele.
  */
-export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [], traps = [] }) {
+export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [], traps = [], explored = new Set() }) {
   const scene = readLegacyTacticalScene(tacticalMap);
   const visible = getLivePieces(scene, pieces, sight);
   const { mist, ...playerScene } = toPlayerScene(tacticalMap, visible, { sight, traps: toShownTraps(traps, scene.width) });
@@ -104,18 +105,20 @@ export function toLiveScene(tacticalMap, pieces, { sight, publicIds, areas = [],
   };
   if (!seen) return { ...playerScene, markers, ...liveAreas, pieces: livePieces };
 
-  const onlySeen = (cells) => cells.map((cell, index) => (seen.has(index) ? cell : null));
-  const cutIndices = (entries) => entries
-    .map((entry) => (entry.indices ? { ...entry, indices: entry.indices.filter((index) => seen.has(index)) } : entry))
+  const known = new Set([...seen, ...explored]);
+  const onlyKnown = (cells) => cells.map((cell, index) => (known.has(index) ? cell : null));
+  const cutIndices = (entries, cells) => entries
+    .map((entry) => (entry.indices ? { ...entry, indices: entry.indices.filter((index) => cells.has(index)) } : entry))
     .filter((entry) => !entry.indices || entry.indices.length);
   // Na neblina, o terreno vai inteiro: os jogadores o veem esmaecido.
-  if (mist) return { ...playerScene, markers: cutIndices(markers), ...liveAreas, pieces: livePieces };
+  if (mist) return { ...playerScene, mist: true, markers: cutIndices(markers, seen), ...liveAreas, pieces: livePieces };
   return {
     ...playerScene,
-    terrain: onlySeen(playerScene.terrain),
-    ...(playerScene.terrainBase ? { terrainBase: onlySeen(playerScene.terrainBase) } : {}),
-    features: cutIndices(playerScene.features),
-    markers: cutIndices(markers),
+    mist: false,
+    terrain: onlyKnown(playerScene.terrain),
+    ...(playerScene.terrainBase ? { terrainBase: onlyKnown(playerScene.terrainBase) } : {}),
+    features: cutIndices(playerScene.features, known),
+    markers: cutIndices(markers, seen),
     ...liveAreas,
     pieces: livePieces
   };
@@ -141,7 +144,8 @@ export function isValidPlayerArea(area, { width, height }) {
 
 /**
  * Lê a cena recebida, que é dado não confiável. Null se inválida. Na escuridão, o que está fora da visão chega
- * sem terreno e vira chão coberto. Na neblina o terreno chega inteiro, e os quadrados encobertos saem da visão.
+ * sem terreno e vira chão coberto, e o terreno já visto chega e fica apagado (`exploredCells`). Na neblina o
+ * terreno chega inteiro, e os quadrados encobertos saem da visão.
  */
 export function readLiveScene(data) {
   if (data?.v !== 1 || !Array.isArray(data.terrain)) return null;
@@ -153,10 +157,14 @@ export function readLiveScene(data) {
   if (!areas.every((area) => isValidArea(area, scene.terrain.length))) return null;
   const playerAreas = data.playerAreas ?? [];
   if (!Array.isArray(playerAreas) || !playerAreas.every((area) => isValidPlayerArea(area, scene))) return null;
-  const mist = Boolean(scene.sight) && !unseenCells.size;
-  if (mist) {
+  // Sem o campo, a API publicada ainda é a anterior ao terreno já visto.
+  const mist = Boolean(scene.sight) && (typeof data.mist === "boolean" ? data.mist : !unseenCells.size);
+  const exploredCells = new Set();
+  if (scene.sight) {
     const seen = getSeenCells(scene.pieces, scene, scene.sight);
-    scene.terrain.forEach((_, index) => { if (!seen.has(index)) unseenCells.add(index); });
+    scene.terrain.forEach((_, index) => {
+      if (!seen.has(index) && !unseenCells.has(index)) (mist ? unseenCells : exploredCells).add(index);
+    });
   }
-  return { scene, unseenCells, areas, playerAreas, mist };
+  return { scene, unseenCells, exploredCells, areas, playerAreas, mist };
 }
