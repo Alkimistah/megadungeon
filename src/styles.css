@@ -10,6 +10,7 @@
 @import "./tacticalLive.css";
 @import "./tacticalTraps.css";
 @import "./tacticalFlanking.css";
+@import "./tacticalAim.css";
 @import "./tacticalPlayerView.css";
 
 :root {

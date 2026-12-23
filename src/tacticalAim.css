@@ -1,0 +1,47 @@
+/* Mirar: linha e molduras por cima das peças, sem receber toques. */
+.tactical-aim-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tactical-aim-casing,
+.tactical-aim-line { stroke-linecap: round; }
+.tactical-aim-casing { stroke: rgb(12 14 18 / 0.65); stroke-width: 0.12; }
+.tactical-aim-line { stroke: #ffe08a; stroke-width: 0.055; }
+.tactical-aim-line.is-covered { stroke-dasharray: 0.04 0.14; }
+.tactical-aim-cover { fill: #ffe08a; stroke: #0c0e12; stroke-width: 0.04; }
+.tactical-aim-cover.is-total { fill: #ff7a5c; }
+
+.tactical-aim-ring { fill: none; stroke-width: 0.07; }
+.tactical-aim-ring.is-attacker { stroke: #ffe08a; }
+.tactical-aim-ring.is-target { stroke: #fff; }
+
+.tactical-aim-title { font-size: 14px; }
+
+.tactical-aim-results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.tactical-aim-results > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 10px;
+}
+
+.tactical-aim-results dt { font-weight: 700; }
+.tactical-aim-results dd { margin: 0; }
+.tactical-aim-value { color: #f1d6a8; font-size: 14px; font-weight: 700; }
+.tactical-aim-detail { grid-column: 1 / -1; color: #d8c8b7; line-height: 1.35; }
+
+.tactical-aim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

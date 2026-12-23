@@ -24,7 +24,7 @@ function cellCenters({ x, y, width, height }) {
 const gap = (a, aSize, b, bSize) => Math.max(b - (a + aSize - 1), a - (b + bSize - 1), 0);
 
 /** O alcance natural é igual ao espaço da criatura (tabela 1-21). A diagonal conta dobrado, menos no quadrado vizinho. */
-function isInMelee(piece, target) {
+export function isInMelee(piece, target) {
   const dx = gap(piece.x, piece.width, target.x, target.width);
   const dy = gap(piece.y, piece.height, target.y, target.height);
   if (!dx && !dy) return false;

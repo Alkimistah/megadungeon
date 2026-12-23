@@ -1,4 +1,5 @@
 import { assetUrl } from "./assetUrl.js";
+import { createTacticalAimTool } from "./tacticalAimTool.js";
 import { createTacticalAreaTool } from "./tacticalAreaTool.js";
 import { createFlankLayer } from "./tacticalFlankLayer.js";
 import { createLiveButton } from "./tacticalLiveButton.js";
@@ -8,7 +9,7 @@ import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
 import { setupPlayerView } from "./tacticalPlayerView.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
-import { getSeenCells, getVisiblePieces, PLAYER_SIGHT } from "./tacticalSight.js";
+import { getSeenCells, getVisiblePieces, isMistMap, PLAYER_SIGHT } from "./tacticalSight.js";
 import { cellName, columnName } from "./tacticalShare.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 import { getSceneTraps, isTrapFeature, isTrapMarker } from "./tacticalTraps.js";
@@ -87,7 +88,7 @@ function drawTrap(token, trap) {
   }));
 }
 
-function installPieceInteractions(token, state, pieceId, layer, scene, showMovement, recordTap, showDrag) {
+function installPieceInteractions(token, state, pieceId, layer, scene, showMovement, recordTap, showDrag, onPick) {
   const currentPiece = () => state.pieces.find((piece) => piece.id === pieceId);
   const canMove = (piece) => state.canMove?.(piece) ?? true;
   let drag = null;
@@ -99,6 +100,9 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
     const origin = tapOrigin;
     tapOrigin = null;
     const piece = currentPiece();
+    // O clique que encerra um arraste não escolhe ninguém. Peça que não se arrasta não tem origem guardada.
+    const isTap = !event.detail || !piece || !canMove(piece) || (origin?.x === piece.x && origin?.y === piece.y);
+    if (isTap && onPick?.(pieceId)) return;
     if (!event.detail || !origin || !piece || origin.x !== piece.x || origin.y !== piece.y) {
       recordTap(null);
       return;
@@ -183,7 +187,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, explored, movableTraps = false, getUnseenIds } = {}) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, explored, movableTraps = false, getUnseenIds, theme = null, misty = false } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -331,6 +335,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     onOpen: () => {
       previousTap = null;
       moveTool?.close();
+      aimTool?.close();
     }
   }) : null;
   const moveTool = state ? createTacticalMoveTool({
@@ -338,8 +343,26 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     onOpen: () => {
       previousTap = null;
       areaTool?.close();
+      aimTool?.close();
     }
   }) : null;
+  // No escuro, o terreno que o grupo nunca viu fica fora da conta. A neblina deixa ver o terreno.
+  const isTerrainUnseen = (index) => Boolean(fogLayer) && !(isLive ? state.mist : mist)
+    && !fog[index].hidden && !fog[index].classList.contains("is-explored");
+  const aimTool = state ? createTacticalAimTool({
+    grid, scene, state: toolState, interactive: areaInteractive,
+    getContext: () => ({ theme, mist: misty || Boolean(state.mist), isUnseen: isTerrainUnseen }),
+    onOpen: () => {
+      previousTap = null;
+      areaTool?.close();
+      moveTool?.close();
+    }
+  }) : null;
+
+  function previewDrag(place) {
+    flankLayer.preview(place);
+    aimTool?.preview(place);
+  }
 
   function recordTap(tap) {
     if (tap && isDoubleTap(previousTap, tap)) {
@@ -421,7 +444,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
           token.type = "button";
           installPieceInteractions(token, state, piece.id, layer, scene, (piece, squares) => {
             if (piece?.id === state.selectedId) updateControls?.(piece, squares);
-          }, moveTool ? recordTap : null, flankLayer.preview);
+          }, moveTool ? recordTap : null, previewDrag, aimTool?.pick);
         }
         layer.appendChild(token);
         tokens.set(piece.id, token);
@@ -445,6 +468,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares, canMoveTraps ? state.selectedTrap : null);
     areaTool?.update();
     moveTool?.update();
+    aimTool?.update();
   }
 
   update();
@@ -453,7 +477,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     else unsubscribe();
   });
   frame.append(colsRuler, rowsRuler, grid);
-  return { grid: frame, unsubscribe, areaTool, moveTool, update };
+  return { grid: frame, unsubscribe, areaTool, moveTool, aimTool, update };
 }
 
 function updateTacticalLegend(legend, scene, pieces, traps) {
@@ -594,6 +618,10 @@ function createBoardContents(tacticalMap, state, options = {}) {
   if (board.moveTool && pieceControls) {
     pieceControls.buttons.appendChild(board.moveTool.trigger);
     board.areaTool.card.after(board.moveTool.card);
+  }
+  if (board.aimTool && pieceControls) {
+    pieceControls.buttons.appendChild(board.aimTool.trigger);
+    board.areaTool.card.after(board.aimTool.card);
   }
   return { ...board, legend, addControl: pieceControls?.addControl, buttons: pieceControls?.buttons };
 }
@@ -754,6 +782,8 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     sight: isPlayers && !state?.unseenCells ? tacticalMap.sight ?? PLAYER_SIGHT[theme] ?? 0 : 0,
     mist: Boolean(tacticalMap.mist),
     explored: tacticalMap.explored,
+    theme,
+    misty: Boolean(tacticalMap.mist) || isMistMap(tacticalMap),
     movableTraps: !isPlayers,
     getUnseenIds: !isPlayers && state ? () => liveMaster.getUnseenIds(state, tacticalMap) : null,
     onSelectionChange(label) {
@@ -806,7 +836,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   title.after(tools);
   const syncPanel = environmentPanel ? setupTacticalPanel({
     overlay, content, environmentPanel, board, state, tools, updateTitle,
-    cards: [board.areaTool?.card, board.moveTool?.card].filter(Boolean)
+    cards: [board.areaTool?.card, board.moveTool?.card, board.aimTool?.card].filter(Boolean)
   }) : updateTitle;
   mapColumn.append(board.grid, board.legend);
   content.appendChild(mapColumn);

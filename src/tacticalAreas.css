@@ -269,28 +269,30 @@
   cursor: crosshair;
 }
 
-.tactical-add-piece.has-move-card {
+.tactical-add-piece:is(.has-move-card, .has-aim-card) {
   width: 100%;
   justify-items: stretch;
   text-align: left;
 }
 
-.tactical-add-piece.has-move-card > :not(.tactical-move-card) {
+.tactical-add-piece:is(.has-move-card, .has-aim-card) > :not(.tactical-move-card, .tactical-aim-card) {
   display: none;
 }
 
-/* Mantenha o botão da outra ferramenta acessível para trocar de cartão. */
-.tactical-add-piece:is(.has-area-card, .has-move-card) > .tactical-piece-buttons {
+/* Mantenha os botões das outras ferramentas acessíveis para trocar de cartão. */
+.tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card) > .tactical-piece-buttons {
   display: flex;
   justify-content: flex-start;
 }
 
-.tactical-add-piece.has-area-card .tactical-piece-buttons > :not(.tactical-move-trigger),
-.tactical-add-piece.has-move-card .tactical-piece-buttons > :not(.tactical-area-trigger) {
+.tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card) .tactical-piece-buttons > :not(.tactical-area-trigger, .tactical-move-trigger, .tactical-aim-trigger),
+.tactical-add-piece.has-area-card .tactical-piece-buttons > .tactical-area-trigger,
+.tactical-add-piece.has-move-card .tactical-piece-buttons > .tactical-move-trigger,
+.tactical-add-piece.has-aim-card .tactical-piece-buttons > .tactical-aim-trigger {
   display: none;
 }
 
-.tactical-move-card {
+:is(.tactical-move-card, .tactical-aim-card) {
   display: grid;
   gap: 9px;
   width: 100%;
@@ -328,7 +330,7 @@
   flex-basis: 100%;
 }
 
-.tactical-move-card button {
+:is(.tactical-move-card, .tactical-aim-card) button {
   min-height: 32px;
   justify-self: start;
 }
@@ -344,7 +346,7 @@
   color: #d8c8b7;
 }
 
-.tactical-environment-panel > .tactical-add-piece.has-move-card {
+.tactical-environment-panel > .tactical-add-piece:is(.has-move-card, .has-aim-card) {
   position: sticky;
   bottom: 0;
   z-index: 2;
@@ -354,19 +356,19 @@
 }
 
 @media (max-width: 820px) {
-  .tactical-map-fullscreen .tactical-map-content.has-environment:has(.has-area-card, .has-move-card) {
+  .tactical-map-fullscreen .tactical-map-content.has-environment:has(.has-area-card, .has-move-card, .has-aim-card) {
     grid-template-rows: none;
   }
 
-  .tactical-environment-panel:has(.tactical-add-piece.has-move-card) {
+  .tactical-environment-panel:has(.tactical-add-piece:is(.has-move-card, .has-aim-card)) {
     max-height: none;
   }
 
-  .tactical-environment-panel:has(.tactical-add-piece.has-move-card) .tactical-environment-section {
+  .tactical-environment-panel:has(.tactical-add-piece:is(.has-move-card, .has-aim-card)) .tactical-environment-section {
     display: none;
   }
 
-  .tactical-environment-panel > .tactical-add-piece.has-move-card {
+  .tactical-environment-panel > .tactical-add-piece:is(.has-move-card, .has-aim-card) {
     margin-top: 0;
   }
 }
