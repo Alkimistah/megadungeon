@@ -267,7 +267,7 @@ export function setupPlayerView({ overlay, panel, content, mapColumn, board, env
     if (mini.hasPointerCapture(event.pointerId)) jump(event);
   });
 
-  const triggers = [[areaTool?.trigger, "Área"], [moveTool?.trigger, "Mover"], [aimTool?.trigger, "Mirar"], [marksTool?.trigger, "Marcas"]].filter(([button]) => button);
+  const triggers = [[areaTool?.trigger, "Área"], [moveTool?.trigger, "Mover"], [aimTool?.trigger, "Mirar"], [marksTool?.trigger, "Condições"]].filter(([button]) => button);
   const homes = [addControl, board.legend].filter(Boolean).map((node) => ({ node, parent: node.parentElement }));
 
   function layout() {

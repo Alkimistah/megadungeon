@@ -94,6 +94,11 @@ async function check(name, viewport) {
   await page.goto(link);
   await dialog.waitFor();
   assert.equal(await dialog.locator(".tactical-mark").count(), 4);
+  if (name === "celular") {
+    await page.setViewportSize({ width: 360, height: 740 });
+    assert.ok(await trigger.evaluate((node) => node.scrollWidth <= node.clientWidth), "o nome cabe no botão em 360 px");
+    await page.setViewportSize(viewport);
+  }
   await trigger.click();
   await enemies.nth(0).click();
   assert.equal((await effects()).length, 2);

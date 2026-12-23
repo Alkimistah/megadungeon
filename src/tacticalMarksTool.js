@@ -90,7 +90,7 @@ export function createTacticalMarksTool({ state, interactive = false, canEdit = 
     card.dispatchEvent(new Event("tactical-area-card-change"));
   }
 
-  const trigger = createActionButton("Marcas", "extended-action is-compact tactical-marks-trigger", () => {
+  const trigger = createActionButton("Condições", "extended-action is-compact tactical-marks-trigger", () => {
     onOpen?.();
     setCardOpen(true);
     update();
@@ -104,8 +104,8 @@ export function createTacticalMarksTool({ state, interactive = false, canEdit = 
     if (card.hidden) return;
     const piece = getPiece();
     const all = piece ? getAllMarks(piece) : new Set();
-    title.textContent = piece ? formatPieceName(piece) : "Marcas";
-    hint.textContent = !piece ? "Toque numa peça para ver as marcas dela." : "Sem marcas.";
+    title.textContent = piece ? formatPieceName(piece) : "Condições";
+    hint.textContent = !piece ? "Toque numa peça para ver as condições dela." : "Sem condições.";
     hint.hidden = all.size > 0;
     effects.replaceChildren(...[...all].map((id) => {
       const source = describeSources(piece, id);

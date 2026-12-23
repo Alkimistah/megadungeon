@@ -82,3 +82,9 @@
 .tactical-marks-card details[open] summary::before { content: "–"; }
 
 .tactical-move-marks { margin: 0; color: #f1d6a8; line-height: 1.35; }
+
+/* "Condições" é a palavra mais comprida da barra do celular. */
+.tactical-map-fullscreen.is-phone-map .tactical-add-piece > .tactical-piece-buttons > .tactical-marks-trigger {
+  padding-inline: 2px;
+  font-size: 14px;
+}
