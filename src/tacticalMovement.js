@@ -1,3 +1,5 @@
+import { isCrossable } from "./tacticalMarks.js";
+
 export const MOVE_TYPES = [
   { id: "normal", label: "Normal" },
   { id: "fly", label: "Voo" },
@@ -24,7 +26,7 @@ export function isDoubleTap(previous, current, delayMs = 400) {
 }
 
 export function formatSpeed(meters) {
-  return `${meters} m (${meters / METERS_PER_SQUARE} q)`;
+  return `${String(meters).replace(".", ",")} m (${meters / METERS_PER_SQUARE} q)`;
 }
 
 function footprintIndices(x, y, piece, boardWidth) {
@@ -42,8 +44,8 @@ function footprintIndices(x, y, piece, boardWidth) {
 const canCrossBySize = (piece, other) => Math.max(piece.width, other.width) >= 6 && Math.min(piece.width, other.width) === 1;
 
 /**
- * Onde a peça pode terminar o movimento, com o custo de cada posição. Ninguém termina em cima de um inimigo, e só o voo ou
- * a diferença de tamanho passa por ele. Caído, indefeso, Acrobacia e atropelar são exceções da mesa, resolvidas no arraste.
+ * Onde a peça pode terminar o movimento, com o custo de cada posição. Ninguém termina em cima de um inimigo, e só o voo,
+ * a diferença de tamanho ou a marca de caído ou indefeso deixa passar. Acrobacia e atropelar são da mesa, no arraste.
  */
 export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
   const reachable = new Map();
@@ -80,7 +82,7 @@ export function getReachableSquares(scene, pieces, pieceId, { type, meters }) {
     if (other.side === piece.side) continue;
     const squares = footprintIndices(other.x, other.y, other, width);
     // Quem já está em cima do inimigo, posto pelo arraste, precisa poder sair.
-    const canCross = flying || canCrossBySize(piece, other) || squares.some(index => startSquares.has(index));
+    const canCross = flying || canCrossBySize(piece, other) || isCrossable(other) || squares.some(index => startSquares.has(index));
     for (const index of squares) {
       difficultSquares.add(index);
       enemySquares.add(index);

@@ -171,12 +171,13 @@
 .is-phone-map .tactical-add-piece > .tactical-piece-buttons > button[aria-expanded="true"],
 .is-phone-map .has-area-card > .tactical-piece-buttons > .tactical-area-trigger,
 .is-phone-map .has-move-card > .tactical-piece-buttons > .tactical-move-trigger,
-.is-phone-map .has-aim-card > .tactical-piece-buttons > .tactical-aim-trigger {
+.is-phone-map .has-aim-card > .tactical-piece-buttons > .tactical-aim-trigger,
+.is-phone-map .has-marks-card > .tactical-piece-buttons > .tactical-marks-trigger {
   background: #f1d6a8;
   color: #1d1710;
 }
 
-.is-phone-map :is(.tactical-area-card, .tactical-move-card, .tactical-aim-card) {
+.is-phone-map :is(.tactical-area-card, .tactical-move-card, .tactical-aim-card, .tactical-marks-card) {
   min-height: 0;
   overflow-y: auto;
   font-size: 14px;
@@ -195,22 +196,22 @@
 
 /* Deitado, o cartão da ferramenta fica ao lado do mapa: embaixo, ele tomaria a tela. */
 @media (max-height: 540px) {
-  .is-phone-map .tactical-map-fullscreen-panel:has(.has-area-card, .has-move-card, .has-aim-card) {
+  .is-phone-map .tactical-map-fullscreen-panel:has(.has-area-card, .has-move-card, .has-aim-card, .has-marks-card) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .is-phone-map .tactical-map-fullscreen-panel:has(.has-area-card, .has-move-card, .has-aim-card) > .tactical-map-header {
+  .is-phone-map .tactical-map-fullscreen-panel:has(.has-area-card, .has-move-card, .has-aim-card, .has-marks-card) > .tactical-map-header {
     grid-column: 1 / -1;
   }
 
-  .is-phone-map .tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card) {
+  .is-phone-map .tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card, .has-marks-card) {
     max-height: none;
     min-height: 0;
   }
 
-  .is-phone-map .tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card) > :is(.tactical-area-card, .tactical-move-card, .tactical-aim-card) {
+  .is-phone-map .tactical-add-piece:is(.has-area-card, .has-move-card, .has-aim-card, .has-marks-card) > :is(.tactical-area-card, .tactical-move-card, .tactical-aim-card, .tactical-marks-card) {
     flex: 1;
   }
 

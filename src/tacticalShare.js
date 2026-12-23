@@ -1,6 +1,7 @@
 import { CHARACTER_IDS } from "./party.js";
 import { isEnemyArt } from "./tacticalEnemyArt.js";
 import { isPackedCells, packCells } from "./tacticalExplored.js";
+import { isMark } from "./tacticalMarks.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { isMistMap, SIGHT_OPTIONS } from "./tacticalSight.js";
 import { TACTICAL_FEATURE_LABELS, TACTICAL_HIDDEN_FEATURES, TACTICAL_TERRAIN_LABELS } from "./tacticalTerrain.js";
@@ -73,6 +74,7 @@ export function toPlayerScene(tacticalMap, pieces, { sight, traps = [], explored
           name: piece.name,
           glyph,
           ...(piece.character ? { character: piece.character } : {}),
+          ...(piece.marks?.length ? { marks: [...piece.marks] } : {}),
           side: "ally",
           kind: piece.kind,
           x: piece.x,
@@ -92,6 +94,7 @@ export function toPlayerScene(tacticalMap, pieces, { sight, traps = [], explored
         glyph: `${isBoss ? "C" : "I"}${ordinal}`,
         ...(isEnemyArt(piece.art) ? { art: piece.art } : {}),
         ...(piece.unflankable ? { unflankable: true } : {}),
+        ...(piece.marks?.length ? { marks: [...piece.marks] } : {}),
         side: "enemy",
         kind: piece.kind,
         x: piece.x,
@@ -228,6 +231,7 @@ function isValidPiece(piece, width, height) {
     && (piece.character === undefined || (typeof piece.character === "string" && CHARACTER_IDS.includes(piece.character)))
     && (piece.art === undefined || isEnemyArt(piece.art))
     && (piece.unflankable === undefined || piece.unflankable === true)
+    && (piece.marks === undefined || (Array.isArray(piece.marks) && piece.marks.every(isMark) && new Set(piece.marks).size === piece.marks.length))
     && (piece.side === "ally" || piece.side === "enemy")
     && PIECE_KINDS.has(piece.kind)
     && Number.isInteger(piece.width) && piece.width >= 1

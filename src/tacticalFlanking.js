@@ -1,5 +1,7 @@
+import { canAct } from "./tacticalMarks.js";
+
 // Flanqueamento na grade (Livro Básico, p. 239): dois aliados em corpo a corpo com o mesmo alvo, em lados opostos dele.
-// O app mostra a posição sempre que ela existe. Arma, condição e o +2 são decididos na mesa.
+// O app mostra a posição sempre que ela existe, menos com quem não pode agir. Arma e o +2 são decididos na mesa.
 const BLOCKERS = new Set(["wall"]);
 const NO_FOOTING = new Set(["wall", "lava", "abyss"]);
 const EPSILON = 1e-9;
@@ -85,7 +87,7 @@ export function getFlanks(pieces, scene) {
   const flanks = [];
   for (const target of pieces) {
     if (target.unflankable) continue;
-    const attackers = pieces.filter((piece) => piece.side !== target.side && isInMelee(piece, target));
+    const attackers = pieces.filter((piece) => piece.side !== target.side && canAct(piece) && isInMelee(piece, target));
     attackers.forEach((a, index) => {
       for (const b of attackers.slice(index + 1)) {
         const line = findFlankLine(a, b, target, scene);
@@ -99,12 +101,12 @@ export function getFlanks(pieces, scene) {
 /** Lugares livres de onde a peça flanquearia alguém com um aliado, como `[x, y]`. */
 export function getFlankingSpots(pieceId, pieces, scene) {
   const piece = pieces.find(({ id }) => id === pieceId);
-  if (!piece) return [];
+  if (!piece || !canAct(piece)) return [];
   const others = pieces.filter(({ id }) => id !== pieceId);
   const occupied = new Set(others.flatMap(cellCenters).map(String));
   const targets = others.filter(({ side, unflankable }) => side !== piece.side && !unflankable).map((target) => ({
     target,
-    partners: others.filter((other) => other.side === piece.side && isInMelee(other, target))
+    partners: others.filter((other) => other.side === piece.side && canAct(other) && isInMelee(other, target))
   })).filter(({ partners }) => partners.length);
   if (!targets.length) return [];
 

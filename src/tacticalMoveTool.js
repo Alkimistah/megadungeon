@@ -1,5 +1,6 @@
 import { formatPieceName } from "./tacticalAreaTool.js";
 import { DEFAULT_MOVE, MOVE_SPEEDS, MOVE_TYPES, formatSpeed, getReachableSquares } from "./tacticalMovement.js";
+import { getMarkedSpeed } from "./tacticalMarks.js";
 import { createElement } from "./dom.js";
 
 function createButton(text, onClick) {
@@ -100,7 +101,9 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
     close();
     trigger.focus();
   });
-  card.append(labeledSelect("Peça", pieceSelect), typeButtons, labeledSelect("Deslocamento", speedSelect),
+  const markNote = createElement("p", "tactical-move-marks");
+  markNote.setAttribute("role", "status");
+  card.append(labeledSelect("Peça", pieceSelect), typeButtons, labeledSelect("Deslocamento", speedSelect), markNote,
     createElement("p", "tactical-move-hint", "Toque num quadrado destacado para mover."), closeButton);
 
   function drawReach(piece) {
@@ -157,8 +160,12 @@ export function createTacticalMoveTool({ grid, pieceLayer, scene, state, interac
     for (const [id, button] of buttonsByType) {
       button.setAttribute("aria-pressed", String(id === settings.type));
     }
-    reachable = getReachableSquares(scene, state.pieces, pieceId, settings);
-    drawReach(state.pieces.find(piece => piece.id === pieceId));
+    const piece = state.pieces.find(piece => piece.id === pieceId);
+    const { meters, reason } = getMarkedSpeed(piece, settings.meters);
+    markNote.hidden = !reason;
+    markNote.textContent = reason && `${reason} Agora: ${formatSpeed(meters)}.`;
+    reachable = getReachableSquares(scene, state.pieces, pieceId, { ...settings, meters });
+    drawReach(piece);
   }
 
   function moved(event) {

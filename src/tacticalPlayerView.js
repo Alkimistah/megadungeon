@@ -79,7 +79,7 @@ function drawMiniMap(canvas, frame, scene) {
  */
 export function setupPlayerView({ overlay, panel, content, mapColumn, board, environmentPanel, scene, state, onLayout }) {
   const letScreenSleep = keepScreenOn();
-  const { grid: frame, addControl, areaTool, moveTool, aimTool } = board;
+  const { grid: frame, addControl, areaTool, moveTool, aimTool, marksTool } = board;
   const media = window.matchMedia(PHONE);
   const stage = createElement("div", "tactical-stage");
   const mini = createElement("div", "tactical-mini-map");
@@ -267,7 +267,7 @@ export function setupPlayerView({ overlay, panel, content, mapColumn, board, env
     if (mini.hasPointerCapture(event.pointerId)) jump(event);
   });
 
-  const triggers = [[areaTool?.trigger, "Área"], [moveTool?.trigger, "Mover"], [aimTool?.trigger, "Mirar"]].filter(([button]) => button);
+  const triggers = [[areaTool?.trigger, "Área"], [moveTool?.trigger, "Mover"], [aimTool?.trigger, "Mirar"], [marksTool?.trigger, "Marcas"]].filter(([button]) => button);
   const homes = [addControl, board.legend].filter(Boolean).map((node) => ({ node, parent: node.parentElement }));
 
   function layout() {

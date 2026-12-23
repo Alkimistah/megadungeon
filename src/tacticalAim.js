@@ -1,8 +1,9 @@
 import { isInMelee } from "./tacticalFlanking.js";
+import { canAct, describeIdle, describeMarkedAttack, hasMark } from "./tacticalMarks.js";
 import { MIST_SIGHT, PLAYER_SIGHT } from "./tacticalSight.js";
 
 // Mirar na grade: o que a posição diz sobre um ataque. Regras do Livro Básico (p. 143, 233, 238 e 239), com as decisões do PO:
-// uma linha só, do centro de quem ataca ao centro do alvo, e conta apenas o que ela atravessa. Arma e condições são da mesa.
+// uma linha só, do centro de quem ataca ao centro do alvo, e conta apenas o que ela atravessa. A arma é da mesa.
 const RANGES = [[6, "curto"], [20, "médio"], [60, "longo"]];
 const METERS_PER_SQUARE = 1.5;
 const COVER_NAMES = { obstacle: "Obstáculo", tree: "Árvore" };
@@ -142,14 +143,14 @@ export function getAim(attacker, target, pieces, scene, { theme = null, mist = f
   }
 
   return {
-    from, to, squares,
+    from, to, squares, attacker, target,
     range: RANGES.find(([limit]) => squares <= limit)?.[1] ?? null,
     isInReach: isInMelee(attacker, target),
     cover,
     hasDoor: Boolean(findCrossed(["door"])),
-    engagedByIds: pieces.filter((piece) => piece.side !== target.side && isInMelee(piece, target)).map(({ id }) => id),
+    engagedByIds: pieces.filter((piece) => piece.side !== target.side && canAct(piece) && isInMelee(piece, target)).map(({ id }) => id),
     isHigher: isOn(getPieceIndices(attacker, scene.width), "advantage") && !isOn(targetIndices, "advantage"),
-    camouflage: getCamouflage({
+    camouflage: hasMark(attacker, "cego") ? { chance: 50, why: "Quem ataca está cego." } : getCamouflage({
       squares, isAdjacent, theme, mist,
       cloudy: Boolean(findCrossed(["concealment"])) || isOn(targetIndices, "concealment"),
       leafy: Boolean(findCrossed(["foliage"])) || isOn(targetIndices, "foliage")
@@ -160,7 +161,8 @@ export function getAim(attacker, target, pieces, scene, { theme = null, mist = f
 
 /** Linhas do cartão, só com o que vale neste ataque: `{ label, value, detail }`. */
 export function describeAim(aim, getName) {
-  const { squares, range, isInReach, cover, hasDoor, engagedByIds, isHigher, camouflage, hasUnseen } = aim;
+  const { squares, range, isInReach, cover, hasDoor, engagedByIds, isHigher, camouflage, hasUnseen, attacker, target } = aim;
+  if (!canAct(attacker)) return [{ label: "Quem ataca não age", value: "sem ataque", detail: `${describeIdle(attacker)}: sem ações.` }];
   if (cover?.kind === "total") return [{ label: "Cobertura total", value: "sem ataque", detail: "A parede corta a linha até o alvo." }];
 
   const rows = [];
@@ -178,6 +180,7 @@ export function describeAim(aim, getName) {
     rows.push({ label: "Cobertura leve", value: "+5 na Defesa", detail: [...cover.things.map((name) => `${name} no caminho.`), creatures].filter(Boolean).join(" ") });
   }
   if (hasDoor) rows.push({ label: "Porta no caminho", value: "a mesa decide", detail: "Fechada, é cobertura total." });
+  rows.push(...describeMarkedAttack(attacker, target));
   if (engagedByIds.length) {
     rows.push({ label: "Alvo em corpo a corpo", value: "–5 no ataque", detail: `Só para ataque à distância. Está ao alcance de ${listNames(engagedByIds.map(getName))}.` });
   }

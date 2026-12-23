@@ -4,6 +4,7 @@ import { createTacticalAreaTool } from "./tacticalAreaTool.js";
 import { createFlankLayer } from "./tacticalFlankLayer.js";
 import { createLiveButton } from "./tacticalLiveButton.js";
 import { liveMaster } from "./tacticalLiveMaster.js";
+import { createTacticalMarksTool, describeMarks, drawMarks } from "./tacticalMarksTool.js";
 import { createTacticalMoveTool } from "./tacticalMoveTool.js";
 import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
@@ -187,7 +188,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
   token.addEventListener("lostpointercapture", cancelDrag);
 }
 
-function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, explored, movableTraps = false, getUnseenIds, theme = null, misty = false } = {}) {
+function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaInteractive = false, sight = 0, mist = false, explored, movableTraps = false, editableMarks = false, getUnseenIds, theme = null, misty = false } = {}) {
   const frame = createElement("div", "tactical-board-frame");
   frame.style.setProperty("--tactical-width", String(scene.width));
   frame.style.setProperty("--tactical-height", String(scene.height));
@@ -336,6 +337,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       previousTap = null;
       moveTool?.close();
       aimTool?.close();
+      marksTool?.close();
     }
   }) : null;
   const moveTool = state ? createTacticalMoveTool({
@@ -344,6 +346,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       previousTap = null;
       areaTool?.close();
       aimTool?.close();
+      marksTool?.close();
     }
   }) : null;
   // No escuro, o terreno que o grupo nunca viu fica fora da conta. A neblina deixa ver o terreno.
@@ -356,6 +359,16 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       previousTap = null;
       areaTool?.close();
       moveTool?.close();
+      marksTool?.close();
+    }
+  }) : null;
+  const marksTool = state ? createTacticalMarksTool({
+    state: toolState, interactive: areaInteractive, canEdit: editableMarks,
+    onOpen: () => {
+      previousTap = null;
+      areaTool?.close();
+      moveTool?.close();
+      aimTool?.close();
     }
   }) : null;
 
@@ -456,19 +469,21 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       token.classList.toggle("is-out-of-sight", Boolean(outOfSight?.has(piece.id)));
       const color = pieceColor(piece);
       for (const name of ["is-ally", "is-enemy", "is-boss"]) token.classList.toggle(name, color === name);
-      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${flanked.has(piece.id) ? " · flanqueado" : ""}${outOfSight?.has(piece.id) ? " · os jogadores não veem" : ""}`;
-      token.setAttribute("aria-label", piece.name);
+      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${flanked.has(piece.id) ? " · flanqueado" : ""}${piece.marks?.length ? ` · ${describeMarks(piece)}` : ""}${outOfSight?.has(piece.id) ? " · os jogadores não veem" : ""}`;
+      token.setAttribute("aria-label", piece.marks?.length ? `${piece.name}, ${describeMarks(piece)}` : piece.name);
       if (state) token.setAttribute("aria-pressed", String(isSelected));
       token.style.setProperty("--piece-width", String(piece.width));
       token.style.setProperty("--piece-height", String(piece.height));
       if (!token.classList.contains("is-dragging")) positionPiece(token, piece.x, piece.y);
       drawPiece(token.firstElementChild, piece);
+      drawMarks(token, piece);
     }
     updateLegend?.(pieces, getTraps());
     updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares, canMoveTraps ? state.selectedTrap : null);
     areaTool?.update();
     moveTool?.update();
     aimTool?.update();
+    marksTool?.update();
   }
 
   update();
@@ -477,7 +492,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     else unsubscribe();
   });
   frame.append(colsRuler, rowsRuler, grid);
-  return { grid: frame, unsubscribe, areaTool, moveTool, aimTool, update };
+  return { grid: frame, unsubscribe, areaTool, moveTool, aimTool, marksTool, update };
 }
 
 function updateTacticalLegend(legend, scene, pieces, traps) {
@@ -622,6 +637,10 @@ function createBoardContents(tacticalMap, state, options = {}) {
   if (board.aimTool && pieceControls) {
     pieceControls.buttons.appendChild(board.aimTool.trigger);
     board.areaTool.card.after(board.aimTool.card);
+  }
+  if (board.marksTool && pieceControls) {
+    pieceControls.buttons.appendChild(board.marksTool.trigger);
+    board.areaTool.card.after(board.marksTool.card);
   }
   return { ...board, legend, addControl: pieceControls?.addControl, buttons: pieceControls?.buttons };
 }
@@ -785,6 +804,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     theme,
     misty: Boolean(tacticalMap.mist) || isMistMap(tacticalMap),
     movableTraps: !isPlayers,
+    editableMarks: !isPlayers,
     getUnseenIds: !isPlayers && state ? () => liveMaster.getUnseenIds(state, tacticalMap) : null,
     onSelectionChange(label) {
       selectionLabel = label;
@@ -836,7 +856,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   title.after(tools);
   const syncPanel = environmentPanel ? setupTacticalPanel({
     overlay, content, environmentPanel, board, state, tools, updateTitle,
-    cards: [board.areaTool?.card, board.moveTool?.card, board.aimTool?.card].filter(Boolean)
+    cards: [board.areaTool?.card, board.moveTool?.card, board.aimTool?.card, board.marksTool?.card].filter(Boolean)
   }) : updateTitle;
   mapColumn.append(board.grid, board.legend);
   content.appendChild(mapColumn);

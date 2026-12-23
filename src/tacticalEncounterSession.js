@@ -3,6 +3,7 @@ import { readParty } from "./party.js";
 import { MEEPLE_SPECS } from "./meeples.js";
 import { getEnemyArt } from "./tacticalEnemyArt.js";
 import { anchorArea, AREA_SHAPES } from "./tacticalAreas.js";
+import { readMarks } from "./tacticalMarks.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
 import { isUnflankable } from "./tacticalFlanking.js";
@@ -113,6 +114,9 @@ function withParty(scene, party, seatByCharacter) {
   return [...partyPieces, ...otherPieces];
 }
 
+// No grupo, a marca é do personagem, não do lugar que ele ocupa.
+const getMarkKey = (piece) => (piece.kind === "party" ? piece.character : piece.id);
+
 const difficultTerrain = new Set(["difficult", "foliage", "swamp", "wet", "water", "shallow-lava"]);
 
 function footprintIndices(piece, boardWidth) {
@@ -175,7 +179,11 @@ function createState(initialScene, initialParty, saved = null) {
   const removed = new Set(saved?.removed);
   const removedParty = new Set(saved?.removedParty);
   const savedPlaces = new Map(saved?.moved.map(([id, , x, y]) => [id, { x, y }]));
-  let pieces = labelPieces([
+  const pieceMarks = new Map();
+  for (const [key, marks] of saved?.marks ?? initialScene.pieces.map(piece => [getMarkKey(piece), piece.marks])) {
+    if (readMarks(marks).length) pieceMarks.set(key, readMarks(marks));
+  }
+  let pieces = labelMarked([
     ...placePieces((piece) => savedPlaces.get(piece.id)),
     ...(saved?.extras ?? []).map((piece) => fit(piece, piece.x, piece.y))
   ]);
@@ -201,6 +209,14 @@ function createState(initialScene, initialParty, saved = null) {
       x: Math.max(0, Math.min(scene.width - piece.width, Math.round(x))),
       y: Math.max(0, Math.min(scene.height - piece.height, Math.round(y)))
     };
+  }
+
+  /** Rótulos e marcas de condição em cada peça. */
+  function labelMarked(list) {
+    return labelPieces(list.map(({ marks, ...piece }) => {
+      const current = pieceMarks.get(getMarkKey(piece));
+      return current ? { ...piece, marks: current } : piece;
+    }));
   }
 
   /** Peças do mapa e do grupo, sem as retiradas; as que alguém moveu ficam onde `getPlace` diz. */
@@ -277,7 +293,7 @@ function createState(initialScene, initialParty, saved = null) {
     exportCombat() {
       const extras = pieces.filter(piece => piece.kind === "extra");
       const isUntouched = !moved.size && !removed.size && !removedParty.size && !extras.length && !areas.length
-        && !trapChanges.size && playerSight === null && explored === null;
+        && !trapChanges.size && !pieceMarks.size && playerSight === null && explored === null;
       if (isUntouched) return null;
       const places = new Map(pieces.map(piece => [piece.id, piece]));
       return {
@@ -286,7 +302,8 @@ function createState(initialScene, initialParty, saved = null) {
         removed: [...removed],
         removedParty: [...removedParty],
         extras, nextId, areas, nextAreaId, playerSight, explored,
-        traps: [...trapChanges]
+        traps: [...trapChanges],
+        marks: [...pieceMarks]
       };
     },
 
@@ -306,10 +323,13 @@ function createState(initialScene, initialParty, saved = null) {
       for (const [id, token] of [...moved.entries()]) {
         if (typeof token === "string" && !active.has(token)) moved.delete(id);
       }
+      for (const { character } of pieces) {
+        if (character && !active.has(character)) pieceMarks.delete(character);
+      }
       const existing = new Map(pieces.map(piece => [piece.id, piece]));
       const currentPieces = placePieces(piece => existing.get(piece.id));
       const extra = pieces.filter(piece => piece.kind === "extra").map(piece => fit(piece, piece.x, piece.y));
-      pieces = labelPieces([...currentPieces, ...extra]);
+      pieces = labelMarked([...currentPieces, ...extra]);
       if (!pieces.some(piece => piece.id === selectedId)) setSelection(null);
       const pieceIds = new Set(pieces.map(piece => piece.id));
       areas = areas.filter(area => area.shape !== "emanation" || pieceIds.has(area.ownerId));
@@ -334,6 +354,17 @@ function createState(initialScene, initialParty, saved = null) {
       if (id === selectedId) movementSquares += movementCost(scene, pieces, pieces[index], next);
       moved.set(id, pieces[index].kind === "party" ? pieces[index].character : true);
       pieces = pieces.map(piece => piece.id === id ? next : piece);
+      notify();
+    },
+
+    /** Condições marcadas pelo mestre na peça, na ordem em que ele as pôs. */
+    setPieceMarks(id, marks) {
+      const piece = pieces.find(piece => piece.id === id);
+      if (!piece) return;
+      const next = readMarks(marks);
+      if (next.length) pieceMarks.set(getMarkKey(piece), next);
+      else pieceMarks.delete(getMarkKey(piece));
+      pieces = labelMarked(pieces);
       notify();
     },
 
@@ -370,6 +401,7 @@ function createState(initialScene, initialParty, saved = null) {
       if (piece.kind === "party") removedParty.add(piece.character);
       else if (piece.kind !== "extra") removed.add(id);
       moved.delete(id);
+      pieceMarks.delete(getMarkKey(piece));
       pieces = labelPieces(pieces.filter(piece => piece.id !== id));
       if (selectedId === id) setSelection(null);
       areas = areas.filter(area => !(area.shape === "emanation" && area.ownerId === id));

@@ -1,0 +1,84 @@
+/* Marcas de condição: símbolos no alto da peça e o cartão da ferramenta. */
+.tactical-marks {
+  position: absolute;
+  top: -6%;
+  right: -2%;
+  display: flex;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.tactical-mark {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: max(13px, calc(37cqw / var(--tactical-width)));
+  aspect-ratio: 1;
+  border: 1px solid #f6ede2;
+  border-radius: 50%;
+  background: #1b1517;
+  color: #ffe08a;
+}
+
+.tactical-mark svg { width: 76%; height: 76%; }
+.tactical-mark.is-more { font: 800 max(8px, calc(20cqw / var(--tactical-width))) / 1 system-ui, sans-serif; }
+
+/* Caído ou inconsciente: o desenho deita, e a sigla continua em pé. */
+.tactical-piece.is-down .tactical-piece-disc.is-art svg { transform: rotate(90deg); }
+.tactical-piece.is-down .tactical-piece-disc.is-art svg text {
+  transform: rotate(-90deg);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tactical-marks-effects {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: #d8c8b7;
+  line-height: 1.35;
+  list-style: none;
+}
+
+.tactical-marks-effects:empty { display: none; }
+.tactical-marks-effects strong { color: #f2e6d8; }
+
+.tactical-marks-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tactical-marks-choices button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tactical-marks-choices svg { flex: none; width: 16px; height: 16px; }
+
+.tactical-marks-choices button[aria-pressed="true"] {
+  border-color: #f1d6a8;
+  background: #f1d6a8;
+  color: #1d1710;
+}
+
+.tactical-marks-choices button[aria-pressed="true"]:disabled {
+  background: transparent;
+  color: #f1d6a8;
+  opacity: 1;
+}
+
+.tactical-marks-card summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tactical-marks-card summary::before { content: "+"; width: 1.1em; }
+.tactical-marks-card details[open] summary::before { content: "–"; }
+
+.tactical-move-marks { margin: 0; color: #f1d6a8; line-height: 1.35; }
