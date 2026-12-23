@@ -9,6 +9,7 @@ const MAX_AREAS = 40;
 const MAX_COLORS = 32;
 const MAX_MARKS = 40;
 const KINDS = new Set(["party", "enemy", "boss", "extra"]);
+const POINT_PHASES = new Set(["start", "move", "end", "off"]);
 const THEME_KEYS = ["theme", "ground", "flow"];
 
 const isId = (value) => typeof value === "string" && /^[\w:-]{1,40}$/.test(value);
@@ -171,6 +172,14 @@ export function sanitizeAreaRequest(message, scene) {
     if (error === INVALID) return null;
     throw error;
   }
+}
+
+/** Ponto aceso por alguém da sala. `who` é o personagem, para o nome e a cor; quem envia é identificado pela sala. */
+export function sanitizePoint({ x, y, phase, who }, scene) {
+  const isBetween = (value, max) => Number.isFinite(value) && value >= 0 && value <= max;
+  if (!scene || !isBetween(x, scene.width) || !isBetween(y, scene.height) || !POINT_PHASES.has(phase)) return null;
+  if (who !== undefined && !isSlug(who)) return null;
+  return { x, y, phase, ...(who === undefined ? {} : { who }) };
 }
 
 export function sanitizeRequestIds(value) {

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { MAX_MESSAGE_CHARS, sanitizeAreaRequest, sanitizeMove, sanitizeRequestIds, sanitizeScene } from "./protocol.js";
+import { MAX_MESSAGE_CHARS, sanitizeAreaRequest, sanitizeMove, sanitizePoint, sanitizeRequestIds, sanitizeScene } from "./protocol.js";
 
 // Sem 0/O, 1/I/L, para o código poder ser lido em voz alta.
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -91,6 +91,7 @@ export class Room extends DurableObject {
     if (message?.type === "scene" && role === "gm") return this.publish(message);
     if (message?.type === "move" && role === "player") return this.forward(ws, message, sanitizeMove);
     if (message?.type === "area" && role === "player") return this.forward(ws, message, sanitizeAreaRequest);
+    if (message?.type === "point" && (role === "gm" || role === "player")) return this.point(ws, message);
     if (message?.type === "end" && role === "gm") return this.end();
   }
 
@@ -122,7 +123,7 @@ export class Room extends DurableObject {
     } else {
       if (this.sockets("player").length >= MAX_PLAYERS) return ws.close(CLOSE.full, "sala cheia");
       const scene = await this.ctx.storage.get("scene");
-      ws.serializeAttachment({ role: "player" });
+      ws.serializeAttachment({ role: "player", id: crypto.randomUUID() });
       this.send(ws, { type: "joined", role: "player" });
       if (scene) this.send(ws, { type: "scene", scene, done: [] });
     }
@@ -147,6 +148,16 @@ export class Room extends DurableObject {
     const [gm] = this.sockets("gm");
     if (request && gm) this.send(gm, { type: message.type, ...request });
     else this.send(ws, { type: "rejected", requestId: String(message.requestId).slice(0, 40), reason: request ? "no-gm" : "invalid" });
+  }
+
+  /** Leva o ponto a todos os outros. Nada fica guardado: quem entra depois não o vê. */
+  async point(ws, message) {
+    const point = sanitizePoint(message, await this.ctx.storage.get("scene"));
+    if (!point) return;
+    const { role, id } = ws.deserializeAttachment();
+    const signed = role === "gm" ? { ...point, from: "gm", who: "gm" } : { ...point, from: id };
+    if (role === "player" && point.who === "gm") delete signed.who;
+    for (const other of [...this.sockets("gm", ws), ...this.sockets("player", ws)]) this.send(other, { type: "point", ...signed });
   }
 
   async end() {

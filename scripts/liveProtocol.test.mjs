@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sanitizeAreaRequest, sanitizeMove, sanitizeRequestIds, sanitizeScene } from "../api/src/protocol.js";
+import { sanitizeAreaRequest, sanitizeMove, sanitizePoint, sanitizeRequestIds, sanitizeScene } from "../api/src/protocol.js";
 
 const piece = (id, kind, side, x, y) => ({ id, name: id, glyph: "1", side, kind, x, y, width: 1, height: 1 });
 const scene = (changes = {}) => ({
@@ -69,6 +69,16 @@ test("o jogador move o aliado que o mestre adicionou, mas não o inimigo", () =>
   const move = (pieceId) => sanitizeMove({ pieceId, x: 2, y: 0, requestId: "m-1" }, added);
   assert.equal(move("ally-2").pieceId, "ally-2");
   assert.equal(move("enemy-2"), null);
+});
+
+test("o ponto passa só dentro do mapa, sem campos a mais", () => {
+  const point = (changes) => sanitizePoint({ x: 1.5, y: 0.25, phase: "move", who: "azul", from: "gm", segredo: "x", ...changes }, scene());
+  assert.deepEqual(point(), { x: 1.5, y: 0.25, phase: "move", who: "azul" });
+  assert.deepEqual(point({ who: undefined }), { x: 1.5, y: 0.25, phase: "move" });
+  for (const changes of [{ x: 4.1 }, { y: -0.1 }, { x: "1" }, { y: null }, { phase: "x" }, { phase: undefined }, { who: "<b>" }]) {
+    assert.equal(point(changes), null, JSON.stringify(changes));
+  }
+  assert.equal(sanitizePoint({ x: 0, y: 0, phase: "start" }, undefined), null);
 });
 
 test("a armadilha ativada passa só com o tipo e os quadrados", () => {

@@ -47,6 +47,7 @@ function createLiveMaster() {
   let done = [];
   const publicIdsByState = new WeakMap();
   const listeners = new Set();
+  const pointListeners = new Set();
 
   const notify = () => listeners.forEach((listener) => listener());
 
@@ -132,6 +133,7 @@ function createLiveMaster() {
       notify();
     } else if (message.type === "move") applyRequest(message, applyMove);
     else if (message.type === "area") applyRequest(message, applyArea);
+    else if (message.type === "point") pointListeners.forEach((listener) => listener(message));
   }
 
   function detach() {
@@ -264,6 +266,16 @@ function createLiveMaster() {
       const visible = new Set(getLivePieces(state.scene, state.pieces, getPlayerSight(tacticalMap, state.playerSight)));
       return new Set(state.pieces.filter((piece) => !visible.has(piece)).map(({ id }) => id));
     },
+
+    /** Ponteiro deste mapa, só enquanto os jogadores o veem. */
+    getPointerChannel: (state, tacticalMap) => ({
+      isOn: () => isShowing(state, tacticalMap),
+      send: (point) => Boolean(client?.send({ type: "point", ...point })),
+      subscribe(listener) {
+        pointListeners.add(listener);
+        return () => pointListeners.delete(listener);
+      }
+    }),
 
     /** Apaga a sala para todos. Devolve false sem conexão. */
     end: () => Boolean(client?.send({ type: "end" })),

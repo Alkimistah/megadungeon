@@ -53,9 +53,9 @@ function drawMiniMap(canvas, frame, scene) {
 
 /**
  * Mapa dos jogadores no celular: abre aproximado no grupo, um dedo arrasta, dois mudam o zoom, e as ferramentas
- * ficam embaixo. Em telas maiores não muda nada. Devolve `{ destroy }`.
+ * ficam embaixo. Em telas maiores não muda nada. Devolve `{ destroy, getWindow }`.
  */
-export function setupPlayerView({ overlay, panel, content, mapColumn, board, environmentPanel, scene, state, onLayout }) {
+export function setupPlayerView({ overlay, panel, content, mapColumn, board, environmentPanel, scene, state, pointerButtons = [], onLayout }) {
   const letScreenSleep = keepScreenOn();
   const { grid: frame, addControl, areaTool, moveTool, aimTool, marksTool } = board;
   const media = window.matchMedia(PHONE);
@@ -156,7 +156,7 @@ export function setupPlayerView({ overlay, panel, content, mapColumn, board, env
 
   // Um dedo numa peça que o jogador move ou no desenho da área não arrasta o mapa.
   function isPan(target) {
-    if (target.closest(".tactical-area-surface")) return false;
+    if (target.closest(".tactical-area-surface, .tactical-pointer-surface")) return false;
     const token = target.closest("button.tactical-piece");
     const piece = token && state?.pieces.find(({ id }) => id === token.dataset.pieceId);
     return !piece || !(state.canMove?.(piece) ?? true);
@@ -246,6 +246,9 @@ export function setupPlayerView({ overlay, panel, content, mapColumn, board, env
   });
 
   const triggers = [[areaTool?.trigger, "Área"], [moveTool?.trigger, "Mover"], [aimTool?.trigger, "Mirar"], [marksTool?.trigger, "Condições"]].filter(([button]) => button);
+  // No celular, o Apontar também desce: ao lado do Fechar, um toque errado tiraria o jogador da sala.
+  const pointerHome = pointerButtons[0]?.parentElement;
+  const pointerNext = pointerButtons.at(-1)?.nextSibling;
   const homes = [addControl, board.legend].filter(Boolean).map((node) => ({ node, parent: node.parentElement }));
 
   function layout() {
@@ -258,7 +261,7 @@ export function setupPlayerView({ overlay, panel, content, mapColumn, board, env
       mapColumn.prepend(stage);
       if (addControl) {
         panel.appendChild(addControl);
-        board.buttons.append(fitButton, infoButton);
+        board.buttons.append(fitButton, infoButton, ...pointerButtons);
       }
       for (const [button, label] of triggers) {
         button.setAttribute("aria-label", button.textContent);
@@ -274,6 +277,7 @@ export function setupPlayerView({ overlay, panel, content, mapColumn, board, env
       frame.style.transform = "";
       frame.style.removeProperty("--player-board-width");
       stage.replaceWith(frame);
+      for (const button of pointerButtons) pointerHome.insertBefore(button, pointerNext);
       fitButton.remove();
       infoButton.remove();
       for (const { node, parent } of homes) parent.appendChild(node);
@@ -290,6 +294,17 @@ export function setupPlayerView({ overlay, panel, content, mapColumn, board, env
   const unsubscribe = state?.subscribe(refreshMini);
 
   return {
+    /** Parte do mapa à vista, em quadrados, e como levar a vista a um ponto. Null quando o mapa não tem zoom. */
+    getWindow() {
+      if (!compact || !view) return null;
+      const left = (-view.x - RULER) / view.cell;
+      const top = (-view.y - RULER) / view.cell;
+      return {
+        node: stage, cell: view.cell, left, top,
+        right: left + stageBox.width / view.cell, bottom: top + stageBox.height / view.cell,
+        center: (column, row) => centerOn(column, row, view.cell)
+      };
+    },
     destroy() {
       media.removeEventListener("change", layout);
       resize.disconnect();

@@ -215,6 +215,15 @@ export function openLivePlayer(code) {
   let status = "connecting";
   let note = "";
   let noteTimer = 0;
+  const pointListeners = new Set();
+  const pointer = {
+    isOn: () => true,
+    send: (point) => client.send({ type: "point", ...point }),
+    subscribe(listener) {
+      pointListeners.add(listener);
+      return () => pointListeners.delete(listener);
+    }
+  };
   const statusNode = createElement("span", "tactical-live-status");
   statusNode.setAttribute("role", "status");
 
@@ -281,7 +290,7 @@ export function openLivePlayer(code) {
     const { state, board } = createLivePlayerState(received, { send: (message) => client.send(message), onReturn: showNote });
     const view = openTacticalMapFullscreen({
       ...readTacticalTheme(scene), scene: board, width: scene.width, height: scene.height, terrain: scene.info, climate: scene.climate
-    }, { state, mode: "players", statusNode, onClose: () => { if (current?.view === view) leaveByChoice(); } });
+    }, { state, mode: "players", statusNode, pointer, onClose: () => { if (current?.view === view) leaveByChoice(); } });
     current = { key, state, board, view };
     previous?.state.dispose();
     previous?.view.close();
@@ -299,7 +308,8 @@ export function openLivePlayer(code) {
         ? ["O mestre está sem conexão: a peça voltou.", "O mestre está sem conexão: a área não mudou."]
         : ["Esse movimento não vale: a peça voltou.", "Esta área não pôde ser fixada."];
       current?.state.reject(message.requestId, reason, areaReason);
-    } else if (message.type === "presence") {
+    } else if (message.type === "point") pointListeners.forEach((listener) => listener(message));
+    else if (message.type === "presence") {
       gmPresent = message.gm;
       updateStatus();
     }

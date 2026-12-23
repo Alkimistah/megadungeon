@@ -22,7 +22,7 @@
 | ND, clima ou terreno | [ND e ambiente](docs/arquitetura/nd-e-ambiente.md) | `src/challenge.js`, `src/environment.js` e os pesos no perfil |
 | Missões | [Missões](docs/arquitetura/missoes.md) | `src/missions/` |
 | Grade tática, peças, áreas ou mapa dos jogadores | [Grade tática](docs/arquitetura/grade-tatica.md) | `src/tacticalMapRenderer.js` e os módulos `tactical` |
-| Mapa ao vivo (sala, sincronização, o que os jogadores recebem) | [Grade tática](docs/arquitetura/grade-tatica.md), "Mapa ao vivo", e [API](api/README.md) | `src/tacticalLive*.js` e `api/`; testes em `npm run test:live-map` e `npm run qa:live-map` |
+| Mapa ao vivo (sala, sincronização, o que os jogadores recebem) | [Grade tática](docs/arquitetura/grade-tatica.md), "Mapa ao vivo", e [API](api/README.md) | `src/tacticalLive*.js`, `src/tacticalPointer*.js` e `api/`; testes em `npm run test:live-map`, `npm run qa:live-map` e `npm run qa:live-pointer` |
 | Tesouros e cristais | [Tesouros](docs/arquitetura/tesouros.md) | `src/treasure/`, `src/economy/crystalValues.js` |
 | Botões, listas e campos do app | [Botões, listas e campos](docs/arquitetura/controles.md) | `src/controls.js`, `src/controls.css` |
 | Tela inicial, modais, rodapé ou fim de faixa | [Tela inicial](docs/arquitetura/tela-inicial.md) | `index.html`, `src/main.js`, `src/savedExpedition.js`, `src/quickTools.js`, `src/styles.css` |

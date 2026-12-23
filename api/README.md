@@ -6,7 +6,7 @@ Uma sala por mesa, em Cloudflare Workers com Durable Objects (plano gratuito). O
 - `src/protocol.js`: validação das mensagens. Testes: `npm run test:live-map`.
 - `wrangler.jsonc`: nome, origens permitidas e armazenamento.
 
-A sala guarda só a chave do mestre e a última cena que os jogadores podem ver. Some quando o mestre encerra ou depois de 12 horas sem uso.
+A sala guarda só a chave do mestre e a última cena que os jogadores podem ver. O ponteiro só passa por ela. Some quando o mestre encerra ou depois de 12 horas sem uso.
 
 ## Publicar
 
@@ -40,6 +40,7 @@ A Cloudflare cria a própria credencial. Nenhum token vai para o GitHub.
 cd api && npx wrangler@4 dev --port 8787
 VITE_LIVE_API=http://localhost:8787 npm run dev
 npm run qa:live-map
+npm run qa:live-pointer
 ```
 
-Cada comando vai num terminal. O segundo e o terceiro rodam na raiz do projeto.
+Cada comando vai num terminal. Os três últimos rodam na raiz do projeto.

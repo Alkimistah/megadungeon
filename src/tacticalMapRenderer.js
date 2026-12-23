@@ -8,6 +8,7 @@ import { createTacticalMarksTool, describeMarks, drawMarks } from "./tacticalMar
 import { createTacticalMoveTool } from "./tacticalMoveTool.js";
 import { isDoubleTap } from "./tacticalMovement.js";
 import { drawPiece, drawPieceSwatch } from "./tacticalPieceArt.js";
+import { createTacticalPointer } from "./tacticalPointerTool.js";
 import { setupPlayerView } from "./tacticalPlayerView.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getSeenCells, getVisiblePieces, isMistMap, PLAYER_SIGHT } from "./tacticalSight.js";
@@ -867,8 +868,8 @@ function setupTacticalPanel({ overlay, content, environmentPanel, sheet, cardToo
   return sync;
 }
 
-/** `statusNode` e `onClose` são da tela dos jogadores ao vivo. Devolve `{ close }`. */
-export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master", statusNode, onClose } = {}) {
+/** `statusNode`, `pointer` (ligação do ponteiro com a sala) e `onClose` são da tela dos jogadores ao vivo. Devolve `{ close }`. */
+export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master", statusNode, pointer: playerPointer, onClose } = {}) {
   if (!tacticalMap) return null;
   const isPlayers = mode === "players";
   const overlay = createElement("dialog", "tactical-fullscreen tactical-map-fullscreen");
@@ -885,9 +886,10 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     : `Mapa ${tacticalMap.width}x${tacticalMap.height} | ${tacticalMap.enemyCount} inimigo(s) | ${tacticalMap.trapCount} zona(s) de risco`;
   const title = createElement("strong", null, titleText);
   let selectionLabel = null;
+  let pointerLabel = "";
   function updateTitle() {
     const isShort = overlay.classList.contains("is-panel-collapsed") || overlay.classList.contains("is-phone-map");
-    const label = isShort && selectionLabel ? selectionLabel : titleText;
+    const label = pointerLabel || (isShort && selectionLabel ? selectionLabel : titleText);
     if (title.textContent !== label) title.textContent = label;
   }
   const board = createBoardContents(tacticalMap, state, {
@@ -926,6 +928,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
     board.unsubscribe?.();
     live?.unsubscribe();
     unsubscribeLive?.();
+    pointer?.destroy();
     playerView?.destroy();
     overlay.remove();
     onClose?.();
@@ -937,8 +940,27 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   const headerActions = createElement("div", "tactical-map-actions");
   const live = !isPlayers && state ? createLiveButton(tacticalMap, state) : null;
   // Mostrar o mapa ou encerrar a sala muda quem aparece como fora da visão.
-  const unsubscribeLive = live ? liveMaster.subscribe(board.update) : null;
+  const unsubscribeLive = live ? liveMaster.subscribe(() => {
+    board.update();
+    pointer.update();
+  }) : null;
+  const tacticalTools = [board.areaTool, board.moveTool, board.aimTool, board.marksTool].filter(Boolean);
+  const channel = playerPointer ?? (live ? liveMaster.getPointerChannel(state, tacticalMap) : null);
+  const pointer = channel ? createTacticalPointer({
+    grid: board.grid.querySelector(".tactical-grid"), scene: readScene(tacticalMap), state, channel, isMaster: !isPlayers,
+    getWindow: () => playerView?.getWindow(),
+    onOpen: () => tacticalTools.filter(({ card }) => !card.hidden).forEach((tool) => tool.close()),
+    onLabel(label) {
+      pointerLabel = label;
+      updateTitle();
+    }
+  }) : null;
+  // As outras ferramentas também usam o toque na grade: abrir uma desliga o ponteiro.
+  if (pointer) {
+    for (const { card } of tacticalTools) card.addEventListener("tactical-area-card-change", () => { if (!card.hidden) pointer.close(); });
+  }
   if (statusNode) headerActions.appendChild(statusNode);
+  if (pointer) headerActions.append(...pointer.buttons);
   if (live) headerActions.appendChild(live.button);
   if (!isPlayers) headerActions.appendChild(createExportButton(tacticalMap, state));
   headerActions.appendChild(createButton("Fechar", "extended-action is-compact", close));
@@ -951,7 +973,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   const syncPanel = environmentPanel ? setupTacticalPanel({
     overlay, content, environmentPanel, board, state, tools, updateTitle,
     sheet: !isPlayers && state?.health ? createTacticalSheet(state) : null,
-    cardTools: [board.areaTool, board.moveTool, board.aimTool, board.marksTool].filter(Boolean)
+    cardTools: tacticalTools
   }) : updateTitle;
   mapColumn.append(board.grid, board.legend);
   content.appendChild(mapColumn);
@@ -959,7 +981,7 @@ export function openTacticalMapFullscreen(tacticalMap, { state, mode = "master",
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
   const playerView = isPlayers ? setupPlayerView({
-    overlay, panel, content, mapColumn, board, environmentPanel, scene: readScene(tacticalMap), state, onLayout: syncPanel
+    overlay, panel, content, mapColumn, board, environmentPanel, scene: readScene(tacticalMap), state, pointerButtons: pointer?.buttons, onLayout: syncPanel
   }) : null;
   overlay.showModal();
   return { close };
