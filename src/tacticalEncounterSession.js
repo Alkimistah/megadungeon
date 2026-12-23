@@ -5,6 +5,7 @@ import { getEnemyArt } from "./tacticalEnemyArt.js";
 import { anchorArea, AREA_SHAPES } from "./tacticalAreas.js";
 import { getTacticalFootprint, readLegacyTacticalScene } from "./tacticalScene.js";
 import { getTacticalEncounterUnits } from "./tacticalScenePieces.js";
+import { isUnflankable } from "./tacticalFlanking.js";
 import { createSavedCombat, getCombatSignature } from "./tacticalSavedCombat.js";
 import { getSceneTraps } from "./tacticalTraps.js";
 
@@ -49,7 +50,8 @@ function labelPieces(pieces) {
           )
         : null
     );
-    return art ? { ...piece, glyph, art } : { ...piece, glyph };
+    const unflankable = piece.unflankable ?? isUnflankable(getCreatureById(piece.creatureId));
+    return { ...piece, glyph, ...(art ? { art } : {}), ...(unflankable ? { unflankable } : {}) };
   });
 }
 

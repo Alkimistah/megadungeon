@@ -1,0 +1,31 @@
+/* Flanqueamento: por cima das peças, inclusive a selecionada (z-index 4), sem receber toques. */
+.tactical-flank-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tactical-flank-layer .is-ally { --flank-color: #6fd0ff; }
+.tactical-flank-layer .is-enemy { --flank-color: #ff9a6b; }
+
+.tactical-flank-casing,
+.tactical-flank-line { stroke-linecap: round; }
+.tactical-flank-casing { stroke: rgb(12 14 18 / 0.6); stroke-width: 0.11; stroke-dasharray: 0.12 0.16; }
+.tactical-flank-line { stroke: var(--flank-color); stroke-width: 0.055; stroke-dasharray: 0.12 0.16; }
+
+.tactical-flank-arrow {
+  fill: var(--flank-color);
+  stroke: #0c0e12;
+  stroke-width: 0.035;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.tactical-flank-spot {
+  fill: var(--flank-color);
+  stroke: #0c0e12;
+  stroke-width: 0.04;
+}

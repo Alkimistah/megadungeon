@@ -80,15 +80,17 @@ function playerArea(entry, boardWidth, boardHeight) {
 }
 
 function piece(entry, boardWidth, boardHeight) {
-  const { id, name, glyph, side, kind, x, y, width, height, character, art } = entry;
+  const { id, name, glyph, side, kind, x, y, width, height, character, art, unflankable } = entry;
   check(isId(id) && isText(name, 80) && isText(glyph, 8) && (side === "ally" || side === "enemy") && KINDS.has(kind));
   check(isIntegerIn(width, 1, 12) && isIntegerIn(height, 1, 12));
   check(isIntegerIn(x, 0, boardWidth - width) && isIntegerIn(y, 0, boardHeight - height));
   check((character === undefined || isSlug(character)) && (art === undefined || isSlug(art)));
+  check(unflankable === undefined || unflankable === true);
   return {
     id, name, glyph, side, kind, x, y, width, height,
     ...(character === undefined ? {} : { character }),
-    ...(art === undefined ? {} : { art })
+    ...(art === undefined ? {} : { art }),
+    ...(unflankable === undefined ? {} : { unflankable })
   };
 }
 

@@ -4,6 +4,7 @@ import { sanitizeAreaRequest, sanitizeScene } from "../api/src/protocol.js";
 import { DARK_PLACE_NAMES, createDarkTacticalMap } from "../src/planes/darkMaps.js";
 import { createArea, getAreaCells } from "../src/tacticalAreas.js";
 import { createStandaloneTacticalState } from "../src/tacticalEncounterSession.js";
+import { getFlanks } from "../src/tacticalFlanking.js";
 import { buildLiveLink, readLiveCode } from "../src/tacticalLiveClient.js";
 import { createLivePlayerState } from "../src/tacticalLivePlayer.js";
 import { createPublicIds, readLiveScene, toLiveScene } from "../src/tacticalLiveScene.js";
@@ -250,4 +251,14 @@ test("a armadilha só sai depois de ativada, inteira mesmo no escuro e sem o nom
   assert.deepEqual(state.traps.map(({ label, x, y, cells }) => [label, x, y, cells.length]), [["Armadilha", 8, 0, 3]]);
   state.receive(travel(live(map, pieces, { sight: 2, traps })), []);
   assert.deepEqual(state.traps, [], "ocultar tira da tela");
+});
+
+test("inimigo que o escuro esconde não flanqueia na tela do jogador", () => {
+  // O Enorme alcança 4,5 m, além dos 3 m que o grupo vê.
+  const huge = { ...piece("huge", "enemy", 7, 0), width: 3, height: 3 };
+  const pieces = [piece("wolf", "enemy", 3, 1), piece("hero", "ally", 4, 1), huge];
+  const map = mapOf(pieces);
+  assert.equal(getFlanks(pieces, map.scene).length, 1, "o mestre vê");
+  const { scene } = travel(live(map, pieces, { sight: 1 }));
+  assert.deepEqual(getFlanks(scene.pieces, scene), []);
 });

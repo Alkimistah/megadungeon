@@ -91,6 +91,7 @@ export function toPlayerScene(tacticalMap, pieces, { sight, traps = [], explored
         name: isBoss ? `Chefe ${ordinal}` : `Inimigo ${ordinal}`,
         glyph: `${isBoss ? "C" : "I"}${ordinal}`,
         ...(isEnemyArt(piece.art) ? { art: piece.art } : {}),
+        ...(piece.unflankable ? { unflankable: true } : {}),
         side: "enemy",
         kind: piece.kind,
         x: piece.x,
@@ -226,6 +227,7 @@ function isValidPiece(piece, width, height) {
     && typeof piece.glyph === "string"
     && (piece.character === undefined || (typeof piece.character === "string" && CHARACTER_IDS.includes(piece.character)))
     && (piece.art === undefined || isEnemyArt(piece.art))
+    && (piece.unflankable === undefined || piece.unflankable === true)
     && (piece.side === "ally" || piece.side === "enemy")
     && PIECE_KINDS.has(piece.kind)
     && Number.isInteger(piece.width) && piece.width >= 1

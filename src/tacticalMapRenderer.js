@@ -1,5 +1,6 @@
 import { assetUrl } from "./assetUrl.js";
 import { createTacticalAreaTool } from "./tacticalAreaTool.js";
+import { createFlankLayer } from "./tacticalFlankLayer.js";
 import { createLiveButton } from "./tacticalLiveButton.js";
 import { liveMaster } from "./tacticalLiveMaster.js";
 import { createTacticalMoveTool } from "./tacticalMoveTool.js";
@@ -86,7 +87,7 @@ function drawTrap(token, trap) {
   }));
 }
 
-function installPieceInteractions(token, state, pieceId, layer, scene, showMovement, recordTap) {
+function installPieceInteractions(token, state, pieceId, layer, scene, showMovement, recordTap, showDrag) {
   const currentPiece = () => state.pieces.find((piece) => piece.id === pieceId);
   const canMove = (piece) => state.canMove?.(piece) ?? true;
   let drag = null;
@@ -148,6 +149,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
     const target = destination(event);
     positionPiece(token, ...target);
     showMovement(currentPiece(), state.previewMovement(...target));
+    showDrag?.({ id: pieceId, x: target[0], y: target[1] });
   });
   token.addEventListener("pointerup", (event) => {
     if (drag?.id !== event.pointerId) return;
@@ -157,6 +159,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
     token.classList.remove("is-dragging");
     positionPiece(token, x, y);
     state.movePiece(pieceId, x, y);
+    showDrag?.(null);
     if (tapOrigin && (tapOrigin.x !== x || tapOrigin.y !== y)) {
       tapOrigin = null;
       recordTap(null);
@@ -172,6 +175,7 @@ function installPieceInteractions(token, state, pieceId, layer, scene, showMovem
     token.classList.remove("is-dragging");
     const piece = currentPiece();
     if (piece) positionPiece(token, piece.x, piece.y);
+    showDrag?.(null);
     showMovement(piece, state.movementSquares);
   }
 
@@ -320,7 +324,8 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
   const layer = createElement("div", "tactical-piece-layer");
   const tokens = new Map();
   let previousTap = null;
-  grid.appendChild(layer);
+  const flankLayer = createFlankLayer(scene);
+  grid.append(flankLayer.node, layer);
   const areaTool = state ? createTacticalAreaTool({
     grid, pieceLayer: layer, scene, state: toolState, interactive: areaInteractive,
     onOpen: () => {
@@ -396,6 +401,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       fogLayer.classList.toggle("is-mist", isLive ? state.mist : mist);
     }
     updateTraps();
+    const flanked = flankLayer.update(pieces, state?.selectedId, fogLayer ? (index) => !fog[index].hidden && !fog[index].classList.contains("is-explored") : null);
     const outOfSight = getUnseenIds?.();
     const ids = new Set(pieces.map((piece) => piece.id));
     for (const [id, token] of tokens) {
@@ -415,7 +421,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
           token.type = "button";
           installPieceInteractions(token, state, piece.id, layer, scene, (piece, squares) => {
             if (piece?.id === state.selectedId) updateControls?.(piece, squares);
-          }, moveTool ? recordTap : null);
+          }, moveTool ? recordTap : null, flankLayer.preview);
         }
         layer.appendChild(token);
         tokens.set(piece.id, token);
@@ -427,7 +433,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       token.classList.toggle("is-out-of-sight", Boolean(outOfSight?.has(piece.id)));
       const color = pieceColor(piece);
       for (const name of ["is-ally", "is-enemy", "is-boss"]) token.classList.toggle(name, color === name);
-      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${outOfSight?.has(piece.id) ? " · os jogadores não veem" : ""}`;
+      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${flanked.has(piece.id) ? " · flanqueado" : ""}${outOfSight?.has(piece.id) ? " · os jogadores não veem" : ""}`;
       token.setAttribute("aria-label", piece.name);
       if (state) token.setAttribute("aria-pressed", String(isSelected));
       token.style.setProperty("--piece-width", String(piece.width));

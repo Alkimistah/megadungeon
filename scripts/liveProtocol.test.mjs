@@ -76,3 +76,9 @@ test("a armadilha ativada passa só com o tipo e os quadrados", () => {
   assert.deepEqual(sanitizeScene(scene({ traps: [{ ...trap, label: "segredo" }] })), scene({ traps: [trap] }));
   for (const changes of [{ type: "<b>" }, { indices: [8] }, { indices: null }]) assert.equal(sanitizeScene(scene({ traps: [{ ...trap, ...changes }] })), null);
 });
+
+test("a criatura que não pode ser flanqueada chega marcada aos jogadores", () => {
+  const marked = (unflankable) => scene({ pieces: [{ ...piece("enemy-1", "enemy", "enemy", 1, 1), unflankable }] });
+  assert.deepEqual(sanitizeScene(marked(true)), marked(true));
+  for (const value of [false, "sim", 1]) assert.equal(sanitizeScene(marked(value)), null);
+});

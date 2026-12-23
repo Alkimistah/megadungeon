@@ -400,3 +400,11 @@ test("a armadilha ativada vai no QR, e tipo desconhecido é recusado", async () 
   assert.deepEqual((await unpackPlayerScene(await packPlayerScene(scene))).traps, traps);
   await assert.rejects(unpackPlayerScene(await packPlayerScene({ ...scene, traps: [{ type: "novidade", indices: [1] }] })));
 });
+
+test("a marca de quem não pode ser flanqueado vai no QR", async () => {
+  const map = { width: 2, height: 1, scene: { width: 2, height: 1, terrain: ["floor", "floor"], pieces: [], markers: [] } };
+  const enemy = { id: "u", name: "Uktril", side: "enemy", kind: "enemy", x: 0, y: 0, width: 1, height: 1, unflankable: true };
+  const read = async (piece) => (await unpackPlayerScene(await packPlayerScene(toPlayerScene(map, [piece])))).pieces[0];
+  assert.equal((await read(enemy)).unflankable, true);
+  assert.ok(!("unflankable" in await read({ ...enemy, unflankable: undefined })));
+});
