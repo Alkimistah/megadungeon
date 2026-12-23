@@ -79,8 +79,8 @@ export async function checkEntries(browser, { check, openFreshContext, previewUr
     await page.setViewportSize(VIEWPORTS[0]);
 
     await page.locator("#quickCity").click();
-    await page.locator(".praxis-area-button", { hasText: "Coração de Práxis" }).click();
-    const services = page.locator(".praxis-services").first();
+    await page.locator('.praxis-link[data-place="entrada-da-masmorra"]').click();
+    const services = page.locator(".praxis-services");
     check((await services.innerText()).includes("Retorno ao andar 46: T$ 2.400 mais T$ 600 por extra."), "O guia de Práxis traz os custos dos Planos");
     await services.scrollIntoViewIfNeeded();
     await capture(page, "guia");

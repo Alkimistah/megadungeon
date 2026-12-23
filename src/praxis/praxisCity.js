@@ -1,5 +1,4 @@
 // Dados da cidade de Práxis, transcritos do conteúdo aprovado.
-// x, y e r dos hotspots são porcentagens da largura da imagem do mapa.
 import { FLOOR_PROFILES } from "../floorProfiles/index.js";
 import { formatTs } from "../format.js";
 
@@ -66,18 +65,6 @@ export const PRAXIS_AREAS = [
   {
     "id": "coracao",
     "name": "Coração de Práxis",
-    "hotspots": [
-      {
-        "x": 50,
-        "y": 25,
-        "r": 8
-      },
-      {
-        "x": 50,
-        "y": 46,
-        "r": 14
-      }
-    ],
     "places": [
       {
         "id": "entrada-da-masmorra",
@@ -153,13 +140,6 @@ export const PRAXIS_AREAS = [
   {
     "id": "guilda",
     "name": "Distrito da Guilda",
-    "hotspots": [
-      {
-        "x": 30,
-        "y": 27,
-        "r": 14
-      }
-    ],
     "places": [
       {
         "id": "guilda-dos-exploradores",
@@ -275,13 +255,6 @@ export const PRAXIS_AREAS = [
   {
     "id": "comercial",
     "name": "Distrito Comercial",
-    "hotspots": [
-      {
-        "x": 70,
-        "y": 27,
-        "r": 14
-      }
-    ],
     "places": [
       {
         "id": "mercado-dos-cristais",
@@ -353,13 +326,6 @@ export const PRAXIS_AREAS = [
   {
     "id": "social",
     "name": "Distrito Social",
-    "hotspots": [
-      {
-        "x": 22,
-        "y": 51,
-        "r": 12
-      }
-    ],
     "places": [
       {
         "id": "multiplas-trishas",
@@ -438,13 +404,6 @@ export const PRAXIS_AREAS = [
   {
     "id": "arcano",
     "name": "Distrito Arcano",
-    "hotspots": [
-      {
-        "x": 78,
-        "y": 53,
-        "r": 12
-      }
-    ],
     "places": [
       {
         "id": "instituto-arcano",
@@ -514,13 +473,6 @@ export const PRAXIS_AREAS = [
   {
     "id": "borda-viva",
     "name": "Borda Viva",
-    "hotspots": [
-      {
-        "x": 50,
-        "y": 77,
-        "r": 16
-      }
-    ],
     "places": [
       {
         "id": "bairro-das-escamas",
@@ -565,7 +517,6 @@ export const PRAXIS_AREAS = [
   {
     "id": "arredores",
     "name": "Arredores",
-    "hotspots": [],
     "places": [
       {
         "id": "regiao-ao-redor",

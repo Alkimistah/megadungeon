@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { planes31to50Profile } from "../src/floorProfiles/planes31to50.js";
 import { PRAXIS_AREAS, PRAXIS_OVERVIEW, describeReturnCosts, drawRumor } from "../src/praxis/praxisCity.js";
+import { BUILDINGS, DISTRICTS, MAP_SIZE, frameMap } from "../src/praxis/praxisMap.js";
 
 test("as sete áreas e os vinte locais seguem o conteúdo aprovado", () => {
   assert.deepEqual(PRAXIS_AREAS.map(a => a.id), ["coracao", "guilda", "comercial", "social", "arcano", "borda-viva", "arredores"]);
@@ -11,7 +12,33 @@ test("as sete áreas e os vinte locais seguem o conteúdo aprovado", () => {
     assert.ok(p.rumors.length >= 10, p.id);
     assert.equal(new Set(p.rumors).size, p.rumors.length, p.id);
   }
-  assert.ok(PRAXIS_AREAS.filter(a => a.id !== "arredores").every(a => a.hotspots.length >= 1));
+});
+
+test("todo distrito tem placa no mapa e todo local da cidade tem edifício", () => {
+  assert.deepEqual(Object.keys(DISTRICTS), PRAXIS_AREAS.map(a => a.id));
+  const inCity = PRAXIS_AREAS.filter(a => a.id !== "arredores");
+  assert.ok(inCity.every(a => DISTRICTS[a.id].outline && DISTRICTS[a.id].focus));
+  assert.deepEqual(Object.keys(BUILDINGS).sort(), inCity.flatMap(a => a.places.map(p => p.id)).sort());
+  for (const area of inCity) {
+    const [left, top, right, bottom] = DISTRICTS[area.id].focus;
+    for (const { id } of area.places) {
+      const { x, y } = BUILDINGS[id];
+      assert.ok(x > left && x < right && y > top && y < bottom, `${id} fora do distrito`);
+    }
+  }
+});
+
+test("o enquadramento mostra a cidade inteira ou enche o quadro com o distrito", () => {
+  const stage = { width: 728, height: 743 };
+  const whole = frameMap(stage, null);
+  assert.equal(whole.scale, 728 / MAP_SIZE);
+  assert.equal(whole.x, 0);
+  for (const { focus } of Object.values(DISTRICTS)) {
+    if (!focus) continue;
+    const { scale, x, y } = frameMap(stage, focus);
+    assert.ok(scale > whole.scale);
+    assert.ok(x <= 0 && x + MAP_SIZE * scale >= stage.width && y <= 0 && y + MAP_SIZE * scale >= stage.height);
+  }
 });
 
 test("nenhum texto revela o segredo da campanha", () => {

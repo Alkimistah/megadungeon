@@ -37,7 +37,7 @@ Gerador procedural de exploração e encontros para a megamasmorra de Práxis, e
 - **Continuar expedição** e **Nova expedição** com um cartão por faixa. Ao fim de uma faixa, é possível avançar para a seguinte.
 - **Rolar tesouros**, com as tabelas do livro e cristais.
 - **Encontro avulso**, para montar um encontro com qualquer criatura do catálogo.
-- **Cidade de Práxis**, um guia de mesa com mapa, áreas, serviços e rumores.
+- **Cidade de Práxis**, um guia de mesa com mapa, áreas e serviços.
 - **Tempo entre aventuras**, para treinamento, trabalho (sustento e fabricação) e busca.
 - **Casas em Práxis**, para criar e acompanhar as bases do grupo em corte, cômodos, mobílias e manutenção.
 - **Importar mapa**, para abrir no aparelho dos jogadores um mapa enviado pelo mestre.

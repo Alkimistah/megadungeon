@@ -1,0 +1,409 @@
+/* Cidade de Práxis */
+#praxisDialog {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  background: #13100d;
+  color: #ecdfc4;
+}
+
+.praxis-shell {
+  height: 100%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1.32fr) minmax(360px, 1fr);
+  grid-template-areas: "header header" "map panel";
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.praxis-shell button {
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+.praxis-shell button:focus-visible,
+.praxis-panel summary:focus-visible {
+  outline: 3px solid #ecdfc4;
+  outline-offset: 2px;
+}
+
+.praxis-panel h3:focus {
+  outline: none;
+}
+
+.praxis-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 18px;
+  background: #1b1611;
+  border-bottom: 1px solid #4b3c2b;
+}
+
+.praxis-header h2 {
+  margin: 0 auto 0 0;
+  font-size: 20px;
+}
+
+.praxis-shell .praxis-tab,
+.praxis-shell .praxis-close {
+  padding: 0 14px;
+  border: 1px solid #4b3c2b;
+  border-radius: 8px;
+  background: #211b15;
+}
+
+.praxis-shell .praxis-tab[aria-pressed="true"] {
+  background: #7a5a32;
+  border-color: #b48a4e;
+}
+
+.praxis-shell .praxis-close {
+  width: 48px;
+  padding: 0;
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* Mapa */
+.praxis-stage {
+  grid-area: map;
+  position: relative;
+  overflow: hidden;
+  background: #16200f;
+}
+
+.has-no-map .praxis-stage {
+  display: none;
+}
+
+.has-no-map.praxis-shell {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template-areas: "header" "panel";
+}
+
+.praxis-layer {
+  position: absolute;
+  width: 1254px;
+  height: 1254px;
+  transform-origin: 0 0;
+  transition: transform .35s ease;
+}
+
+.praxis-layer img,
+.praxis-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* As bordas da imagem se desfazem no fundo quando ela não ocupa o quadro todo. */
+.praxis-layer img {
+  mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect;
+}
+
+.praxis-shade {
+  fill: rgba(10, 8, 5, .62);
+  pointer-events: none;
+}
+
+.praxis-region {
+  fill: var(--district);
+  fill-opacity: 0;
+  stroke: var(--district);
+  stroke-width: 5;
+  stroke-opacity: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.praxis-region:active {
+  fill-opacity: .35;
+}
+
+.praxis-region.is-selected {
+  stroke-opacity: 1;
+  fill-opacity: 0;
+}
+
+@media (hover: hover) {
+  .praxis-region:not(.is-selected):hover {
+    fill-opacity: .2;
+    stroke-opacity: 1;
+  }
+}
+
+.praxis-shell .praxis-label,
+.praxis-shell .praxis-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.praxis-shell .praxis-label {
+  padding: 0 14px;
+  border: 2px solid var(--district);
+  border-radius: 8px;
+  background: #1b1611;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+}
+
+.praxis-shell .praxis-pin {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.praxis-pin span {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 20px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 142px;
+  padding: 5px 10px;
+  border: 2px solid var(--district);
+  border-radius: 8px;
+  background: #1b1611;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+}
+
+.praxis-shell .praxis-label:active,
+.praxis-pin:active span,
+.praxis-pin[aria-pressed="true"] span {
+  background: var(--district);
+  color: #13100d;
+}
+
+.praxis-pin[aria-pressed="true"] {
+  z-index: 1;
+}
+
+.praxis-shell [hidden] {
+  display: none;
+}
+
+.praxis-shell .praxis-whole {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 0 16px;
+  border: 1px solid #b48a4e;
+  border-radius: 8px;
+  background: #1b1611;
+}
+
+/* Painel */
+.praxis-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid #4b3c2b;
+}
+
+.praxis-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 14px;
+  align-content: start;
+  padding: 14px 18px 20px;
+}
+
+.praxis-panel h3,
+.praxis-panel h4,
+.praxis-panel p,
+.praxis-panel ul {
+  margin: 0;
+}
+
+.praxis-panel h3 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.praxis-panel h4 {
+  font-size: 16px;
+  color: var(--district);
+}
+
+.praxis-panel ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.2rem;
+}
+
+.praxis-hint {
+  color: #b9a888;
+}
+
+.praxis-group {
+  display: grid;
+  gap: 6px;
+}
+
+.praxis-group h3 {
+  font-size: 16px;
+  color: var(--district);
+}
+
+.praxis-group-places {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.praxis-shell .praxis-link,
+.praxis-shell .praxis-card {
+  padding: 6px 12px;
+  border: 1px solid #4b3c2b;
+  border-radius: 8px;
+  background: #211b15;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.praxis-shell .praxis-link {
+  font-size: 15px;
+}
+
+.praxis-shell .praxis-card {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.praxis-card strong {
+  font-size: 18px;
+}
+
+.praxis-card-npc {
+  color: var(--district);
+}
+
+.praxis-card-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: #cbbb9c;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.praxis-shell .praxis-link:active,
+.praxis-shell .praxis-card:active {
+  border-color: var(--district);
+  background: #3a2e20;
+}
+
+.praxis-shell .praxis-back {
+  justify-self: start;
+  margin: -6px 0 -10px -10px;
+  padding: 0 10px;
+  border: none;
+  background: none;
+  color: #cbbb9c;
+}
+
+.praxis-services,
+.praxis-npc {
+  display: grid;
+  gap: 6px;
+}
+
+.praxis-services {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #2a2118;
+}
+
+.praxis-fold {
+  border-top: 1px solid #4b3c2b;
+}
+
+.praxis-fold summary {
+  padding: 11px 0;
+  cursor: pointer;
+}
+
+.praxis-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.praxis-table th,
+.praxis-table td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid #3a2e20;
+  text-align: left;
+}
+
+.praxis-crystal-table {
+  font-size: 14px;
+}
+
+@media (orientation: portrait), (max-width: 760px) {
+  .praxis-shell {
+    grid-template: auto 46% minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template-areas: "header" "map" "panel";
+  }
+
+  .praxis-panel {
+    border-left: none;
+    border-top: 1px solid #4b3c2b;
+  }
+}
+
+@media (max-width: 600px) {
+  /* O painel já tem o caminho de volta, e aqui o botão cobriria os nomes. */
+  .praxis-shell .praxis-whole {
+    display: none;
+  }
+
+  .praxis-header h2 {
+    font-size: 16px;
+  }
+
+  .praxis-shell .praxis-tab {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  .praxis-shell .praxis-label {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  .praxis-pin span {
+    max-width: 104px;
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .praxis-layer {
+    transition: none;
+  }
+}
