@@ -1,0 +1,31 @@
+/* "Para contar aos jogadores" e "Sobre a criatura", na ficha do combate e na do mapa. */
+.creature-look {
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: rgb(241 214 168 / 0.08);
+  color: #f7eee3;
+}
+
+.creature-look strong { display: block; margin-bottom: 4px; color: #f1d6a8; font-size: 14px; }
+.creature-look p { max-width: 68ch; margin: 0; font-size: 17px; line-height: 1.5; }
+
+.creature-about summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f1d6a8;
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.creature-about summary::-webkit-details-marker { display: none; }
+.creature-about summary::before { content: "+"; width: 1.1em; }
+.creature-about[open] summary::before { content: "–"; }
+.creature-about p { max-width: 68ch; margin: 0 0 8px; color: #f0dfcf; font-size: 15px; line-height: 1.45; }
+
+.tactical-sheet .creature-look { padding: 10px 12px; }
+.tactical-sheet .creature-look p { font-size: 15px; line-height: 1.4; }
+.tactical-sheet .creature-about p { font-size: 14px; line-height: 1.4; }

@@ -15,6 +15,7 @@
 @import "./tacticalMarks.css";
 @import "./tacticalSheet.css";
 @import "./combatLoot.css";
+@import "./creatureLooks.css";
 @import "./tacticalPlayerView.css";
 
 :root {

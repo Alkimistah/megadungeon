@@ -3,6 +3,7 @@ import { getChimeraHeadAbility, withChimeraDamage, withChimeraHealthUndone } fro
 import { isEncounterCleared } from "./combatLoot.js";
 import { openCombatLoot } from "./combatLootView.js";
 import { getCreatureById } from "./creatureCatalog/index.js";
+import { getCreatureLook } from "./creatureLooks.js";
 import { calculateCreatureDamage } from "./creatureDefenses.js";
 import { getCreatureReinforcement } from "./creatureReinforcement.js";
 import { getDamageType } from "./damageTypes.js";
@@ -89,6 +90,7 @@ export function createMapHealth(node, onAdjusted = null) {
         : creature?.abilities ?? [];
       return {
         challenge: item.challengeLabel ?? "",
+        description: getCreatureLook(creature, heads),
         health: getUnitHealth(pieceId),
         hitPointsText: stats.hitPointsText ?? "",
         targets: heads ? heads.map(({ name }, index) => [String(index), name]) : [],

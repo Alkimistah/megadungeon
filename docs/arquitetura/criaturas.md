@@ -52,6 +52,14 @@ O perfil da floresta usa `creatureRules.bossCreatureId: "quimera"` para selecion
 
 `nodeTacticalMap.js` gera mapas táticos 20x14 para encontros resolvidos dos andares 11 a 20. O mapa é aberto, sem paredes por padrão, e deriva água, cobertura, terreno difícil, elevação, visibilidade e zonas de risco de `node.environment`, `node.trap` e `node.resolvedEncounter`. `tacticalMapRenderer.js` compartilha a grade, legenda e modal fullscreen entre esses mapas e a exploração estendida.
 
+## Descrição na ficha
+
+`creatureCatalog/looks.js` guarda, por ID, `look` (aparência, duas ou três frases para o mestre contar) e `about` (hábitos; pode ser vazio). São resumos dos livros: o que o livro não descreve não ganha texto e entra em `CREATURES_WITHOUT_LOOK`, até a revisão do mestre. O `description` do catálogo continua sendo o texto de conferência e não aparece na tela.
+
+`creatureLooks.js` acha o texto da ficha (o próprio, ou o da ficha de origem por `baseCreatureId`, `regionalVariantOf` ou `variantOf`) e monta os blocos "Para contar aos jogadores" e "Sobre a criatura". Eles aparecem na ficha do combate (`creatureSheet.js`) e na aba Ficha do mapa (`tacticalSheet.js`). Na Quimera do andar 20, o texto é montado com as quatro cabeças de `node.chimeraHeads`, na mesma ordem da ficha.
+
+Criatura nova nos andares 1 a 50 precisa de texto: `npm run test:creature-looks` aponta as que faltam.
+
 ## Fases da ecologia
 
 A fase 1 etiquetou as 574 fichas do catálogo original. A fase 2 integrou a ecologia aos sorteios da Floresta e adicionou a seleção de livros por sessão. O Arquipélago tem contextos configurados para ilhas, costa e mar aberto. Os setores das quatro ilhas iniciais e da Ilha Vulcânica usam listas temáticas, os contextos ecológicos e os livros habilitados para sortear criaturas.

@@ -1,5 +1,6 @@
 // Ficha de criatura mostrada em qualquer modo de exploração.
 import { formatCreatureCatalogName, getCreatureById } from "./creatureCatalog/index.js";
+import { createCreatureLook, getCreatureLook } from "./creatureLooks.js";
 import { CREATURE_REINFORCEMENT_BONUSES, getCreatureReinforcement } from "./creatureReinforcement.js";
 import { createEncounterMissionPanel } from "./encounterMissionPanel.js";
 import { getWeaponVariationLabel } from "./equipment/weaponVariation.js";
@@ -203,7 +204,7 @@ function createCreatureReinforcementControls(item, stats, onSetReinforcement, cu
   return controls;
 }
 
-export function createCreatureDetail(item, missions = [], onAdjustMissionProgress = null, onSetReinforcement = null, healthControls = null, chimeraBoss = false) {
+export function createCreatureDetail(item, missions = [], onAdjustMissionProgress = null, onSetReinforcement = null, healthControls = null, chimeraHeads = null) {
   const creature = item.creatureData ?? getCreatureById(item.creatureId);
   const section = document.createElement("section");
   const missionPanel = createEncounterMissionPanel(getEncounterMissionMatches(item, missions), onAdjustMissionProgress);
@@ -247,8 +248,9 @@ export function createCreatureDetail(item, missions = [], onAdjustMissionProgres
   header.appendChild(challenge);
   section.appendChild(header);
   section.appendChild(subtitle);
+  for (const block of createCreatureLook(getCreatureLook(creature, chimeraHeads))) section.appendChild(block);
   if (missionPanel) section.appendChild(missionPanel);
-  if (onSetReinforcement) section.appendChild(createCreatureReinforcementControls(item, stats, onSetReinforcement, chimeraBoss));
+  if (onSetReinforcement) section.appendChild(createCreatureReinforcementControls(item, stats, onSetReinforcement, Boolean(chimeraHeads)));
   if (healthControls) section.appendChild(healthControls);
   section.appendChild(createDivider());
 
@@ -305,7 +307,7 @@ export function createCreatureDetail(item, missions = [], onAdjustMissionProgres
       note.textContent = "Habilidades exibem valores da criatura base.";
       section.appendChild(note);
     }
-    const abilities = chimeraBoss ? creature.abilities.filter(ability => ability.name === "Mente Tripla") : creature.abilities;
+    const abilities = chimeraHeads ? creature.abilities.filter(ability => ability.name === "Mente Tripla") : creature.abilities;
     appendCreatureSheetAbilities(section, abilities, { preferEntryName: true });
   }
   const entries = [...(creature.actions ?? []), ...(creature.abilities ?? [])];

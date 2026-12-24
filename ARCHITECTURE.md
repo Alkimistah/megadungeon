@@ -18,6 +18,7 @@
 | Missões dos Planos (textos, CD, prêmio, quadro) | [Planos](docs/arquitetura/planos.md) | `src/planes/planesMissions.js` (textos e conta), `src/planes/planesMissionDialogs.js` (janelas) |
 | Acrescentar campo ao salvamento | [Sessão](docs/arquitetura/sessao.md) | O arquivo do modo em `src/modes/` (`saveSession`, `restoreSession`, `validateSession`) e o estado do modo; testes em `npm run test:session` |
 | Ficha de criatura, etiqueta de ecologia ou livro | [Criaturas](docs/arquitetura/criaturas.md) | `src/creatureCatalog/` |
+| Descrição da criatura ("Para contar aos jogadores") | [Criaturas](docs/arquitetura/criaturas.md) | `src/creatureCatalog/looks.js`, `src/creatureLooks.js` |
 | Armadilha | [Criaturas](docs/arquitetura/criaturas.md) | `src/traps.js` e `trapRules` no perfil |
 | ND, clima ou terreno | [ND e ambiente](docs/arquitetura/nd-e-ambiente.md) | `src/challenge.js`, `src/environment.js` e os pesos no perfil |
 | Missões | [Missões](docs/arquitetura/missoes.md) | `src/missions/` |
@@ -74,7 +75,7 @@ Todo arquivo de `src/` precisa aparecer aqui; `scripts/architectureDocs.test.mjs
 | Arquipélago | `src/archipelago*.js` | Perfis, Base comum, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
 | Planos | `src/planes/` | Base comum, Missões, Janela do nodo, Tela do encontro, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |
 | Encontros e ND | `src/encounterResolver.js`, `src/encounterGroups.js`, `src/encounterRerolls.js`, `src/creatureEliteVariant.js`, `src/encounterEcology.js`, `src/encounterGroupComposition.js`, `src/legacyEncounterPreferences.js`, `src/challenge.js`, `src/environment.js`, `src/threatCreationRules.js` | Perfis, Base comum, Floresta, Janela do nodo, Tela do encontro, Criaturas e armadilhas |
-| Criaturas e armadilhas | `src/creatureCatalog/`, `src/creatures.js`, `src/creatureDefenses.js`, `src/creatureReinforcement.js`, `src/damageTypes.js`, `src/generalCreatureAbilities.js`, `src/equipment/`, `src/traps.js` | Base comum, Encontros e ND |
+| Criaturas e armadilhas | `src/creatureCatalog/`, `src/creatures.js`, `src/creatureLooks.*`, `src/creatureDefenses.js`, `src/creatureReinforcement.js`, `src/damageTypes.js`, `src/generalCreatureAbilities.js`, `src/equipment/`, `src/traps.js` | Base comum, Encontros e ND |
 | Encontro avulso | `src/manualEncounterDialog.js`, `src/manualEncounterCatalog.js`, `src/creatureCombobox*.js` | Base comum, Tela do encontro, Encontros e ND, Criaturas e armadilhas |
 | Grade tática | `src/tactical*.js`, `src/tactical*.css`, `src/vendor/` | Base comum, Criaturas e armadilhas |
 | Missões | `src/missions/` | Perfis, Base comum, Tela do encontro, Arquipélago, Encontros e ND, Criaturas e armadilhas, Grade tática, Ferramentas rápidas |

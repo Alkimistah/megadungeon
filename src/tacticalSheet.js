@@ -1,3 +1,4 @@
+import { createCreatureLook } from "./creatureLooks.js";
 import { damageTypeCatalog, getDamageType } from "./damageTypes.js";
 import { createActionButton, createElement, createSvgElement } from "./dom.js";
 import { formatPieceName } from "./tacticalAreaTool.js";
@@ -105,11 +106,12 @@ export function createTacticalSheet(state) {
 
   const stats = createElement("dl", "tactical-sheet-stats");
   const lines = createElement("div", "tactical-sheet-lines");
+  const description = createElement("div", "tactical-sheet-lines");
   const more = createElement("details", "tactical-sheet-abilities");
   const abilities = createElement("div", "tactical-sheet-lines");
   more.append(createElement("summary", null, "Habilidades"), abilities);
   const body = createElement("div", "tactical-sheet-body");
-  body.append(meter, launcher, stats, lines, more);
+  body.append(meter, launcher, stats, lines, description, more);
   const loot = createActionButton("Loot", "tactical-sheet-loot", () => health.openLoot());
   panel.append(heading, hint, body, loot);
 
@@ -211,7 +213,7 @@ export function createTacticalSheet(state) {
     // Botão que se apaga ao ser tocado perderia o foco, e com ele o lugar de quem usa teclado.
     if (document.activeElement?.disabled && panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
 
-    const text = JSON.stringify([shownId, sheet.stats, sheet.lines, sheet.abilities]);
+    const text = JSON.stringify([shownId, sheet.stats, sheet.lines, sheet.abilities, sheet.description]);
     if (text === shownText) return;
     shownText = text;
     stats.replaceChildren(...sheet.stats.map(([label, number]) => {
@@ -222,6 +224,8 @@ export function createTacticalSheet(state) {
     lines.replaceChildren(...sheet.lines.map(([label, line]) => createParagraph(label, line)));
     abilities.replaceChildren(...sheet.abilities.map(([label, line]) => createParagraph(label, line)));
     more.hidden = !sheet.abilities.length;
+    description.replaceChildren(...createCreatureLook(sheet.description));
+    description.hidden = !sheet.description;
   }
 
   return { panel, update, press };

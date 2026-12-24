@@ -293,7 +293,7 @@ function createEncounterDetail(node, selectedKey, missions, onAdjustMissionProgr
   const selectedItem = node.resolvedEncounter.items.find((item, index) =>
     getEncounterItemKey(item, index) === selectedKey
   ) || node.resolvedEncounter.items[0];
-  const chimeraBoss = selectedItem.creatureId === "quimera" && !!node.chimeraHeads;
+  const chimeraHeads = (selectedItem.creatureId === "quimera" && node.chimeraHeads) || null;
   const setReinforcement = onSetReinforcement && ((stat, value) => onSetReinforcement(selectedItem, stat, value));
 
   panel.className = "encounter-detail-panel";
@@ -305,10 +305,10 @@ function createEncounterDetail(node, selectedKey, missions, onAdjustMissionProgr
         missions,
         onAdjustMissionProgress,
         setReinforcement,
-        readOnly ? null : chimeraBoss
+        readOnly ? null : chimeraHeads
           ? createChimeraCombatControls(node, selectedItem, onEncounterAdjusted, setReinforcement)
           : createCreatureHealthControls(node, selectedItem, missions, onEncounterAdjusted),
-        chimeraBoss
+        chimeraHeads
       )
   );
 
