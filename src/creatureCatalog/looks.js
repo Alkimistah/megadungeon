@@ -1,4 +1,4 @@
-// Como cada criatura é, em palavras para o mestre contar aos jogadores. Resumos dos livros; o que o livro não diz não entra aqui.
+// Como cada criatura é, em palavras para o mestre contar aos jogadores. Resumos dos livros. Quando o livro não mostra a aparência, o texto parte da ficha, com a orientação do mestre.
 // Cada linha: IDs das fichas que dividem o texto, o que os jogadores veem e o que se sabe da criatura (pode ficar vazio).
 // Variante sem linha própria usa o texto da ficha de origem. Quem lê é `src/creatureLooks.js`.
 const texts = [
@@ -7,6 +7,8 @@ const texts = [
   [["acolito-de-kally"], "Um devoto com roupas que imitam asas de dragão e, no peito, um grande símbolo de um dragão de asas abertas.", "É subalterno de um clérigo do Deus dos Dragões, a quem serve de guarda e soldado."],
   [["afogado"], "Um cadáver inchado, de pele branca, com a carne mordida por peixes e coberta de algas e cracas. A água escorre sem parar da boca e das feridas.", "É alguém que morreu afogado, muitas vezes um pirata. Tenta matar os outros do mesmo jeito que morreu."],
   [["agelfeld"], "Um redemoinho de fumaça escura se forma a partir de um ponto de luz. Dele sai um lamento de dor e raiva, misturado com o estalo dos raios.", "É um elemental nascido de tempestades no mundo dos deuses."],
+  [["agua-viva"], "Um corpo mole e transparente, em forma de guarda-chuva, que pulsa e flutua na água. Embaixo dele balançam tentáculos finos. É difícil de ver antes de chegar perto.", "É uma água-viva comum: os tentáculos queimam como ácido. Fora da água, ela evapora em poucas horas, mas até lá ainda queima quem tocar."],
+  [["agua-viva-gigante"], "Uma água-viva do tamanho de um cavalo. O corpo transparente pulsa devagar e quase some na água, e os tentáculos, longos e grossos, vão muito além dele.", "É igual à água-viva comum, só que gigante, e a queimadura é muito pior. Fora da água, evapora em poucas horas, mas até lá ainda queima quem tocar."],
   [["aka-oni", "oni"], "Um humanoide imenso, parecido com um ogro, mas de pele azul ou vermelha. Tem cabelo negro, liso e comprido, um par de chifres longos, armadura de placas e um machado de batalha.", "É um demônio que assola Tamu-ra. Alguns vêm de outros mundos, e outros nascem das maldades cometidas em Arton: quanto pior o crime, mais forte o oni."],
   [["alcateia-de-chacais"], "Vários canídeos magros, menores que lobos, chegam devagar e vão se espalhando em volta.", "Caçam à noite e em grupo, e assim vencem presas muito maiores."],
   [["alce"], "Maior que um cavalo, com uma galhada larga e achatada. Ele mastiga uns brotos e olha para vocês com calma.", "Prefere fugir a lutar, mas os chifres dele causam um belo estrago."],
@@ -39,6 +41,7 @@ const texts = [
   [["armento-de-burafontes"], "Uma manada de répteis do tamanho de elefantes, listrados de verde e lilás, com fileiras de chifres brancos nas costas. O chão treme quando eles avançam.", ""],
   [["arqueiro-escravo"], "Um elfo com a armadura das legiões de Tapista. Não tem o olhar derrotado de um escravo: parece decidido a servir, enquanto põe outra flecha no arco.", "Minotauros acham desonrado atacar de longe, e os elfos escravizados assumiram essa tarefa. Viraram uma tropa de elite, fanática."],
   [["arquibruxo-da-tormenta"], "Alguém de manto vermelho, com o cabelo comprido, oleoso e desgrenhado. Os olhos têm um brilho de loucura, e em volta há névoa vermelha e raios cor de sangue.", "É um mago que se entregou à Tormenta e tira dela o próprio poder."],
+  [["arquilich-ferren-asloth"], "Um cadáver ressecado, com rosto de caveira e luzes nas órbitas, em um robe pesado de arquimago que vibra com magia. No peito há um abutre de ouro, e na mão, um cajado que espalha frio. O medo chega antes dele.", "Governa Aslothia, o reino dos mortos, e é o primeiro arquilich, acima de qualquer lich. Rouba magias de outros conjuradores. O amuleto guarda um pedaço da alma dele."],
   [["arvore-matilha"], "Um tronco retorcido que rasteja sobre patas deformadas. Dos pescoços compridos saem cabeças de lobo sem olhos, que babam seiva.", "É o resultado da experiência de um druida louco. Guarda ruínas antigas."],
   [["asa-assassina"], "Um bando de mariposas do tamanho de pássaros, com asas de cor metálica. O bater delas faz um som de lâmina.", "As asas cortam mais que as melhores espadas. Comem frutas e insetos, mas atacam quem entra no território delas, voando em volta até a vítima sangrar."],
   [["aspecto-de-aharadak"], "Parece um estômago de porco enorme e inchado, com inúmeras patinhas curtas na base. No topo há uma boca circular, coroada de dentes e tentáculos, e de todos os lados saem coisas que lembram asas, braços e garras.", "É uma manifestação temporária do deus Aharadak, grande como uma carruagem. É imprevisível e pode atacar até quem a chamou."],
@@ -246,6 +249,7 @@ const texts = [
   [["ente"], "Alto como uma árvore e muito parecido com uma: pele grossa e marrom, braços como galhos retorcidos, pés de raiz e uma copa de folhas na cabeça. Os olhos parecem gotas de seiva e brilham com calma e sabedoria.", "É uma árvore antiga que despertou. Pacífico, percorre a floresta para proteger a obra de Allihanna."],
   [["entessombra"], "Uma árvore enorme, que parece feita de sombra viva. Os galhos se movem sozinhos, e dois olhos opacos brilham no tronco.", "Foi um guardião da floresta, tomado pelas trevas. Controla a terra e os mortos que estão nela."],
   [["entessombra-broto"], "Uma árvore que parece feita de sombra viva. Os galhos se movem sozinhos, e dois olhos opacos brilham no tronco.", "Foi um guardião da floresta, tomado pelas trevas. Controla a terra e os mortos que estão nela."],
+  [["enxame-de-aguas-vivas"], "De repente a água em volta está cheia de águas-vivas. São dezenas de corpos transparentes que pulsam juntos, com os tentáculos embolados. Não há por onde passar sem encostar.", "São águas-vivas comuns, mas muitas. Quem consegue sair ainda leva algumas grudadas nas costas, queimando."],
   [["enxame-de-gali-gali"], "Um cardume de lagartinhos do tamanho de gansos, que correm em duas patas e cobrem o chão como uma onda.", "Sozinhos, quase nunca atacam pessoas. Em bando grande e com fome, a história é outra."],
   [["enxame-infernal"], "Uma nuvem de criaturinhas de forma quase humana, com vários pares de asas e rostos retorcidos.", "São horrores minúsculos da Tormenta. Surgem sem aviso."],
   [["enxame-kobold"], "Dezenas de criaturinhas escamosas, com cabeça grande, orelhas de cão e chifres pequenos, avançam aos latidos, umas por cima das outras.", "Um kobold sozinho quase não é ameaça. Assim, são uma praga."],
@@ -529,6 +533,7 @@ const texts = [
   [["pakk-nd-7", "pakk-nd-9"], "Uma nuvem de criaturinhas feitas de fogo.", ""],
   [["pamgra"], "Do tamanho de um gorila grande, é feito de pedras grudadas com lama ou rocha derretida. No lugar da cabeça há um pedaço de cristal sem rosto, e os punhos são tacapes de cristal cheios de pontas.", "Mais agressivo que outros elementais da terra, avança em grandes grupos sem nenhuma tática. É fácil de provocar e persegue quem o provocou."],
   [["pantera"], "Um felino esguio, quase invisível entre as sombras e os galhos.", "Caça sozinha, de noite, em selvas e florestas escuras. Mata a presa e a leva para o alto de uma árvore."],
+  [["parcus"], "Tem o tamanho de uma pessoa, mas é uma máquina de placas e engrenagens. A luz que sai pelas frestas chega a queimar. A cada movimento, os punhos estalam com relâmpagos e soam como trovão.", "É um inevitável, criado pelos deuses, quase sempre Khalmyr, Tanna-Toh ou Azgher. Caça quem trapaceia a morte, como necromantes, vampiros e liches. Sempre sabe onde está o alvo, e a magia falha perto dele."],
   [["patrulha-kobold"], "Pouco mais de uma dúzia de criaturas com menos de um metro, meio lagartos, meio cães, com chifres pequenos e escamas verdes e vermelhas. Todas latem ao mesmo tempo.", "Preparam armadilhas, esperam escondidos e atiram de longe. Se perdem a vantagem, fogem. Odeiam a luz do sol."],
   [["pegaso"], "Um magnífico cavalo com asas, branco e brilhante como a lua cheia. A bondade dele quase se pode sentir.", "É inteligente e sabe falar. Foi criado pelos deuses da bondade e da justiça."],
   [["pegaso-de-khalmyr"], "Um cavalo alado, branco e brilhante como a lua cheia. Tem um ar nobre que impõe respeito.", "É a montaria sagrada do deus Khalmyr, e é tão inteligente quanto uma pessoa."],
@@ -632,6 +637,8 @@ const texts = [
   [["tirano-do-terceiro"], "Um guerreiro de presença esmagadora, em armadura pesada com motivos de dragão. Vale por um exército.", "É dos servos mais poderosos do Deus dos Dragões, cruel e ambicioso como as feras que adora. Costuma montar um dragão."],
   [["tirano-ocular"], "Uma esfera de couro de dois metros flutua sem fazer barulho. Tem três olhos grandes no meio, dezenas de olhinhos em volta e tentáculos embaixo, que escondem uma boca cheia de dentes finos.", "Cada olho lança uma magia diferente."],
   [["totem-da-divina-serpente-aspecto-de-allihanna"], "Do meio da fogueira sai um ser imenso, em chamas, com tronco de mulher e cabeça de serpente.", "É um pedaço de Allihanna, chamado pelas caçadoras voracis. Cumpre uma tarefa e depois some."],
+  [["totem-de-sarana-aspecto-de-marah"], "Um lagarto-trovão dos tempos antigos, grande e sereno. Não parece um bicho, e sim um espírito. Perto dele, a vontade de brigar some.", "É um pedaço de Marah, a deusa da paz, que os velocis chamam de Sarana. O povo-trovão o invoca em rituais, ou em um pedido desesperado, para curar e proteger a tribo. Cumpre a tarefa e some."],
+  [["totem-do-pai-de-tudo-aspecto-de-azgher"], "Um lagarto-trovão enorme, dos tempos antigos, com um chifre que brilha como o sol. O céu se abre e o calor aumenta em volta dele. Quando se fere, estrelas surgem ao redor do corpo.", "É um pedaço de Azgher, o deus do sol, que o povo-trovão chama de Pai-de-Tudo. É invocado em rituais, ou em um pedido desesperado, contra inimigos fortes demais para a tribo. Cumpre a tarefa e some."],
   [["totem-do-rei-tirano-aspecto-de-megalokk"], "Do ritual surge um lagarto-trovão colossal, de pé em pernas grossas como carvalhos, com mandíbulas imensas e presas do tamanho de espadas.", "É um pedaço de Megalokk, o deus dos monstros, chamado por uma tribo do povo-trovão. Cumpre uma tarefa e depois some."],
   [["trio-de-carvarel"], "Três vultos robustos e peludos, com cabeças de bode, chifres e cascos. Cada um segura um machado grande e bufa, ansioso para lutar.", "São os demônios mais comuns, soldados dos deuses malignos. São violentos e pouco inteligentes."],
   [["trobo"], "Uma ave sem asas, mais alta que uma pessoa e robusta como um búfalo. Tem chifres, couro escuro, cascos e uns tufos de penas. Os olhos, grandes como pires, são muito curiosos.", "É criado em fazendas, para carga e arado. Dócil, mas defende a família que adotou."],
@@ -698,12 +705,4 @@ export const creatureLooks = Object.freeze(Object.fromEntries(
 ));
 
 /** Fichas do catálogo que nenhum livro descreve: ficam sem texto até a revisão do mestre. */
-export const CREATURES_WITHOUT_LOOK = Object.freeze([
-  "totem-de-sarana-aspecto-de-marah",
-  "totem-do-pai-de-tudo-aspecto-de-azgher",
-  "agua-viva",
-  "enxame-de-aguas-vivas",
-  "agua-viva-gigante",
-  "parcus",
-  "arquilich-ferren-asloth"
-]);
+export const CREATURES_WITHOUT_LOOK = Object.freeze([]);
