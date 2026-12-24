@@ -58,7 +58,7 @@ O perfil da floresta usa `creatureRules.bossCreatureId: "quimera"` para selecion
 
 `creatureLooks.js` acha o texto da ficha (o próprio, ou o da ficha de origem por `baseCreatureId`, `regionalVariantOf` ou `variantOf`) e monta os blocos "Para contar aos jogadores" e "Sobre a criatura". Eles aparecem na ficha do combate (`creatureSheet.js`) e na aba Ficha do mapa (`tacticalSheet.js`). Na Quimera do andar 20, o texto é montado com as quatro cabeças de `node.chimeraHeads`, na mesma ordem da ficha.
 
-Criatura nova nos andares 1 a 50 precisa de texto: `npm run test:creature-looks` aponta as que faltam.
+Toda ficha nova do catálogo precisa de texto, ou de entrar em `CREATURES_WITHOUT_LOOK`: `npm run test:creature-looks` aponta as que faltam.
 
 ## Fases da ecologia
 

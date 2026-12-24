@@ -1,26 +1,13 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { prepareChimeraHeads } from "../src/chimeraCombat.js";
-import { creatureCatalog, getCreatureById, getCreatureEcology } from "../src/creatureCatalog/index.js";
+import { creatureCatalog, getCreatureById } from "../src/creatureCatalog/index.js";
 import { CREATURES_WITHOUT_LOOK, creatureLooks } from "../src/creatureCatalog/looks.js";
 import { createEliteVariant } from "../src/creatureEliteVariant.js";
 import { getCreatureLook } from "../src/creatureLooks.js";
 import { createMapHealth } from "../src/encounterCreatureHealthMap.js";
 
 const HEADS = ["Águia", "Bode", "Dragão", "Gorlogg", "Hidra", "Javali", "Leão", "Serpente", "Tigre", "Tubarão"];
-
-/** Fichas escritas à mão em alguma lista do app, e as que a ecologia pode sortear nos andares 11 a 50. */
-function getCreaturesInUse() {
-  const root = new URL("../src/", import.meta.url);
-  const written = new Set();
-  for (const file of readdirSync(root, { recursive: true })) {
-    if (!file.endsWith(".js") || file.startsWith("creatureCatalog")) continue;
-    for (const [, id] of readFileSync(new URL(file.replaceAll("\\", "/"), root), "utf8").matchAll(/"([a-z0-9-]+)"/g)) written.add(id);
-  }
-  return creatureCatalog.filter(({ id, challengeRating }) =>
-    written.has(id) || (challengeRating <= 10 && getCreatureEcology(id) && !getCreatureEcology(id).manualOnly));
-}
 
 test("todo texto é de uma ficha do catálogo e cabe na leitura em voz alta", () => {
   for (const [id, { look, about }] of Object.entries(creatureLooks)) {
@@ -31,8 +18,8 @@ test("todo texto é de uma ficha do catálogo e cabe na leitura em voz alta", ()
   }
 });
 
-test("as criaturas dos andares 1 a 50 têm descrição, menos as da lista sem texto nos livros", () => {
-  const missing = getCreaturesInUse().filter((creature) => !getCreatureLook(creature)).map(({ id }) => id);
+test("toda ficha do catálogo tem descrição, menos as da lista sem texto nos livros", () => {
+  const missing = creatureCatalog.filter((creature) => !getCreatureLook(creature)).map(({ id }) => id);
   assert.deepEqual(missing.filter((id) => !CREATURES_WITHOUT_LOOK.includes(id)), []);
   for (const id of CREATURES_WITHOUT_LOOK) assert.equal(getCreatureLook(getCreatureById(id)), null, id);
 });
