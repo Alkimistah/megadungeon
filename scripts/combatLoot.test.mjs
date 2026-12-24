@@ -71,7 +71,7 @@ test("tesouros do mesmo ND vêm do triplo para a metade, e o ND S vem antes", ()
     ["ND S, padrão", "ND 4, triplo", "ND 4, dobro", "ND 4, padrão", "ND 4, metade"].map((name) => `Tesouro ${name}`));
 });
 
-test("cristal verde: ×5 no chefe principal, ×2 no menor, e só um por cena", () => {
+test("cristal verde: ×5 no chefe principal, ×2 no menor, e em todos os principais da ilha", () => {
   const crystals = (items, extra) => {
     const node = scene(items, extra);
     return show(getCombatLoot(node, all(node)).crystals);
@@ -79,7 +79,12 @@ test("cristal verde: ×5 no chefe principal, ×2 no menor, e só um por cena", (
   assert.equal(getBossCrystalMultiplier(scene([])), 0);
   assert.equal(getBossCrystalMultiplier(scene([], { type: "unknown", contentType: "boss" })), 5);
   assert.deepEqual(crystals([creature("ogro", 1), creature("lobo", 2)], { type: "boss" }).slice(0, 1), ["1× Cristal verde (×5) ND 4"]);
-  assert.deepEqual(crystals([creature("ogro", 4)], { bossCreatureId: "ogro" }), ["1× Cristal verde (×2) ND 4", "3× Cristal azul ND 4"]);
+  assert.deepEqual(crystals([creature("ogro", 4)], { bossCreatureId: "ogro" }), ["4× Cristal verde (×2) ND 4"]);
+  // Principais: ND do mais forte ou 1 abaixo. Lacaios deixam azul.
+  assert.deepEqual(crystals([creature("morgue-raz", 1), creature("falange", 1)], { bossCreatureId: "morgue-raz" }),
+    ["1× Cristal verde (×2) ND 9", "1× Cristal verde (×2) ND 8"]);
+  assert.deepEqual(crystals([creature("necromante", 1), creature("falso-vidente", 3), creature("zumbi-fantasmagorico", 2)], { bossCreatureId: "necromante" }),
+    ["1× Cristal verde (×2) ND 7", "2× Cristal azul ND 4", "3× Cristal azul ND 3"]);
   // O chefe do 30 tem `type` de chefe e também `bossCreatureId`.
   assert.deepEqual(crystals([creature("ogro", 1)], { type: "boss", bossCreatureId: "ogro" }), ["1× Cristal verde (×5) ND 4"]);
 });

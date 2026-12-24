@@ -24,7 +24,7 @@ A janela **Loot** lista o que os inimigos derrotados deixam. Ela não rola nada:
 - **Quando abre.** Sozinha, quando o último inimigo chega a 0 PV, na página do encontro ou no mapa tático; e a qualquer hora pelo botão **Loot**, ao lado do ND do combate ou na aba Ficha do mapa. Só o mestre vê.
 - **Derrotados.** Quem está com 0 PV já vem marcado. O que o mestre marca ou desmarca à mão vale por cima dos PV até o encontro mudar.
 - **Lista.** Linhas iguais são somadas, sem dizer de quem vieram, do maior ND para o menor, em três grupos: tesouros, cristais, e materiais e itens com a regra de extração.
-- **Cristais (regra do PO, 24/12/2026).** Todo inimigo morto deixa um cristal do próprio ND. Azul para todos; verde ×5 para os chefes dos andares 10, 20, 30, 40 e 50; verde ×2 para os guardiões das ilhas e os chefes do 35 e do 45. Numa cena com mais de um líder, só um deixa o verde. O cristal irregular é do PO e não aparece.
+- **Cristais (regra do PO, 24/12/2026).** Todo inimigo morto deixa um cristal do próprio ND. Azul para todos; verde ×5 para os chefes dos andares 10, 20, 30, 40 e 50; verde ×2 para os guardiões das ilhas e os chefes do 35 e do 45. Quando o guardião é um grupo, todos os principais deixam verde (ND do mais forte ou 1 abaixo), e os lacaios, azul. O cristal irregular é do PO e não aparece.
 - **Código.** `src/combatLoot.js` lê o campo `treasure` das fichas e soma; `src/combatLootView.js` é a janela. Ficha nova: `npm run test:combat-loot` confere se nada do texto se perde.
 
 Módulos em `src/treasure/`:

@@ -109,6 +109,23 @@ function rankChallenge(rating) {
   return isSpecialChallengeRating(rating) || !Number.isFinite(rating) ? -1 : rating;
 }
 
+/**
+ * Quem deixa cristal verde. O guardião de uma ilha pode ser um grupo: contam todos os principais, que são os de ND
+ * igual ou 1 abaixo do mais forte; os lacaios deixam azul. Nos outros chefes, só o próprio chefe.
+ */
+function getBossUnits(node, creatures) {
+  if (!getBossCrystalMultiplier(node) || !creatures.length) return new Set();
+  const isGuardian = node.type !== "boss" && node.contentType !== "boss";
+  if (!isGuardian) {
+    const { itemIndex } = creatures.find(({ item }) => item.creatureId === node.bossCreatureId) ?? creatures[0];
+    return new Set([`${itemIndex}:0`]);
+  }
+  const rank = ({ item }) => rankChallenge(getCreature(item)?.challengeRating);
+  const highest = Math.max(...creatures.map(rank));
+  return new Set(creatures.filter((entry) => rank(entry) >= highest - 1).flatMap(({ item, itemIndex }) =>
+    Array.from({ length: item.quantity }, (_, unit) => `${itemIndex}:${unit}`)));
+}
+
 function sumLine(lines, key, quantity, line) {
   const known = lines.get(key);
   if (known) {
@@ -132,21 +149,20 @@ export function getCombatLoot(node, defeated) {
   const unknown = new Set();
   const creatures = getCreatureItems(node);
   const multiplier = getBossCrystalMultiplier(node);
-  const bossIndex = multiplier
-    ? (creatures.find(({ item }) => item.creatureId === node.bossCreatureId) ?? creatures[0])?.itemIndex : -1;
+  const bossUnits = getBossUnits(node, creatures);
 
   for (const { item, itemIndex } of creatures) {
-    const quantity = Array.from({ length: item.quantity }, (_, unit) => defeated.has(`${itemIndex}:${unit}`)).filter(Boolean).length;
+    const fallen = Array.from({ length: item.quantity }, (_, unit) => `${itemIndex}:${unit}`).filter((key) => defeated.has(key));
+    const quantity = fallen.length;
     if (!quantity) continue;
     const creature = getCreature(item);
     const rating = creature?.challengeRating;
     const challenge = item.challengeLabel || formatChallengeRating(rating);
     const rank = rankChallenge(rating);
 
-    // Um chefe por cena: numa composição repetida, só um deixa o cristal verde.
-    const green = itemIndex === bossIndex ? 1 : 0;
+    const green = fallen.filter((key) => bossUnits.has(key)).length;
     if (green) {
-      sumLine(crystals, `verde:${challenge}`, 1, { rank, order: 0, name: `Cristal verde (×${multiplier}) ND ${challenge}` });
+      sumLine(crystals, `verde:${challenge}`, green, { rank, order: 0, name: `Cristal verde (×${multiplier}) ND ${challenge}` });
     }
     if (quantity > green) sumLine(crystals, `azul:${challenge}`, quantity - green, { rank, order: 1, name: `Cristal azul ND ${challenge}` });
 
