@@ -110,7 +110,8 @@ export function createTacticalSheet(state) {
   more.append(createElement("summary", null, "Habilidades"), abilities);
   const body = createElement("div", "tactical-sheet-body");
   body.append(meter, launcher, stats, lines, more);
-  panel.append(heading, hint, body);
+  const loot = createActionButton("Loot", "tactical-sheet-loot", () => health.openLoot());
+  panel.append(heading, hint, body, loot);
 
   let shownId = null;
   let shownText = "";

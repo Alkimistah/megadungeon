@@ -282,7 +282,7 @@ export const dungeon1to10Profile = {
       supportCreatureId: "aranhas-filhotes",
       challengeOptions: [4],
       reward: "Cristal verde",
-      rewardDetail: "Tesouro sem efeito mecânico; vale como cristal multiplicador, definido em mesa como dobro ou quádruplo de um cristal azul de mesmo ND."
+      rewardDetail: "Vale 5 vezes um cristal azul do mesmo ND."
     }
   },
   theme: {

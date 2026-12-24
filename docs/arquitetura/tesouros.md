@@ -17,6 +17,16 @@ A modal **Tesouros** rola tesouros e consulta as tabelas passo a passo. Regras, 
 
   Expressões de dados aceitam o total digitado ou um botão de rolagem. Encantos ou melhorias repetidos e linhas 2D pedem novo valor, com a explicação. “Nova consulta” reinicia.
 
+## Loot do combate
+
+A janela **Loot** lista o que os inimigos derrotados deixam. Ela não rola nada: o mestre rola os tesouros na mesa ou na modal Tesouros.
+
+- **Quando abre.** Sozinha, quando o último inimigo chega a 0 PV, na página do encontro ou no mapa tático; e a qualquer hora pelo botão **Loot**, ao lado do ND do combate ou na aba Ficha do mapa. Só o mestre vê.
+- **Derrotados.** Quem está com 0 PV já vem marcado. O que o mestre marca ou desmarca à mão vale por cima dos PV até o encontro mudar.
+- **Lista.** Linhas iguais são somadas, sem dizer de quem vieram, do maior ND para o menor, em três grupos: tesouros, cristais, e materiais e itens com a regra de extração.
+- **Cristais (regra do PO, 24/12/2026).** Todo inimigo morto deixa um cristal do próprio ND. Azul para todos; verde ×5 para os chefes dos andares 10, 20, 30, 40 e 50; verde ×2 para os guardiões das ilhas e os chefes do 35 e do 45. Numa cena com mais de um líder, só um deixa o verde. O cristal irregular é do PO e não aparece.
+- **Código.** `src/combatLoot.js` lê o campo `treasure` das fichas e soma; `src/combatLootView.js` é a janela. Ficha nova: `npm run test:combat-loot` confere se nada do texto se perde.
+
 Módulos em `src/treasure/`:
 
 - `tables/basicBook.js`: Tabelas 8-1 a 8-15 do Livro Básico.

@@ -1,5 +1,7 @@
 // Liga os PV do encontro às peças do mapa tático: o mapa lê e lança por aqui, e a página do encontro é avisada.
 import { getChimeraHeadAbility, withChimeraDamage, withChimeraHealthUndone } from "./chimeraCombat.js";
+import { isEncounterCleared } from "./combatLoot.js";
+import { openCombatLoot } from "./combatLootView.js";
 import { getCreatureById } from "./creatureCatalog/index.js";
 import { calculateCreatureDamage } from "./creatureDefenses.js";
 import { getCreatureReinforcement } from "./creatureReinforcement.js";
@@ -50,9 +52,11 @@ export function createMapHealth(node, onAdjusted = null) {
 
   function commit(next) {
     if (next === node.resolvedEncounter) return false;
+    const wasCleared = isEncounterCleared(node);
     node.resolvedEncounter = next;
     onAdjusted();
     notifyCreatureHealth(node);
+    if (!wasCleared && isEncounterCleared(node)) openCombatLoot(node);
     return true;
   }
 
@@ -64,6 +68,9 @@ export function createMapHealth(node, onAdjusted = null) {
   return {
     canEdit: Boolean(onAdjusted),
     get canUndo() { return Boolean(onAdjusted && node.resolvedEncounter?.lastHealthEdit); },
+
+    /** Janela com o que os derrotados deixam. */
+    openLoot: () => openCombatLoot(node),
 
     /** `{ current, max }`, ou null para quem não é do encontro ou não tem PV em número. */
     getHealth: getUnitHealth,

@@ -1,6 +1,8 @@
 // Página de combate comum a todos os modos: lista do encontro, fichas de criatura e armadilha.
 import { formatChallengeRating, isSpecialChallengeRating } from "./challenge.js";
 import { createChimeraCombatControls } from "./chimeraCombatView.js";
+import { isEncounterCleared } from "./combatLoot.js";
+import { openCombatLoot } from "./combatLootView.js";
 import { formatCreatureCatalogName, getCreatureById } from "./creatureCatalog/index.js";
 import { createCreatureDetail, createDetailLine } from "./creatureSheet.js";
 import { getDamageType } from "./damageTypes.js";
@@ -8,6 +10,7 @@ import { notifyCreatureHealth } from "./encounterCreatureHealthMap.js";
 import { createCreatureHealthControls, createGroupHealthControls } from "./encounterCreatureHealthView.js";
 import { createEncounterMissionBadge } from "./encounterMissionPanel.js";
 import { getEncounterRerollLabel, getEncounterTabs } from "./encounterTabs.js";
+import { createActionButton } from "./dom.js";
 import { getForestTrapPresentation } from "./forestTrapPresentation.js";
 import { buildTreasureSceneView } from "./forestTreasureSceneView.js";
 import { getEncounterMissionMatches } from "./missions/missionEncounterIntegration.js";
@@ -198,14 +201,12 @@ function createEncounterList(node, selectedKey, onSelect, missions, trapPresenta
     heading.textContent = tabs[0]?.label ?? "Combate";
     panel.appendChild(heading);
   }
-  if (groupControls?.undoButton) {
-    const budgetRow = document.createElement("div");
-    budgetRow.className = "encounter-budget-row";
-    budgetRow.append(createEncounterBudget(node), groupControls.undoButton);
-    panel.appendChild(budgetRow);
-  } else {
-    panel.appendChild(createEncounterBudget(node));
-  }
+  const budgetRow = document.createElement("div");
+  budgetRow.className = "encounter-budget-row";
+  budgetRow.appendChild(createEncounterBudget(node));
+  if (activeKind === "creature") budgetRow.appendChild(createActionButton("Loot", "encounter-loot-button", () => openCombatLoot(node)));
+  if (groupControls?.undoButton) budgetRow.appendChild(groupControls.undoButton);
+  panel.appendChild(budgetRow);
   panel.appendChild(list);
   const rerollControls = createEncounterRerollControls(node, activeKind, reroll, kind => reroll.onRerolled?.(kind));
   if (rerollControls) panel.append(...rerollControls);
@@ -331,9 +332,11 @@ export function createEncounterCombatPage(
   ));
 
   // Sem o aviso, o mapa ao vivo só saberia de quem caiu ao ser aberto de novo.
+  const wasCleared = isEncounterCleared(node);
   const onEncounterAdjusted = options.onEncounterAdjusted && (() => {
     options.onEncounterAdjusted();
     notifyCreatureHealth(node);
+    if (!wasCleared && isEncounterCleared(node)) openCombatLoot(node);
   });
 
   page.className = "combat-page";

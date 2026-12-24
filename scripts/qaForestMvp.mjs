@@ -717,7 +717,7 @@ async function creatureHealthFlow() {
   await firstToken.press(Number(initialPosition[0]) > 0 ? "ArrowLeft" : "ArrowRight");
   const movedPosition = await position(firstToken);
   assert.notDeepEqual(movedPosition, initialPosition);
-  const addFooter = map.locator(".tactical-environment-panel > .tactical-add-piece:last-child");
+  const addFooter = map.locator(".tactical-environment-panel > .tactical-add-piece");
   assert.equal(await addFooter.evaluate(element => getComputedStyle(element).alignSelf), "center");
   await addFooter.getByRole("button", { name: "Adicionar peça" }).click();
   await map.getByRole("textbox", { name: "Nome da peça" }).fill("Lobo invocado no QA");

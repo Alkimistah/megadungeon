@@ -14,6 +14,7 @@
 @import "./tacticalPointer.css";
 @import "./tacticalMarks.css";
 @import "./tacticalSheet.css";
+@import "./combatLoot.css";
 @import "./tacticalPlayerView.css";
 
 :root {
@@ -2745,6 +2746,9 @@ button.tactical-piece.is-dragging {
   gap: 8px;
 }
 
+.encounter-budget-row .encounter-budget { flex: 1; }
+
+.encounter-loot-button,
 .encounter-undo-button {
   min-height: 44px;
   padding: 0 12px;

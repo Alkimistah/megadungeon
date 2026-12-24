@@ -1,0 +1,121 @@
+/* Janela "Loot": derrotados à esquerda, o que eles deixam à direita. */
+.combat-loot-dialog {
+  /* A cor do tema é translúcida, e os títulos ficam por cima da lista ao rolar. */
+  --loot-surface: linear-gradient(var(--surface), var(--surface)), #12100f;
+  box-sizing: border-box;
+  width: min(1060px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--loot-surface);
+  color: #f7eee3;
+}
+
+.combat-loot-dialog::backdrop { background: rgb(0 0 0 / 0.72); }
+
+.combat-loot-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 28px;
+  padding: 0 18px 18px;
+}
+
+.combat-loot-layout header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 66px;
+  padding: 14px 0 8px;
+  border: 0;
+  background: var(--loot-surface);
+}
+
+/* Ao lado do título; no celular, uma faixa sempre à vista embaixo. */
+.combat-loot-dialog button.extended-action.is-compact.combat-loot-close {
+  position: sticky;
+  top: 14px;
+  z-index: 2;
+  grid-area: 1 / 2;
+  place-self: start end;
+  margin-top: 14px;
+}
+
+.combat-loot-layout h2 { margin: 0; font-size: 22px; line-height: 1.2; }
+
+.combat-loot-enemies > p {
+  margin: 0;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--border-soft);
+  font-weight: 700;
+}
+
+.combat-loot-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.combat-loot-units button {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.combat-loot-units button[aria-pressed="true"] {
+  border-color: #f1d6a8;
+  background: #f1d6a8;
+  color: #1d1710;
+}
+
+.combat-loot-list { grid-area: 1 / 2; }
+.combat-loot-group h3 { margin: 6px 0; color: #f1d6a8; font-size: 16px; }
+.combat-loot-group ul { margin: 0 0 16px; padding: 0; list-style: none; }
+
+.combat-loot-group li {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border-soft);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.combat-loot-group b { color: #f1d6a8; }
+.combat-loot-group small { display: block; color: #d3c6b8; font-size: 15px; }
+.combat-loot-note { margin: 6px 0; color: #d3c6b8; }
+
+@media (max-width: 680px) {
+  .combat-loot-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 14px; }
+
+  .combat-loot-list { grid-area: auto; }
+
+  .combat-loot-dialog button.extended-action.is-compact.combat-loot-close {
+    top: auto;
+    bottom: 0;
+    grid-area: auto;
+    place-self: stretch;
+    margin: 0 -14px;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: var(--loot-surface);
+  }
+}
