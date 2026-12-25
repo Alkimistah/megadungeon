@@ -8,6 +8,7 @@ import { getFlanks } from "../src/tacticalFlanking.js";
 import { buildLiveLink, readLiveCode } from "../src/tacticalLiveClient.js";
 import { createLivePlayerState } from "../src/tacticalLivePlayer.js";
 import { createPublicIds, readLiveScene, toLiveScene } from "../src/tacticalLiveScene.js";
+import { toPlayerScene } from "../src/tacticalShare.js";
 import { getPlayerSight, getSeenCells } from "../src/tacticalSight.js";
 
 const piece = (id, side, x, y, kind = side === "ally" ? "party" : "enemy") => ({ id, name: id, side, kind, x, y, width: 1, height: 1 });
@@ -261,4 +262,36 @@ test("inimigo que o escuro esconde não flanqueia na tela do jogador", () => {
   assert.equal(getFlanks(pieces, map.scene).length, 1, "o mestre vê");
   const { scene } = travel(live(map, pieces, { sight: 1 }));
   assert.deepEqual(getFlanks(scene.pieces, scene), []);
+});
+
+test("o inimigo escondido pelo mestre não sai no ao vivo nem no QR, e volta com o mesmo número", () => {
+  const map = mapOf([piece("azul", "ally", 1, 1), piece("ogro", "enemy", 4, 1), piece("vampiro", "enemy", 6, 1), piece("tocaia", "enemy", 8, 1)], {
+    markers: [{ type: "objective", pieceId: "vampiro" }, { type: "hidden", pieceId: "tocaia" }]
+  });
+  const state = createStandaloneTacticalState(map.scene, ["azul"]);
+  const publicIds = createPublicIds();
+  const scene = () => live(map, state.pieces, { publicIds, areas: state.areas });
+  const names = () => scene().pieces.filter(({ side }) => side === "enemy").map(({ name }) => name);
+  assert.deepEqual(names(), ["Inimigo 1", "Inimigo 2"]);
+
+  state.setPieceMarks("vampiro", ["caido"]);
+  state.putArea(areaOf("emanation", state.pieces, { ownerId: "vampiro", anchor: null }));
+  assert.equal(scene().areas.length, 1);
+  state.setPieceHidden("vampiro", true);
+  const cut = scene();
+  assert.deepEqual(names(), ["Inimigo 1"]);
+  assert.deepEqual([cut.markers, cut.areas, cut.playerAreas], [[], [], []]);
+  assert.ok(!/hidden|caido|vampiro/.test(JSON.stringify(cut)));
+  const text = JSON.stringify(cut);
+  state.movePiece("vampiro", 7, 3);
+  assert.equal(JSON.stringify(scene()), text, "mover o escondido mudou a cena dos jogadores");
+  assert.ok(travel(cut));
+
+  const exported = toPlayerScene(map, state.pieces);
+  assert.deepEqual(exported.pieces.filter(({ side }) => side === "enemy").map(({ x }) => x), [4]);
+  assert.ok(!/hidden|caido/.test(JSON.stringify(exported)));
+
+  state.setPieceHidden("vampiro", false);
+  state.setPieceHidden("tocaia", false);
+  assert.deepEqual(names(), ["Inimigo 1", "Inimigo 2", "Inimigo 3"]);
 });

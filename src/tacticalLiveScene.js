@@ -1,5 +1,5 @@
 import { AREA_SHAPES, getAreaCells, getAreaLabel } from "./tacticalAreas.js";
-import { getHiddenPieceIds, isValidPlayerScene, toPlayerScene } from "./tacticalShare.js";
+import { getHiddenPieceIds, isPieceHidden, isValidPlayerScene, toPlayerScene } from "./tacticalShare.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { toShownTraps } from "./tacticalTraps.js";
 import { getSeenCells, getVisiblePieces } from "./tacticalSight.js";
@@ -27,7 +27,7 @@ export function createPublicIds() {
 /** Peças que os jogadores veem agora: sem criatura escondida e sem inimigo fora da visão. */
 export function getLivePieces(scene, pieces, sight) {
   const hidden = getHiddenPieceIds(scene);
-  const known = pieces.filter((piece) => !hidden.has(piece.id));
+  const known = pieces.filter((piece) => !isPieceHidden(piece, hidden));
   return sight ? getVisiblePieces(known, scene, sight, { hideExtras: true }) : known;
 }
 

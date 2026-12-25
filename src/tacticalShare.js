@@ -44,6 +44,9 @@ export function getHiddenPieceIds(scene) {
   );
 }
 
+/** O mestre esconde ou revela cada inimigo (`hidden` na peça); sem escolha dele, vale o que o mapa marcou. */
+export const isPieceHidden = (piece, hiddenIds) => piece.hidden ?? hiddenIds.has(piece.id);
+
 /** `sight` é a visão dos jogadores em quadrados (`tacticalSight.js`). Sem ela, quem abre usa o padrão do tema.
  * `traps` são as armadilhas ativadas pelo mestre (`toShownTraps`); as outras nunca vão. `explored` são os
  * quadrados que o grupo já viu, que continuam apagados no escuro. */
@@ -61,7 +64,7 @@ export function toPlayerScene(tacticalMap, pieces, { sight, traps = [], explored
   const idMap = new Map();
 
   const outPieces = sourcePieces
-    .filter((piece) => !hiddenIds.has(piece.id))
+    .filter((piece) => !isPieceHidden(piece, hiddenIds))
     .map((piece) => {
       if (piece.side === "ally") {
         const id = `ally-${++allyCount}`;

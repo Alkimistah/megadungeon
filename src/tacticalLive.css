@@ -12,6 +12,37 @@
 .tactical-piece.is-out-of-sight .tactical-piece-disc { opacity: 0.6; }
 .tactical-piece.is-out-of-sight { outline: 2px dashed #fff7e8; outline-offset: -3px; }
 
+/* Inimigo escondido pelo mestre: olho riscado no alto, à esquerda, longe das condições. */
+.tactical-hidden-badge {
+  position: absolute;
+  top: -6%;
+  left: -2%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: max(14px, calc(42cqw / var(--tactical-width)));
+  aspect-ratio: 1;
+  border: 1px solid #4d4369;
+  border-radius: 50%;
+  background: #e0d5ff;
+  color: #241c3a;
+  pointer-events: none;
+}
+
+.tactical-hidden-badge svg { width: 80%; height: 80%; }
+.tactical-overlay-swatch .tactical-hidden-badge { inset: 0; width: 100%; }
+
+.tactical-start-hidden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.tactical-start-hidden[hidden] { display: none; }
+.tactical-piece-form .tactical-start-hidden input { width: 20px; min-height: 20px; height: 20px; }
+
 .tactical-live-button.is-live::before,
 .tactical-live-status::before {
   content: "";

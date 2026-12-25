@@ -185,6 +185,7 @@ function createState(initialScene, initialParty, saved = null) {
   for (const [key, marks] of saved?.marks ?? initialScene.pieces.map(piece => [getMarkKey(piece), piece.marks])) {
     if (readMarks(marks).length) pieceMarks.set(key, readMarks(marks));
   }
+  const hiddenChoices = new Map(saved?.hidden); // por id: true escondido dos jogadores, false revelado
   let health = null; // PV do encontro; só na tela do mestre
   let stopHealth = null;
   let pieces = labelMarked([
@@ -216,12 +217,13 @@ function createState(initialScene, initialParty, saved = null) {
     };
   }
 
-  /** Rótulos, marcas de condição e, com 0 PV, `down` em cada peça. No mapa recebido, quem caiu já vem dito. */
+  /** Rótulos, marcas de condição, o que o mestre escondeu ou revelou e, com 0 PV, `down` em cada peça. No mapa recebido, quem caiu já vem dito. */
   function labelMarked(list) {
-    return labelPieces(list.map(({ marks, down, ...piece }) => {
+    return labelPieces(list.map(({ marks, down, hidden, ...piece }) => {
       const current = pieceMarks.get(getMarkKey(piece));
       const isDown = health ? health.getHealth(piece.id)?.current === 0 : down;
-      return { ...piece, ...(current ? { marks: current } : {}), ...(isDown ? { down: true } : {}) };
+      return { ...piece, ...(current ? { marks: current } : {}), ...(isDown ? { down: true } : {}),
+        ...(hiddenChoices.has(piece.id) ? { hidden: hiddenChoices.get(piece.id) } : {}) };
     }));
   }
 
@@ -302,7 +304,7 @@ function createState(initialScene, initialParty, saved = null) {
     exportCombat() {
       const extras = pieces.filter(piece => piece.kind === "extra");
       const isUntouched = !moved.size && !removed.size && !removedParty.size && !extras.length && !areas.length
-        && !trapChanges.size && !pieceMarks.size && playerSight === null && explored === null;
+        && !trapChanges.size && !pieceMarks.size && !hiddenChoices.size && playerSight === null && explored === null;
       if (isUntouched) return null;
       const places = new Map(pieces.map(piece => [piece.id, piece]));
       return {
@@ -312,7 +314,8 @@ function createState(initialScene, initialParty, saved = null) {
         removedParty: [...removedParty],
         extras, nextId, areas, nextAreaId, playerSight, explored,
         traps: [...trapChanges],
-        marks: [...pieceMarks]
+        marks: [...pieceMarks],
+        hidden: [...hiddenChoices]
       };
     },
 
@@ -411,6 +414,14 @@ function createState(initialScene, initialParty, saved = null) {
       notify();
     },
 
+    /** Esconde o inimigo dos jogadores, ou o revela. O mestre continua a vê-lo. */
+    setPieceHidden(id, hidden) {
+      if (pieces.find(piece => piece.id === id)?.side !== "enemy") return;
+      hiddenChoices.set(id, hidden);
+      pieces = labelMarked(pieces);
+      notify();
+    },
+
     /** Troca todas as peças pelas recebidas ao vivo. O trecho andado pela peça selecionada entra na conta. */
     syncPieces(nextPieces) {
       const before = pieces.find(piece => piece.id === selectedId);
@@ -423,7 +434,7 @@ function createState(initialScene, initialParty, saved = null) {
       notify();
     },
 
-    addPiece({ name, size, side }) {
+    addPiece({ name, size, side, hidden = false }) {
       const label = name?.trim();
       if (!label || !["ally", "enemy"].includes(side)) return null;
       const { width, height } = getTacticalFootprint(size);
@@ -432,7 +443,8 @@ function createState(initialScene, initialParty, saved = null) {
         pieces.find(piece => piece.side === side) ?? { x: 0, y: 0 };
       const id = `extra:${++nextId}`;
       const piece = fit({ id, name: label, size, side, kind: "extra", width, height }, anchor.x + 1, anchor.y);
-      pieces = labelPieces([...pieces, piece]);
+      if (hidden && side === "enemy") hiddenChoices.set(id, true);
+      pieces = labelMarked([...pieces, piece]);
       setSelection(id);
       notify();
       return pieces.find(item => item.id === id);
@@ -445,6 +457,7 @@ function createState(initialScene, initialParty, saved = null) {
       else if (piece.kind !== "extra") removed.add(id);
       moved.delete(id);
       pieceMarks.delete(getMarkKey(piece));
+      hiddenChoices.delete(id);
       pieces = labelPieces(pieces.filter(piece => piece.id !== id));
       if (selectedId === id) setSelection(null);
       areas = areas.filter(area => !(area.shape === "emanation" && area.ownerId === id));

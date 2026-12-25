@@ -12,7 +12,7 @@ import { createTacticalPointer } from "./tacticalPointerTool.js";
 import { setupPlayerView } from "./tacticalPlayerView.js";
 import { readLegacyTacticalScene } from "./tacticalScene.js";
 import { getSeenCells, getVisiblePieces, isMistMap, PLAYER_SIGHT } from "./tacticalSight.js";
-import { cellName, columnName } from "./tacticalShare.js";
+import { cellName, columnName, getHiddenPieceIds, isPieceHidden } from "./tacticalShare.js";
 import { createTacticalSheet, describeHealth, drawHealth } from "./tacticalSheet.js";
 import { readTacticalTheme } from "./tacticalThemes.js";
 import { getSceneTraps, isTrapFeature, isTrapMarker } from "./tacticalTraps.js";
@@ -24,7 +24,7 @@ import {
   getFeatureAutotileClasses,
   getTerrainTileClasses
 } from "./tacticalTerrain.js";
-import { createElement } from "./dom.js";
+import { createElement, createSvgElement } from "./dom.js";
 
 const PIECE_LABELS = { party: "Grupo", boss: "Chefe", enemy: "Inimigo", extra: "Peça temporária" };
 const SIDE_LABELS = { ally: "Aliado", party: "Aliado", enemy: "Inimigo" };
@@ -73,6 +73,28 @@ function pieceColor(piece) {
   if (piece.kind === "boss") return "is-boss";
   return piece.side === "enemy" ? "is-enemy" : "is-ally";
 }
+
+/** Olho riscado na peça que o mestre vê e os jogadores não. */
+function drawHiddenBadge(token, hidden) {
+  const badge = token.querySelector(".tactical-hidden-badge");
+  if (!hidden) badge?.remove();
+  else if (!badge) token.appendChild(createHiddenBadge());
+}
+
+function createHiddenBadge() {
+  const badge = createElement("span", "tactical-hidden-badge");
+  const svg = createSvgElement("svg", {
+    viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": 1.7, "stroke-linecap": "round", "aria-hidden": "true"
+  });
+  svg.append(
+    createSvgElement("path", { d: "M1.5 8Q8 1.5 14.5 8 8 14.5 1.5 8z" }),
+    createSvgElement("path", { d: "M8 7.9v.2M3 13.5l10-11" })
+  );
+  badge.appendChild(svg);
+  return badge;
+}
+
+const isHiddenMarker = ({ type, pieceId }) => type === "hidden" && Boolean(pieceId);
 
 const getTrapLayer = ({ type }) => (type === "trap" || type === "mechanism" ? "marker" : "feature");
 
@@ -285,7 +307,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     tiles.forEach(paintTile);
     scene.features.filter((entry) => entry.type !== "canopy" && !isTrapFeature(entry)).forEach((entry) => addOverlay(entry, "feature"));
     attachedMarkers.clear();
-    scene.markers.filter((entry) => !isTrapMarker(entry)).forEach((entry) => {
+    scene.markers.filter((entry) => !isTrapMarker(entry) && !isHiddenMarker(entry)).forEach((entry) => {
       if (!entry.pieceId) {
         addOverlay(entry, "marker");
         return;
@@ -442,6 +464,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
     updateTraps();
     const flanked = flankLayer.update(pieces, state?.selectedId, fogLayer ? (index) => !fog[index].hidden && !fog[index].classList.contains("is-explored") : null);
     const outOfSight = getUnseenIds?.();
+    const hiddenIds = getHiddenPieceIds(scene);
     const ids = new Set(pieces.map((piece) => piece.id));
     for (const [id, token] of tokens) {
       if (!ids.has(id)) {
@@ -466,15 +489,17 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
         tokens.set(piece.id, token);
       }
       const isSelected = piece.id === state?.selectedId;
+      const isHidden = isPieceHidden(piece, hiddenIds);
+      const unseenLabel = isHidden ? "escondido dos jogadores" : outOfSight?.has(piece.id) ? "os jogadores não veem" : "";
       token.dataset.pieceId = piece.id;
       token.dataset.side = piece.side;
       token.classList.toggle("is-selected", isSelected);
-      token.classList.toggle("is-out-of-sight", Boolean(outOfSight?.has(piece.id)));
+      token.classList.toggle("is-out-of-sight", Boolean(unseenLabel));
       const color = pieceColor(piece);
       for (const name of ["is-ally", "is-enemy", "is-boss"]) token.classList.toggle(name, color === name);
-      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${flanked.has(piece.id) ? " · flanqueado" : ""}${piece.marks?.length ? ` · ${describeMarks(piece)}` : ""}${outOfSight?.has(piece.id) ? " · os jogadores não veem" : ""}`;
+      token.title = `${piece.name} · ${SIDE_LABELS[piece.side] || piece.side}${flanked.has(piece.id) ? " · flanqueado" : ""}${piece.marks?.length ? ` · ${describeMarks(piece)}` : ""}${unseenLabel && ` · ${unseenLabel}`}`;
       const health = state?.health?.getHealth(piece.id);
-      token.setAttribute("aria-label", `${piece.name}${describeHealth(piece, health)}${piece.marks?.length ? `, ${describeMarks(piece)}` : ""}`);
+      token.setAttribute("aria-label", `${piece.name}${describeHealth(piece, health)}${piece.marks?.length ? `, ${describeMarks(piece)}` : ""}${unseenLabel && `, ${unseenLabel}`}`);
       if (state) token.setAttribute("aria-pressed", String(isSelected));
       token.style.setProperty("--piece-width", String(piece.width));
       token.style.setProperty("--piece-height", String(piece.height));
@@ -482,6 +507,7 @@ function renderTacticalGrid(scene, state, updateLegend, updateControls, { areaIn
       drawPiece(token.firstElementChild, piece);
       drawMarks(token, piece);
       drawHealth(token, piece, health);
+      drawHiddenBadge(token, isHidden);
     }
     updateLegend?.(pieces, getTraps());
     updateControls?.(pieces.find((piece) => piece.id === state?.selectedId), state?.movementSquares, canMoveTraps ? state.selectedTrap : null);
@@ -521,8 +547,15 @@ function updateTacticalLegend(legend, scene, pieces, traps) {
   }
   addOverlays(scene.features.filter((entry) => !isTrapFeature(entry)), "feature", TACTICAL_FEATURE_LABELS);
   const visibleIds = new Set(pieces.map((piece) => piece.id));
-  addOverlays(scene.markers.filter((entry) => !isTrapMarker(entry) && (!entry.pieceId || visibleIds.has(entry.pieceId))), "marker", TACTICAL_MARKER_LABELS);
+  addOverlays(scene.markers.filter((entry) => !isTrapMarker(entry) && !isHiddenMarker(entry) && (!entry.pieceId || visibleIds.has(entry.pieceId))), "marker", TACTICAL_MARKER_LABELS);
   for (const layer of ["marker", "feature"]) addOverlays(traps.filter((trap) => getTrapLayer(trap) === layer), layer, {});
+
+  const hiddenIds = getHiddenPieceIds(scene);
+  if (pieces.some((piece) => isPieceHidden(piece, hiddenIds))) {
+    const swatch = createElement("span", "tactical-swatch tactical-overlay-swatch");
+    swatch.appendChild(createHiddenBadge());
+    appendEntry("Escondido dos jogadores", swatch);
+  }
 
   const pieceTypes = new Map(pieces.map((piece) => [
     piece.kind === "extra" ? `Peça temporária · ${SIDE_LABELS[piece.side]}` : PIECE_LABELS[piece.kind],
@@ -535,7 +568,7 @@ function updateTacticalLegend(legend, scene, pieces, traps) {
   }
 }
 
-function createPieceControls(state, onSelectionChange, canUndoMove) {
+function createPieceControls(state, onSelectionChange, isMaster) {
   const selection = createElement("span", "tactical-selection", "Selecione uma peça");
   selection.setAttribute("aria-live", "polite");
   const editor = createElement("dialog", "tactical-piece-dialog");
@@ -557,6 +590,13 @@ function createPieceControls(state, onSelectionChange, canUndoMove) {
     if (trap) state.setTrapActive(trap.id, !trap.active);
   });
   showTrap.hidden = true;
+
+  const isHidden = (piece) => isPieceHidden(piece, getHiddenPieceIds(state.scene));
+  const hidePiece = createButton("", "extended-action is-compact tactical-hide-piece", () => {
+    const piece = state.pieces.find(({ id }) => id === state.selectedId);
+    if (piece) state.setPieceHidden(piece.id, !isHidden(piece));
+  });
+  hidePiece.hidden = true;
 
   const undoMove = createButton("Desfazer movimento", "extended-action is-compact tactical-undo-move", () => {
     const hadFocus = document.activeElement === undoMove;
@@ -591,11 +631,19 @@ function createPieceControls(state, onSelectionChange, canUndoMove) {
 
   const size = options("size", "Porte da peça", SIZE_OPTIONS.map((size) => [size, size]), "Médio");
   const side = options("side", "Lado da peça", [["ally", "Aliado"], ["enemy", "Inimigo"]], "ally");
+  const startHidden = createElement("input");
+  startHidden.type = "checkbox";
+  const startHiddenField = createElement("label", "tactical-start-hidden");
+  startHiddenField.append(startHidden, "Já escondida dos jogadores");
+  const syncStartHidden = () => { startHiddenField.hidden = !isMaster || side.value !== "enemy"; };
+  side.addEventListener("change", syncStartHidden);
+  syncStartHidden();
   function addPiece() {
-    const piece = state.addPiece({ name: name.value, size: size.value, side: side.value });
+    const piece = state.addPiece({ name: name.value, size: size.value, side: side.value, hidden: isMaster && startHidden.checked });
     status.textContent = piece ? "" : "Informe um nome e um porte que caiba na grade.";
     if (piece) {
       name.value = "";
+      startHidden.checked = false;
       editor.close();
     }
   }
@@ -613,12 +661,12 @@ function createPieceControls(state, onSelectionChange, canUndoMove) {
   );
   const optionsRow = createElement("div", "tactical-piece-options");
   optionsRow.append(size, side);
-  form.append(name, optionsRow, status, actions);
+  form.append(name, optionsRow, startHiddenField, status, actions);
   editor.append(createElement("h3", null, "Adicionar peça temporária"), createElement("hr"), form);
   editor.addEventListener("close", () => trigger.focus());
   const addControl = createElement("div", "tactical-add-piece");
   const buttons = createElement("div", "tactical-piece-buttons");
-  buttons.append(trigger, remove, showTrap, undoMove);
+  buttons.append(trigger, remove, showTrap, hidePiece, undoMove);
   addControl.append(selection, buttons, editor);
 
   const formatHealth = ({ id }) => {
@@ -627,10 +675,12 @@ function createPieceControls(state, onSelectionChange, canUndoMove) {
   };
 
   return { addControl, buttons, update(piece, squares, trap = null) {
-    const label = trap ? `${trap.label} · ${trap.active ? "os jogadores veem" : "só você vê"}` : piece ? `${piece.name}${formatHealth(piece)} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}` : "Selecione uma peça";
+    const label = trap ? `${trap.label} · ${trap.active ? "os jogadores veem" : "só você vê"}` : piece ? `${piece.name}${formatHealth(piece)} · ${SIDE_LABELS[piece.side]} · ${piece.width}×${piece.height} · ${squares} ${squares === 1 ? "quadrado" : "quadrados"}${isMaster && isHidden(piece) ? " · escondido dos jogadores" : ""}` : "Selecione uma peça";
     if (selection.textContent !== label) selection.textContent = label;
     remove.hidden = !piece || Boolean(state.fixedPieces);
-    undoMove.hidden = !canUndoMove || !state.canUndoMove;
+    undoMove.hidden = !isMaster || !state.canUndoMove;
+    hidePiece.hidden = !isMaster || piece?.side !== "enemy";
+    if (!hidePiece.hidden) hidePiece.textContent = isHidden(piece) ? "Revelar aos jogadores" : "Esconder dos jogadores";
     showTrap.hidden = !trap;
     showTrap.textContent = trap?.active ? "Ocultar dos jogadores" : "Ativar para os jogadores";
     onSelectionChange?.(piece || trap ? label : null);

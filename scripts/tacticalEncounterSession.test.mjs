@@ -173,3 +173,22 @@ test("no mapa do QR, quem entrou depois na mesa não troca de lugar com os outro
   assert.deepEqual(positions(master), { azul: 0, cinza: 1, verde: 2, amarelo: 3 });
   assert.deepEqual(positions(players), positions(master));
 });
+
+test("esconder vale só para inimigos, volta com o combate guardado e sai com a peça", () => {
+  let saved = null;
+  const store = { load: () => saved, save: (key, signature, data) => { saved = JSON.parse(JSON.stringify(data)); }, clear: () => { saved = null; } };
+  const state = createTacticalEncounterSession(store).openMap("a", map);
+  state.setPieceHidden(state.pieces.find(({ side }) => side === "ally").id, true);
+  assert.equal(saved, null);
+  state.setPieceHidden("e1", true);
+  const extra = state.addPiece({ name: "Reforço", size: "Médio", side: "enemy", hidden: true });
+  const ally = state.addPiece({ name: "Lobo", size: "Médio", side: "ally", hidden: true });
+  assert.deepEqual([extra.hidden, ally.hidden], [true, undefined]);
+
+  const again = createTacticalEncounterSession(store).openMap("a", map);
+  assert.deepEqual(again.pieces.filter(({ hidden }) => hidden).map(({ id }) => id), ["e1", extra.id]);
+  assert.equal(toPlayerScene(map, again.pieces).pieces.some(({ side }) => side === "enemy"), false);
+  again.setPieceHidden("e1", false);
+  again.removePiece(extra.id);
+  assert.deepEqual(saved.hidden, [["e1", false]]);
+});

@@ -28,6 +28,7 @@
     "qa:enemy-art": "node scripts/qaEnemyArt.mjs",
     "qa:tactical-areas": "node scripts/qaTacticalAreas.mjs",
     "qa:tactical-traps": "node scripts/qaTacticalTraps.mjs",
+    "qa:tactical-hidden": "node scripts/qaTacticalHidden.mjs",
     "qa:tactical-flanking": "node scripts/qaTacticalFlanking.mjs",
     "qa:tactical-aim": "node scripts/qaTacticalAim.mjs",
     "qa:tactical-marks": "node scripts/qaTacticalMarks.mjs",
